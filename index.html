@@ -58,6 +58,19 @@ header span{font-size:13px;color:var(--sub)}
 .bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--sub)}
 .bars i{display:block;width:100%;background:#d9d9de;border-radius:3px;min-height:2px}
 .bars .today i{background:var(--pri)}
+.chd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.chd h2{margin:0}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px}
+.seg button{min-height:32px;padding:0 10px;font-size:13px;background:transparent;color:var(--sub);border-radius:6px;font-weight:600}
+.seg button.on{background:var(--ink);color:#fff}
+.chart{width:100%;min-height:120px;touch-action:manipulation}
+.chart svg{display:block;width:100%}
+.cinfo{font-size:13px;margin:6px 0 0;font-variant-numeric:tabular-nums}
+.ck{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink);margin:12px 0}
+.ck input{width:22px;height:22px;flex:none;accent-color:var(--pri)}
+.linkbtn{background:transparent;color:var(--pri);min-height:40px;padding:0;font-weight:600}
+.logs.act li{display:block}
+.act .ex{font-size:13px;color:var(--sub);margin-top:2px}
 </style>
 <section id="home">
   <div class="card power">
@@ -76,9 +89,12 @@ header span{font-size:13px;color:var(--sub)}
     </div>
   </div>
   <div class="card">
-    <h2>直近7日のポイント</h2>
-    <div class="bars" id="bars"></div>
+    <div class="chd"><h2>戦闘力チャート</h2><div class="seg" id="crng"><button data-n="30" class="on">1ヶ月</button><button data-n="90">3ヶ月</button></div></div>
+    <div class="chart" id="chart"></div>
+    <p class="cinfo" id="cinfo"></p>
+    <p class="muted" style="margin:6px 0 0">赤＝上昇（陽線）、青＝下落（陰線）。下の灰色の棒はその日の運動量（出来高）。2日以上チェックインも記録もないと、2日目から1日ごとに戦闘力が2%ずつ下がります。</p>
   </div>
+  <div class="card"><button class="linkbtn" id="mypage">マイページを見る（同僚から見える内容）</button></div>
 </section>
 
 <!-- ===== 記録 ===== -->
@@ -134,6 +150,33 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
   </div>
 </section>
 
+<!-- ===== マイページ ===== -->
+<section id="prof" class="hide">
+  <div class="card">
+    <button class="ghost" id="pback" style="min-height:38px">戻る</button>
+    <div class="power" style="margin-top:14px">
+      <div class="lbl" id="pname"></div>
+      <div class="num" id="ppw">0</div>
+      <div class="ttl" id="pttl"></div>
+      <div class="wk" id="pwk"></div>
+    </div>
+    <div class="stats">
+      <div><b id="pstk">0</b><span>連続日数</span></div>
+      <div><b id="pci">0</b><span>累計来店</span></div>
+      <div><b id="pupd">-</b><span>最終更新</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="chd"><h2>戦闘力チャート</h2><div class="seg" id="prng"><button data-n="30" class="on">1ヶ月</button><button data-n="90">3ヶ月</button></div></div>
+    <div class="chart" id="pchart"></div>
+    <p class="cinfo" id="pcinfo"></p>
+  </div>
+  <div class="card">
+    <h2>最近の活動（14日）</h2>
+    <ul class="logs act" id="pact"></ul>
+  </div>
+</section>
+
 <!-- ===== ランキング ===== -->
 <style>
 .tabs{display:flex;border:1px solid var(--line);border-radius:8px;padding:3px;gap:3px}
@@ -177,6 +220,13 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <button id="sgsave" style="width:100%;margin-top:10px">合言葉を保存</button>
   </div>
   <div class="card">
+    <h2>公開設定（マイページ）</h2>
+    <p class="muted" style="margin:0">同じ合言葉のメンバーがランキングからあなたのマイページを見られます。オフにした項目は送信されません。</p>
+    <label class="ck"><input type="checkbox" id="pvchart">チャートを公開</label>
+    <label class="ck"><input type="checkbox" id="pvtime">チェックイン時刻を公開</label>
+    <label class="ck"><input type="checkbox" id="pvdetail">トレーニング内容（種目・重量・回数）を公開</label>
+  </div>
+  <div class="card">
     <h2>通っている店舗（GPS判定）</h2>
     <p class="muted" style="margin:0" id="ststat">未登録</p>
     <label for="stn">店舗名</label><input id="stn" placeholder="例：エニタイムフィットネス 豊川店">
@@ -194,6 +244,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
         <li>有酸素：分 × 係数 × 強度（1.0／1.3／1.6）</li>
         <li>その日にGPSチェックインしていれば100%、していなければ50%で加算</li>
         <li>チェックインボーナス：100pt ＋ 連続日数×10pt（最大＋90）、7日連続ごとに＋300pt</li>
+        <li>サボり減衰：チェックインも記録もない日が2日続くと、2日目から1日ごとに戦闘力が2%下がる（チャートは陰線）</li>
         <li>係数は、軽い重量しか扱えない種目（サイドレイズ等）ほど高く、高重量を扱いやすい種目（レッグプレス等）ほど低く設定しています</li>
       </ul>
     </details>
@@ -275,9 +326,10 @@ const today=()=>ymd(new Date());
 const weekStart=()=>{const d=new Date();const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return ymd(d)};
 
 // ---------- 保存 ----------
-const def=()=>({v:1,id:rid(),name:'',bw:70,store:null,radius:150,checkins:[],logs:[],custom:[],friends:{}});
+const def=()=>({v:1,id:rid(),name:'',bw:70,store:null,radius:150,checkins:[],logs:[],custom:[],friends:{},pv:{chart:true,time:true,detail:true}});
 let S;
 try{const j=JSON.parse(localStorage.getItem(KEY));S=j&&j.v?Object.assign(def(),j):def()}catch(e){S=def()}
+S.pv=Object.assign({chart:true,time:true,detail:true},S.pv);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('保存できませんでした（プライベートモード等）')}pushSoon()};
 save();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
@@ -291,7 +343,7 @@ const setSync=m=>{const e=$('sync');if(e)e.textContent=m};
 function pushSoon(){clearTimeout(pt);pt=setTimeout(push,1200)}
 function push(){
   const g=gid();if(!fs||!uid||!g||!S.name)return;
-  const c=myCard();delete c.i;
+  const c=Object.assign(myCard(),pub());delete c.i;
   fs.collection('groups').doc(g).collection('players').doc(uid).set(c).catch(e=>setSync('送信エラー：'+(e.code||e.message)));
 }
 function listen(){
@@ -302,8 +354,8 @@ function listen(){
   setSync('同期：接続中…');
   unsub=fs.collection('groups').doc(g).collection('players').onSnapshot(qs=>{
     cloud={};
-    qs.forEach(d=>{if(d.id===uid)return;const x=d.data()||{};cloud[d.id]={i:d.id,n:String(x.n||'名無し').slice(0,16),p:+x.p||0,w:+x.w||0,ws:String(x.ws||''),c:+x.c||0,s:+x.s||0,t:+x.t||0,cl:1}});
-    setSync(`同期中：グループ「${S.group}」${Object.keys(cloud).length+1}人`);renderRank();
+    qs.forEach(d=>{if(d.id===uid)return;const x=d.data()||{};cloud[d.id]={i:d.id,n:String(x.n||'名無し').slice(0,16),p:+x.p||0,w:+x.w||0,ws:String(x.ws||''),c:+x.c||0,s:+x.s||0,t:+x.t||0,cl:1,cd:Array.isArray(x.cd)?x.cd:null,act:Array.isArray(x.act)?x.act:[],pv:x.pv||{}}});
+    setSync(`同期中：グループ「${S.group}」${Object.keys(cloud).length+1}人`);renderRank();if(!$('prof').classList.contains('hide'))renderProf();
   },e=>setSync('同期エラー：'+(e.code||e.message)));
 }
 async function cloudInit(){
@@ -341,6 +393,70 @@ function streak(){
   let n=0;while(set.has(ymd(d))){n++;d.setDate(d.getDate()-1)}
   return n;
 }
+// ---------- チャート（ローソク足）と減衰 ----------
+const DECAY=0.02; // 2日以上活動がないと、2日目から1日ごとに2%減
+function series(){
+  const ci=ciDays(),dp={};
+  for(const c of S.checkins)dp[c.d]=(dp[c.d]||0)+c.pts;
+  for(const l of S.logs)dp[l.d]=(dp[l.d]||0)+Math.round(l.raw*(ci.has(l.d)?1:.5));
+  const ds=Object.keys(dp).sort();if(!ds.length)return[];
+  const out=[],end=today(),d=pd(ds[0]);let c=0,idle=0;
+  while(ymd(d)<=end){
+    const k=ymd(d),v=dp[k]||0,o=c;
+    if(v>0){c=o+v;idle=0}else{idle++;if(idle>=2)c=Math.round(o*(1-DECAY))}
+    out.push([k,o,c,v]);d.setDate(d.getDate()+1);
+  }
+  return out;
+}
+const power=s=>s.length?s[s.length-1][2]:0;
+function weekChg(s){const ws=weekStart();let base=0;for(const x of s){if(x[0]<ws)base=x[2];else break}return power(s)-base}
+const hm=ts=>{const t=new Date(ts);return String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')};
+const sgn=n=>(n>0?'+':n<0?'−':'±')+fmt(Math.abs(n));
+const UP='#e5383b',DN='#2f6fdf';
+function drawChart(el,info,data){
+  el._d=data;el._info=info;
+  if(!data.length){el.innerHTML='<p class="muted">記録やチェックインをするとチャートが表示されます</p>';info.textContent='';return}
+  const W=el.clientWidth||340,H=170,VH=36,R=46,n=data.length,slot=Math.min(22,(W-R)/n),bw=Math.max(2,slot*.62);
+  let hi=Math.max(...data.map(x=>Math.max(x[1],x[2]))),lo=Math.min(...data.map(x=>Math.min(x[1],x[2])));
+  if(hi===lo){hi+=10;lo=Math.max(0,lo-10)}const pad=(hi-lo)*.08;hi+=pad;lo=Math.max(0,lo-pad);
+  const y=v=>6+(H-12)*(1-(v-lo)/(hi-lo)),vmax=Math.max(1,...data.map(x=>x[3])),cx=i=>i*slot+slot/2;
+  let g='';
+  data.forEach((x,i)=>{
+    const col=x[2]>x[1]?UP:x[2]<x[1]?DN:'#9a9aa0',t=y(Math.max(x[1],x[2])),b=y(Math.min(x[1],x[2])),vh=x[3]/vmax*(VH-4);
+    g+=`<rect x="${cx(i)-bw/2}" y="${t}" width="${bw}" height="${Math.max(1.5,b-t)}" fill="${col}"/>`;
+    if(vh>0)g+=`<rect x="${cx(i)-bw/2}" y="${H+VH-vh}" width="${bw}" height="${vh}" fill="#d9d9de"/>`;
+  });
+  const last=data[n-1][2],ly=y(last),md=s=>s.slice(5).replace('-','/');
+  g+=`<line x1="0" x2="${W-R+2}" y1="${ly}" y2="${ly}" stroke="#bbb" stroke-dasharray="3 3"/>`;
+  g+=`<text x="${W}" y="${ly+4}" text-anchor="end" font-size="11" fill="#111" font-weight="700">${fmt(last)}</text>`;
+  if(Math.abs(ly-14)>16)g+=`<text x="${W}" y="14" text-anchor="end" font-size="10" fill="#9a9aa0">${fmt(hi)}</text>`;
+  if(Math.abs(ly-(H-4))>16)g+=`<text x="${W}" y="${H-4}" text-anchor="end" font-size="10" fill="#9a9aa0">${fmt(lo)}</text>`;
+  g+=`<line x1="0" x2="${W}" y1="${H+1}" y2="${H+1}" stroke="#e6e6e6"/>`;
+  g+=`<text x="0" y="${H+VH+14}" font-size="10" fill="#9a9aa0">${md(data[0][0])}</text><text x="${Math.min(cx(n-1),W-R)}" y="${H+VH+14}" text-anchor="end" font-size="10" fill="#9a9aa0">${md(data[n-1][0])}</text>`;
+  g+=`<rect id="${el.id}-sel" x="0" y="0" width="${slot}" height="${H+VH}" fill="#5b2fc9" opacity="0" />`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H+VH+18}" height="${H+VH+18}" role="img" aria-label="戦闘力のローソク足チャート">${g}</svg>`;
+  el._slot=slot;pick(el,n-1);
+}
+function pick(el,i){
+  const d=el._d;if(!d||!d.length)return;i=Math.max(0,Math.min(d.length-1,i));const x=d[i],wd='日月火水木金土'[pd(x[0]).getDay()];
+  el._info.textContent=`${x[0].slice(5).replace('-','/')}（${wd}） 始値 ${fmt(x[1])} → 終値 ${fmt(x[2])}（${sgn(x[2]-x[1])}）・運動 ${fmt(x[3])}pt`;
+  const r=document.getElementById(el.id+'-sel');if(r){r.setAttribute('x',i*el._slot);r.setAttribute('opacity','.08')}
+}
+function bindChart(el){el.addEventListener('click',e=>{const b=el.getBoundingClientRect(),sv=el.querySelector('svg');if(!sv||!el._slot)return;const sc=(sv.viewBox.baseVal.width||b.width)/b.width;pick(el,Math.floor((e.clientX-b.left)*sc/el._slot))})}
+// 公開用データ（マイページ）
+function pub(){
+  const s=series(),o={pv:{...S.pv}};
+  if(S.pv.chart)o.cd=s.slice(-90).map(x=>x.join(','));
+  const days=[...new Set([...S.checkins.map(c=>c.d),...S.logs.map(l=>l.d)])].sort().reverse().filter(d=>d>=ymd(new Date(Date.now()-13*864e5)));
+  o.act=days.map(d=>{
+    const c=S.checkins.find(x=>x.d===d),ls=S.logs.filter(l=>l.d===d).sort((a,b)=>a.ts-b.ts);
+    const a={d,pt:dayPts(d),ci:!!c,n:ls.length};
+    if(c&&S.pv.time)a.ct=hm(c.ts);
+    if(S.pv.detail)a.ex=ls.map(l=>({n:l.name,x:desc(l)}));
+    return a;
+  });
+  return o;
+}
 const TITLES=[[0,'ルーキー'],[1000,'ジム通い見習い'],[5000,'鉄の常連'],[15000,'バーベル戦士'],[40000,'マッスル隊長'],[100000,'筋肉将軍'],[250000,'伝説の24時間戦士']];
 const title=p=>TITLES.filter(t=>p>=t[0]).pop()[1];
 
@@ -351,26 +467,24 @@ function ask(m){return new Promise(res=>{$('dlgm').textContent=m;$('dlg').classL
   const done=v=>{$('dlg').classList.add('hide');$('dlgy').onclick=$('dlgn').onclick=null;res(v)};
   $('dlgy').onclick=()=>done(true);$('dlgn').onclick=()=>done(false)})}
 function show(v){
-  for(const s of['home','log','rank','set'])$(s).classList.toggle('hide',s!==v);
-  for(const b of $('nav').children)b.classList.toggle('on',b.dataset.v===v);
+  for(const s of['home','log','rank','set','prof'])$(s).classList.toggle('hide',s!==v);
+  for(const b of $('nav').children)b.classList.toggle('on',b.dataset.v===(v==='prof'?'rank':v));
   window.scrollTo(0,0);render();
 }
 $('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
 
 // ---------- ホーム ----------
 function renderHome(){
-  const p=sumFrom(),w=sumFrom(weekStart());
+  const sr=series(),p=power(sr),w=weekChg(sr);
   $('pw').textContent=fmt(p);$('ttl').textContent=title(p);
-  $('wk').textContent=`今週 +${fmt(w)}`;
+  $('wk').textContent=`今週 ${sgn(w)}`;
   $('hname').textContent=S.name?S.name+' さん':'';
   const done=ciDays().has(today());
   $('ci').textContent=done?'本日チェックイン済み':'チェックイン';
   $('ci').classList.toggle('done',done);
   if(!$('cis').dataset.busy)$('cis').textContent=S.store?`店舗：${S.store.name||'登録済み'}（半径${S.radius}m）`:'設定タブで店舗を登録するとチェックインできます';
   $('stk').textContent=streak();$('tci').textContent=S.checkins.length;$('tdp').textContent=fmt(dayPts(today()));
-  const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(ymd(d))}
-  const vals=days.map(dayPts),mx=Math.max(1,...vals),wd='日月火水木金土';
-  $('bars').innerHTML=days.map((d,i)=>`<div class="${i===6?'today':''}"><span>${vals[i]?fmt(vals[i]):''}</span><i style="height:${vals[i]/mx*80}%"></i>${wd[pd(d).getDay()]}</div>`).join('');
+  if(!$('home').classList.contains('hide'))drawChart($('chart'),$('cinfo'),sr.slice(-cN));
 }
 const hav=(a,b,c,d)=>{const R=6371000,r=x=>x*Math.PI/180,x=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 function locate(ok){
@@ -470,10 +584,10 @@ $('cadd').addEventListener('click',()=>{
 const b64e=s=>{let x='';new TextEncoder().encode(s).forEach(c=>x+=String.fromCharCode(c));return btoa(x).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const b64d=s=>{const x=atob(s.replace(/-/g,'+').replace(/_/g,'/'));return new TextDecoder().decode(Uint8Array.from(x,c=>c.charCodeAt(0)))};
 const hash=s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
-function myCard(){return{i:S.id,n:S.name||'名無し',p:sumFrom(),w:sumFrom(weekStart()),ws:weekStart(),c:S.checkins.length,s:streak(),t:Date.now()}}
+function myCard(){const sr=series();return{i:S.id,n:S.name||'名無し',p:power(sr),w:weekChg(sr),ws:weekStart(),c:S.checkins.length,s:streak(),t:Date.now()}}
 function shareMsg(){
   const c=myCard(),j=b64e(JSON.stringify(c)),code=`GOGO-${j}.${hash('gogo'+j)}`;
-  return `anytime GOGO\n${c.n} の戦闘力：${fmt(c.p)}（${title(c.p)}）\n今週 +${fmt(c.w)}／${c.s}日連続チェックイン\n▼アプリの「ランキング」に貼ると登録されます\n${code}`;
+  return `anytime GOGO\n${c.n} の戦闘力：${fmt(c.p)}（${title(c.p)}）\n今週 ${sgn(c.w)}／${c.s}日連続チェックイン\n▼アプリの「ランキング」に貼ると登録されます\n${code}`;
 }
 let rk='p';
 $('rt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rk=b.dataset.k;for(const x of $('rt').children)x.classList.toggle('on',x===b);renderRank()});
@@ -484,11 +598,11 @@ function renderRank(){
   
   $('rlist').innerHTML=rows.map((r,i)=>{
     const dt=new Date(r.t);
-    return `<li class="${r.me?'me':''}"><span class="no">${i+1}</span><div><b>${esc(r.n)}${r.me?'（あなた）':''}</b><div class="muted">${esc(title(r.p))}・${Number(r.s)||0}日連続${r.me?'':`・${dt.getMonth()+1}/${dt.getDate()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}更新`}</div></div><span class="v">${fmt(rk==='p'?r.p:r.wv)}</span>${r.me||r.cl?'':`<button class="x" data-fdel="${esc(r.i)}" aria-label="削除">×</button>`}</li>`;
+    return `<li class="${r.me?'me':''}" data-pid="${r.me?'me':esc(r.i)}" style="cursor:pointer"><span class="no">${i+1}</span><div><b>${esc(r.n)}${r.me?'（あなた）':''}</b><div class="muted">${esc(title(r.p))}・${Number(r.s)||0}日連続${r.me?'':`・${dt.getMonth()+1}/${dt.getDate()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}更新`}</div></div><span class="v">${fmt(rk==='p'?r.p:r.wv)}</span>${r.me||r.cl?'':`<button class="x" data-fdel="${esc(r.i)}" aria-label="削除">×</button>`}</li>`;
   }).join('')+(rows.length<2?'<li class="muted">同僚のメッセージを取り込むとここに並びます</li>':'');
   $('share').href='https://line.me/R/share?text='+encodeURIComponent(shareMsg());
 }
-$('rlist').addEventListener('click',async e=>{const b=e.target.closest('[data-fdel]');if(!b)return;
+$('rlist').addEventListener('click',async e=>{const b=e.target.closest('[data-fdel]');if(!b){const li=e.target.closest('[data-pid]');if(li)openProf(li.dataset.pid);return}
   if(await ask('この人をランキングから外しますか？')){delete S.friends[b.dataset.fdel];save();renderRank()}});
 $('share').addEventListener('click',e=>{if(!S.name){e.preventDefault();toast('設定でニックネームを登録してください');show('set')}else $('share').href='https://line.me/R/share?text='+encodeURIComponent(shareMsg())});
 $('copy').addEventListener('click',async()=>{
@@ -514,7 +628,7 @@ $('impb').addEventListener('click',()=>{
 
 // ---------- 設定 ----------
 function renderSet(){
-  $('sg').value=S.group||'';$('sn').value=S.name;$('sbw').value=S.bw;$('srad').value=S.radius;
+  $('sg').value=S.group||'';for(const k of['chart','time','detail'])$('pv'+k).checked=!!S.pv[k];$('sn').value=S.name;$('sbw').value=S.bw;$('srad').value=S.radius;
   if(S.store){$('stn').value=S.store.name||'';$('stll').value=`${S.store.lat}, ${S.store.lng}`;$('ststat').textContent=`登録済み：${S.store.name||'店舗'}`}
 }
 $('spsave').addEventListener('click',()=>{S.name=$('sn').value.trim().slice(0,16);S.bw=Math.min(250,Math.max(20,parseFloat($('sbw').value)||70));save();render();toast('保存しました')});
@@ -537,7 +651,40 @@ $('bkres').addEventListener('click',async()=>{
 });
 $('reset').addEventListener('click',async()=>{if(await ask('全データを削除します。元に戻せません。本当に削除しますか？')){S=def();save();fillEx();render();toast('削除しました')}});
 
-function render(){renderHome();renderLog();renderRank();renderSet()}
+// ---------- マイページ ----------
+let profId='me',cN=30,pN=30;
+function profData(id){
+  if(id==='me'){const sr=series();return{...myCard(),...pub(),me:1}}
+  return cloud[id]||S.friends[id]||null;
+}
+function openProf(id){profId=id;show('prof')}
+function renderProf(){
+  const r=profData(profId);
+  if(!r){show('rank');return}
+  $('pname').textContent=r.me?`${r.n}（あなた）のマイページ — 同僚にはこう見えます`:`${r.n} のマイページ`;
+  $('ppw').textContent=fmt(r.p);$('pttl').textContent=title(r.p);
+  $('pwk').textContent=r.ws===weekStart()?`今週 ${sgn(r.w)}`:'今週 ±0';
+  $('pstk').textContent=Number(r.s)||0;$('pci').textContent=Number(r.c)||0;
+  const t=new Date(r.t||Date.now());$('pupd').textContent=r.me?'今':`${t.getMonth()+1}/${t.getDate()} ${hm(r.t)}`;
+  const cd=(r.cd||[]).map(x=>String(x).split(',')).filter(a=>a.length===4).map(a=>[a[0],+a[1]||0,+a[2]||0,+a[3]||0]);
+  if(r.cd)drawChart($('pchart'),$('pcinfo'),cd.slice(-pN));
+  else{$('pchart').innerHTML=`<p class="muted">${r.cl||r.me?'チャートは非公開です':'このメンバーの詳細はありません（合言葉で同期していません）'}</p>`;$('pcinfo').textContent=''}
+  const act=Array.isArray(r.act)?r.act:[],wd='日月火水木金土';
+  $('pact').innerHTML=act.length?act.map(a=>{
+    const d=String(a.d||''),dd=/^\d{4}-\d\d-\d\d$/.test(d)?`${d.slice(5).replace('-','/')}（${wd[pd(d).getDay()]}）`:esc(d);
+    const ci=a.ci?(a.ct?`チェックイン ${esc(a.ct)}`:'チェックイン済み（時刻非公開）'):'チェックインなし';
+    const ex=Array.isArray(a.ex)?(a.ex.length?a.ex.map(x=>`${esc(x.n)}　${esc(x.x)}`).join('<br>'):''):(+a.n?`トレーニング ${+a.n}種目（内容非公開）`:'');
+    return `<li><div style="display:flex;justify-content:space-between;gap:8px"><b>${dd}</b><span class="pt">+${fmt(+a.pt||0)}pt</span></div><div class="ex">${ci}</div>${ex?`<div class="ex">${ex}</div>`:''}</li>`;
+  }).join(''):'<li class="muted">最近の活動はありません</li>';
+}
+$('pback').addEventListener('click',()=>show('rank'));
+$('mypage').addEventListener('click',()=>openProf('me'));
+const seg=(id,set)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of $(id).children)x.classList.toggle('on',x===b);set(+b.dataset.n)});
+seg('crng',n=>{cN=n;renderHome()});seg('prng',n=>{pN=n;renderProf()});
+bindChart($('chart'));bindChart($('pchart'));
+for(const k of['chart','time','detail'])$('pv'+k).addEventListener('change',e=>{S.pv[k]=e.target.checked;save();toast(e.target.checked?'公開にしました':'非公開にしました')});
+try{new ResizeObserver(()=>{if(!$('home').classList.contains('hide'))renderHome();if(!$('prof').classList.contains('hide'))renderProf()}).observe(document.querySelector('main'))}catch(e){}
+function render(){renderHome();renderLog();renderRank();renderSet();if(!$('prof').classList.contains('hide'))renderProf()}
 fillEx();render();cloudInit();
 if(!S.name)setTimeout(()=>toast('まずは設定でニックネームと店舗を登録しよう'),600);
 }
