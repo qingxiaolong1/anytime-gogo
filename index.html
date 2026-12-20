@@ -83,6 +83,13 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 #mapres li{padding:10px 4px;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
 #mapdlg .bot{padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:grid;gap:8px}
 .act .ex{font-size:13px;color:var(--sub);margin-top:2px}
+.sug{list-style:none;margin:4px 0 0;padding:0;border:1px solid var(--line);border-radius:10px;max-height:40vh;overflow:auto;background:#fff}
+.sug:empty{display:none}
+.sug li{padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer;font-size:15px}
+.sug li:last-child{border-bottom:0}
+.sug li small{display:block;color:var(--sub);font-size:12px;margin-top:2px}
+.sug li .tag{display:inline-block;font-size:11px;color:#b45309;border:1px solid #f0c48a;border-radius:6px;padding:0 4px;margin-left:6px}
+.lpop b{font-size:14px}.lpop p{margin:4px 0 8px;font-size:12px;color:#555}.lpop button{width:100%;padding:8px}
 </style>
 <section id="home">
   <div class="card power">
@@ -239,7 +246,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
   <div class="card">
     <h2>通っている店舗（GPS判定）</h2>
     <p class="muted" style="margin:0" id="ststat">未登録</p>
-    <label for="stn">店舗名</label><input id="stn" placeholder="例：エニタイムフィットネス 豊川店">
+    <label for="stn">店舗名（入力すると候補が出ます）</label><input id="stn" placeholder="例：豊川" autocomplete="off"><ul class="sug" id="stsug"></ul>
     <label for="stll">緯度,経度（「地図で選ぶ」で自動入力されます）</label><input id="stll" placeholder="34.8263, 137.3911" inputmode="decimal">
     <label for="srad">判定する半径(m)</label><input type="number" id="srad" min="30" max="1000" value="150" inputmode="numeric">
     <div class="row" style="margin-top:10px"><button class="ghost" id="stmap">地図で選ぶ</button><button class="ghost" id="sthere">現在地を入力</button></div>
@@ -299,9 +306,9 @@ nav button.on{color:var(--pri)}
 </nav>
 <div id="mapdlg" class="hide" role="dialog" aria-label="店舗を地図で選ぶ">
   <div class="top">
-    <div style="display:flex;gap:8px"><input id="mapq" placeholder="例：エニタイムフィットネス 豊川" enterkeyhint="search"><button id="mapsearch" style="flex:none">検索</button></div>
-    <ul id="mapres"></ul>
-    <div class="muted" id="mapinfo">店舗名で検索するか、地図をタップして店舗の位置を選んでください</div>
+    <div style="display:flex;gap:8px"><input id="mapq" placeholder="店舗名・地名（例：豊川）" enterkeyhint="search" autocomplete="off"><button id="mapsearch" style="flex:none">検索</button></div>
+    <ul id="mapres" class="sug"></ul>
+    <div class="muted" id="mapinfo">紫の点がエニタイムの店舗です。点をタップするか、上で店舗名を検索してください</div>
   </div>
   <div id="map"></div>
   <div class="bot">
@@ -823,6 +830,53 @@ $('instbtn').addEventListener('click',()=>{
 $('instclose').addEventListener('click',()=>$('dlg2').classList.add('hide'));
 $('instgo').addEventListener('click',async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('dlg2').classList.add('hide')});
 
+// ---------- 全国店舗データ（stores.json）と予測検索 ----------
+// 形式: [店舗名, 都道府県, 住所, 緯度, 経度, フラグ(1=準備中,2=位置が町名レベル), URL識別子]
+let STORES=null,storesP=null;
+function loadStores(){
+  if(STORES)return Promise.resolve(STORES);
+  if(!storesP)storesP=fetch('stores.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(a=>{
+    STORES=a.map(x=>({n:x[0],p:x[1],a:x[2],lat:x[3],lng:x[4],f:x[5],s:x[6],k:nz(x[0]+x[1]+x[2]+x[6])}));return STORES}).catch(e=>{storesP=null;throw e});
+  return storesP;
+}
+const nz=t=>String(t).normalize('NFKC').toLowerCase().replace(/[\s　・\-‐－]/g,'').replace(/[ァ-ン]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/エニタイムフィットネス|えにたいむふぃっとねす|anytimefitness|エニタイム|えにたいむ|anytime/g,'');
+function kmTo(st,ref){if(!ref)return null;const R=6371,r=Math.PI/180,dl=(st.lat-ref.lat)*r,dn=(st.lng-ref.lng)*r;const h=Math.sin(dl/2)**2+Math.cos(st.lat*r)*Math.cos(ref.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+let refPos=null;
+function findStores(q,max=8){
+  const t=nz(q);if(!t||!STORES)return[];
+  const sc=[];
+  for(const st of STORES){
+    const nn=nz(st.n),i=st.k.indexOf(t);if(i<0)continue;
+    let v=nn.startsWith(t)?0:nn.includes(t)?1:2;
+    if(st.f&1)v+=.5;
+    sc.push([v,kmTo(st,refPos)??0,st]);
+  }
+  sc.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  return sc.slice(0,max).map(x=>x[2]);
+}
+function sugHTML(list){
+  return list.map((st,i)=>{const d=kmTo(st,refPos);return `<li data-i="${i}">${esc(st.n)}${st.f&1?'<span class="tag">オープン準備中</span>':''}<small>${esc(st.a)}${d!=null?`（約${d<10?d.toFixed(1):Math.round(d)}km）`:''}</small></li>`}).join('');
+}
+function applyStore(st){
+  S.store={name:'エニタイムフィットネス '+st.n,lat:st.lat,lng:st.lng};
+  refPos={lat:st.lat,lng:st.lng};
+  save();render();
+  toast(st.f&2?'店舗を登録しました。この店舗は位置がやや大まかです。店内で「現在地を入力」→保存すると判定が正確になります':'店舗を登録しました：'+st.n);
+}
+function bindSug(inp,ul,onPick){
+  let cur=[];
+  const upd=async()=>{
+    const q=inp.value;if(!nz(q)){ul.innerHTML='';return}
+    try{await loadStores()}catch(e){ul.innerHTML='<li class="muted">店舗データを読み込めませんでした</li>';return}
+    cur=findStores(q);
+    ul.innerHTML=cur.length?sugHTML(cur):'<li class="muted" data-none>該当する店舗がありません</li>';
+  };
+  inp.addEventListener('input',upd);inp.addEventListener('focus',()=>{loadStores().catch(()=>{});if(inp.value)upd()});
+  ul.addEventListener('click',e=>{const li=e.target.closest('[data-i]');if(!li)return;const st=cur[+li.dataset.i];ul.innerHTML='';onPick(st)});
+}
+bindSug($('stn'),$('stsug'),st=>{$('stn').value='エニタイムフィットネス '+st.n;$('stll').value=`${st.lat}, ${st.lng}`;applyStore(st)});
+if(S.store)refPos={lat:S.store.lat,lng:S.store.lng};
+
 // ---------- 地図で店舗を選ぶ（OpenStreetMap / Leaflet・APIキー不要） ----------
 let lmap=null,lpin=null,lcirc=null,lme=null,pick2=null;
 function loadLeaflet(){
@@ -835,7 +889,7 @@ function loadLeaflet(){
 function setPin(lat,lng,name){
   pick2={lat:+lat.toFixed(6),lng:+lng.toFixed(6),name:name||pick2?.name||''};
   const ll=[pick2.lat,pick2.lng];
-  if(!lpin){lpin=L.circleMarker(ll,{radius:9,color:'#fff',weight:3,fillColor:'#5b2fc9',fillOpacity:1}).addTo(lmap);lcirc=L.circle(ll,{radius:S.radius,color:'#5b2fc9',weight:1,fillOpacity:.1}).addTo(lmap)}
+  if(!lpin){lcirc=L.circle(ll,{radius:S.radius,color:'#5b2fc9',weight:1,fillOpacity:.1,interactive:false}).addTo(lmap);lpin=L.circleMarker(ll,{radius:11,color:'#e5383b',weight:3,fill:false,interactive:false}).addTo(lmap)}
   else{lpin.setLatLng(ll);lcirc.setLatLng(ll);lcirc.setRadius(S.radius)}
   $('mapinfo').textContent=`${pick2.name?pick2.name+'　':''}${pick2.lat}, ${pick2.lng}（円はチェックインできる範囲 ${S.radius}m）`;
   $('mapok').disabled=false;
@@ -844,9 +898,15 @@ async function openMap(){
   $('mapdlg').classList.remove('hide');
   try{await loadLeaflet()}catch(e){$('mapinfo').textContent='地図を読み込めませんでした。通信状況を確認してください';return}
   if(!lmap){
-    lmap=L.map('map',{zoomControl:true}).setView(S.store?[S.store.lat,S.store.lng]:[35.0,137.0],S.store?17:6);
+    lmap=L.map('map',{zoomControl:true}).setView(S.store?[S.store.lat,S.store.lng]:[35.0,137.0],S.store?14:6);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(lmap);
     lmap.on('click',e=>setPin(e.latlng.lat,e.latlng.lng));
+    lmap.on('popupopen',e=>{const b=e.popup.getElement().querySelector('[data-pick]');if(b)b.onclick=()=>{const st=STORES[+b.dataset.pick];lmap.closePopup();setPin(st.lat,st.lng,'エニタイムフィットネス '+st.n);applyStore(st);$('mapdlg').classList.add('hide')}});
+    loadStores().then(a=>{
+      const rd=L.canvas({padding:.5});
+      a.forEach((st,i)=>{L.circleMarker([st.lat,st.lng],{renderer:rd,radius:7,color:'#fff',weight:2,fillColor:st.f&1?'#a78bfa':'#5b2fc9',fillOpacity:1})
+        .bindPopup(`<div class="lpop"><b>${esc(st.n)}</b>${st.f&1?'<span class="tag">オープン準備中</span>':''}<p>${esc(st.a)}</p><button data-pick="${i}">この店舗にする</button></div>`).addTo(lmap)});
+    }).catch(()=>{$('mapinfo').textContent='店舗データを読み込めませんでした。地図をタップして位置を選べます'});
   }
   setTimeout(()=>lmap.invalidateSize(),60);
   if(S.store)setPin(S.store.lat,S.store.lng,S.store.name);else goMe();
@@ -854,7 +914,7 @@ async function openMap(){
 function goMe(){
   if(!navigator.geolocation||!lmap)return;
   navigator.geolocation.getCurrentPosition(p=>{
-    const ll=[p.coords.latitude,p.coords.longitude];lmap.setView(ll,17);
+    const ll=[p.coords.latitude,p.coords.longitude];refPos={lat:ll[0],lng:ll[1]};lmap.setView(ll,14);
     if(!lme)lme=L.circleMarker(ll,{radius:6,color:'#2f6fdf',fillColor:'#2f6fdf',fillOpacity:.9}).addTo(lmap);else lme.setLatLng(ll);
   },()=>toast('現在地を取得できませんでした'),{enableHighAccuracy:true,timeout:15000});
 }
@@ -866,8 +926,8 @@ async function mapSearch(){
     const u='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=jp&accept-language=ja&q='+encodeURIComponent(q);
     const r=await fetch(u).then(r=>r.json());
     if(!r.length){$('mapres').innerHTML='<li class="muted">見つかりませんでした。地名（例：豊川市）で探して地図をタップしてください</li>';return}
-    $('mapres').innerHTML=r.map((x,i)=>`<li data-i="${i}">${esc(x.display_name)}</li>`).join('');
-    $('mapres').onclick=e=>{const li=e.target.closest('[data-i]');if(!li)return;const x=r[+li.dataset.i];
+    $('mapres').innerHTML=r.map((x,i)=>`<li data-n="${i}">${esc(x.display_name)}</li>`).join('');
+    $('mapres').onclick=e=>{const li=e.target.closest('[data-n]');if(!li)return;const x=r[+li.dataset.n];
       lmap.setView([+x.lat,+x.lon],17);setPin(+x.lat,+x.lon,String(x.name||x.display_name.split(',')[0]).slice(0,40));$('mapres').innerHTML=''};
   }catch(e){$('mapres').innerHTML='<li class="muted">検索できませんでした。地図をタップして選んでください</li>'}
 }
@@ -876,7 +936,8 @@ $('cimap').addEventListener('click',openMap);
 $('mapclose').addEventListener('click',()=>$('mapdlg').classList.add('hide'));
 $('mapme').addEventListener('click',goMe);
 $('mapsearch').addEventListener('click',mapSearch);
-$('mapq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();mapSearch()}});
+bindSug($('mapq'),$('mapres'),st=>{if(!lmap)return;lmap.setView([st.lat,st.lng],16);setPin(st.lat,st.lng,'エニタイムフィットネス '+st.n);$('mapinfo').textContent=`${st.n}　${st.a}　→ 下のボタンで決定`});
+$('mapq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(STORES&&findStores($('mapq').value).length)return;mapSearch()}});
 $('mapok').addEventListener('click',()=>{
   if(!pick2)return;
   S.store={name:pick2.name||(S.store&&S.store.name)||'店舗',lat:pick2.lat,lng:pick2.lng};
