@@ -94,7 +94,7 @@ header span{font-size:13px;color:var(--sub)}
     <p class="cinfo" id="cinfo"></p>
     <p class="muted" style="margin:6px 0 0">赤＝上昇（陽線）、青＝下落（陰線）。下の灰色の棒はその日の運動量（出来高）。2日以上チェックインも記録もないと、2日目から1日ごとに戦闘力が2%ずつ下がります。</p>
   </div>
-  <div class="card"><button class="linkbtn" id="mypage">マイページを見る（同僚から見える内容）</button></div>
+  <div class="card"><button class="linkbtn" id="mypage">マイページを見る</button></div>
 </section>
 
 <!-- ===== 記録 ===== -->
@@ -661,7 +661,7 @@ function openProf(id){profId=id;show('prof')}
 function renderProf(){
   const r=profData(profId);
   if(!r){show('rank');return}
-  $('pname').textContent=r.me?`${r.n}（あなた）のマイページ — 同僚にはこう見えます`:`${r.n} のマイページ`;
+  $('pname').textContent=r.me?`${r.n}（あなた）のマイページ`:`${r.n} のマイページ`;
   $('ppw').textContent=fmt(r.p);$('pttl').textContent=title(r.p);
   $('pwk').textContent=r.ws===weekStart()?`今週 ${sgn(r.w)}`:'今週 ±0';
   $('pstk').textContent=Number(r.s)||0;$('pci').textContent=Number(r.c)||0;
