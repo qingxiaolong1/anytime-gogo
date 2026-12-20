@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GOGO">
+<title>anytime GOGO</title>
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#111;--sub:#6e6e73;--line:#e6e6e6;--soft:#f5f5f7;--pri:#5b2fc9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+h2{font-size:15px;font-weight:700;margin:0 0 10px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 16px;border:0;border-radius:8px;background:var(--pri);color:#fff;font-weight:700;cursor:pointer;text-decoration:none}
+button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.line{background:#06c755}
+.card{padding:20px 0;border-bottom:1px solid var(--line)}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 0}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+label{display:block;font-size:13px;color:var(--sub);margin:8px 0 4px}
+.muted{color:var(--sub);font-size:13px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--line);padding:calc(12px + env(safe-area-inset-top)) 0 12px;background:#fff}
+header .wrap{display:flex;justify-content:space-between;align-items:baseline}
+header b{font-size:18px;font-weight:800}
+header span{font-size:13px;color:var(--sub)}
+</style>
+<header><div class="wrap"><b>anytime GOGO</b><span id="hname"></span></div></header>
+
+<main class="wrap">
+
+<!-- ===== ホーム ===== -->
+<style>
+.power .lbl{font-size:13px;color:var(--sub)}
+.power .num{font-size:56px;font-weight:800;line-height:1.1;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.power .ttl{font-size:14px;font-weight:700;color:var(--pri)}
+.power .wk{font-size:13px;color:var(--sub)}
+.bump{animation:bump .5s ease}
+@keyframes bump{40%{opacity:.4}}
+.ci button{width:100%;min-height:56px;font-size:17px}
+.ci button.done{background:#fff;color:var(--sub);border:1px solid var(--line)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:16px;text-align:center}
+.stats div+div{border-left:1px solid var(--line)}
+.stats b{display:block;font-size:22px;font-weight:700}
+.stats span{font-size:12px;color:var(--sub)}
+.bars{display:flex;align-items:flex-end;gap:8px;height:120px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--sub)}
+.bars i{display:block;width:100%;background:#d9d9de;border-radius:3px;min-height:2px}
+.bars .today i{background:var(--pri)}
+</style>
+<section id="home">
+  <div class="card power">
+    <div class="lbl">あなたの戦闘力</div>
+    <div class="num" id="pw">0</div>
+    <div class="ttl" id="ttl">ルーキー</div>
+    <div class="wk" id="wk"></div>
+  </div>
+  <div class="card ci">
+    <button id="ci">チェックイン</button>
+    <div class="muted" id="cis" style="margin-top:8px;text-align:center"></div>
+    <div class="stats">
+      <div><b id="stk">0</b><span>連続日数</span></div>
+      <div><b id="tci">0</b><span>累計来店</span></div>
+      <div><b id="tdp">0</b><span>今日のpt</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>直近7日のポイント</h2>
+    <div class="bars" id="bars"></div>
+  </div>
+</section>
+
+<!-- ===== 記録 ===== -->
+<style>
+.pv{margin-top:12px;padding:12px 14px;border-radius:8px;background:var(--soft);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pv b{font-size:24px;font-weight:800}
+.logs{list-style:none;margin:0;padding:0}
+.logs li{display:flex;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.logs li:last-child{border-bottom:0}
+.logs li>div{flex:1}
+.logs li b{font-size:15px;font-weight:600}
+.logs .pt{font-weight:700;white-space:nowrap}
+.x{background:transparent;color:var(--sub);min-height:36px;padding:0 8px;font-size:18px;font-weight:400}
+details summary{cursor:pointer;font-weight:700;font-size:15px}
+</style>
+<section id="log" class="hide">
+  <div class="card">
+    <h2>トレーニングを記録</h2>
+    <div class="row">
+      <div><label for="ld">日付</label><input type="date" id="ld"></div>
+      <div><label for="lpart">部位</label><select id="lpart"></select></div>
+    </div>
+    <label for="lex">種目</label>
+    <select id="lex"></select>
+    <div class="muted" id="prev" style="margin-top:6px"></div>
+    <div class="grid3" style="margin-top:4px">
+      <div data-t="wb"><label for="fw" id="fwl">重量(kg)</label><input type="number" id="fw" inputmode="decimal" min="0" step="0.5"></div>
+      <div data-t="wb"><label for="fr">回数</label><input type="number" id="fr" inputmode="numeric" min="0"></div>
+      <div data-t="wbt"><label for="fs">セット</label><input type="number" id="fs" inputmode="numeric" min="1" value="3"></div>
+      <div data-t="t"><label for="fsec">秒/セット</label><input type="number" id="fsec" inputmode="numeric" min="0"></div>
+      <div data-t="c"><label for="fmin">時間(分)</label><input type="number" id="fmin" inputmode="numeric" min="0"></div>
+      <div data-t="c"><label for="flv">強度</label><select id="flv"><option value="1">ゆっくり</option><option value="1.3" selected>ふつう</option><option value="1.6">きつい</option></select></div>
+    </div>
+    <div class="pv"><div><div class="muted">この記録の戦闘力</div><div class="muted" id="pvn"></div></div><b id="pvv">0</b></div>
+    <button id="ladd" style="width:100%;margin-top:12px">記録する</button>
+  </div>
+  <div class="card">
+    <h2 id="lh">この日の記録</h2>
+    <ul class="logs" id="llist"></ul>
+  </div>
+  <div class="card">
+    <details>
+      <summary>種目を自分で追加する</summary>
+      <label for="cn">種目名</label><input id="cn" placeholder="例：ケーブルフライ（上部）">
+      <div class="row">
+        <div><label for="cp">部位</label><select id="cp"></select></div>
+        <div><label for="ct">記録方法</label><select id="ct"><option value="w">重量×回数</option><option value="b">自重×回数</option><option value="t">秒数</option><option value="c">有酸素(分)</option></select></div>
+        <div><label for="cc">係数</label><input type="number" id="cc" value="1" step="0.1" min="0.1" inputmode="decimal"></div>
+      </div>
+      <button id="cadd" class="ghost" style="width:100%;margin-top:10px">この種目を登録</button>
+      <ul class="logs" id="clist"></ul>
+    </details>
+  </div>
+</section>
+
+<!-- ===== ランキング ===== -->
+<style>
+.tabs{display:flex;border:1px solid var(--line);border-radius:8px;padding:3px;gap:3px}
+.tabs button{flex:1;background:transparent;color:var(--sub);min-height:38px;border-radius:6px;font-weight:600}
+.tabs button.on{background:var(--ink);color:#fff}
+.rk li{gap:12px}
+.rk .no{width:24px;text-align:center;font-weight:700;color:var(--sub)}
+.rk .me .no,.rk .me b{color:var(--pri)}
+.rk .v{font-weight:700;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
+</style>
+<section id="rank" class="hide">
+  <div class="card">
+    <p class="muted" id="sync" style="margin:0 0 8px">同期：準備中…</p>
+    <div class="tabs" id="rt"><button data-k="p" class="on">総合戦闘力</button><button data-k="w">今週</button></div>
+    <ul class="logs rk" id="rlist" style="margin-top:8px"></ul>
+  </div>
+  <div class="card">
+    <h2>LINEグループに報告</h2>
+    <p class="muted" style="margin:0 0 10px">同じグループ合言葉の人とはランキングが自動で同期されます。LINEには戦闘力の報告を送れます。合言葉を使わない人のぶんは、メッセージを下に貼れば手動で取り込めます。</p>
+    <div class="row"><a class="btn line" id="share" href="#" target="_blank" rel="noopener">LINEに送る</a><button class="ghost" id="copy">コピー</button></div>
+    <label for="imp">同僚のメッセージを貼り付け</label>
+    <textarea id="imp" rows="4" placeholder="GOGO-…… を含むメッセージを貼り付け"></textarea>
+    <button id="impb" style="width:100%;margin-top:8px">ランキングに取り込む</button>
+  </div>
+</section>
+
+<!-- ===== 設定 ===== -->
+<section id="set" class="hide">
+  <div class="card">
+    <h2>プロフィール</h2>
+    <div class="row">
+      <div style="flex:2"><label for="sn">ニックネーム（ランキング表示名）</label><input id="sn" maxlength="16"></div>
+      <div><label for="sbw">体重(kg)</label><input type="number" id="sbw" inputmode="decimal" min="20" max="250"></div>
+    </div>
+    <button id="spsave" style="width:100%;margin-top:10px">保存</button>
+  </div>
+  <div class="card">
+    <h2>グループ合言葉（ランキング同期）</h2>
+    <p class="muted" style="margin:0">同僚と同じ合言葉を入れると、ランキングが自動で同期されます。LINEグループで合言葉を共有してください。</p>
+    <label for="sg">合言葉</label><input id="sg" maxlength="30" placeholder="例：hayashi-hozen" autocapitalize="off" autocomplete="off">
+    <button id="sgsave" style="width:100%;margin-top:10px">合言葉を保存</button>
+  </div>
+  <div class="card">
+    <h2>通っている店舗（GPS判定）</h2>
+    <p class="muted" style="margin:0" id="ststat">未登録</p>
+    <label for="stn">店舗名</label><input id="stn" placeholder="例：エニタイムフィットネス 豊川店">
+    <label for="stll">緯度,経度（Googleマップで店舗を長押しするとコピーできます）</label><input id="stll" placeholder="34.8263, 137.3911" inputmode="decimal">
+    <label for="srad">判定する半径(m)</label><input type="number" id="srad" min="30" max="1000" value="150" inputmode="numeric">
+    <div class="row" style="margin-top:10px"><button class="ghost" id="sthere">現在地を入力</button><button id="stsave">店舗を保存</button></div>
+  </div>
+  <div class="card">
+    <details>
+      <summary>戦闘力の計算方法</summary>
+      <ul class="muted" style="padding-left:18px">
+        <li>ウエイト：重量 × 回数 × セット × 種目係数 ÷ 10</li>
+        <li>自重：(体重 × 種目ごとの体重割合 ＋ 追加重量) × 回数 × セット × 係数 ÷ 10</li>
+        <li>秒数系（プランク等）：秒 × セット × 係数 ÷ 10</li>
+        <li>有酸素：分 × 係数 × 強度（1.0／1.3／1.6）</li>
+        <li>その日にGPSチェックインしていれば100%、していなければ50%で加算</li>
+        <li>チェックインボーナス：100pt ＋ 連続日数×10pt（最大＋90）、7日連続ごとに＋300pt</li>
+        <li>係数は、軽い重量しか扱えない種目（サイドレイズ等）ほど高く、高重量を扱いやすい種目（レッグプレス等）ほど低く設定しています</li>
+      </ul>
+    </details>
+  </div>
+  <div class="card">
+    <h2>バックアップ</h2>
+    <p class="muted" style="margin:0 0 8px">データはこのスマホのブラウザに自動保存されます。機種変更やブラウザのデータ削除に備えて、ときどきバックアップしてください。</p>
+    <div class="row"><button class="ghost" id="bkcopy">コピー</button><button class="ghost" id="bkdl">ファイル保存</button></div>
+    <label for="bki">バックアップから復元（貼り付け or ファイル）</label>
+    <textarea id="bki" rows="3"></textarea>
+    <input type="file" id="bkf" accept=".json,application/json,text/plain" style="margin-top:6px">
+    <button id="bkres" style="width:100%;margin-top:8px">復元する</button>
+    <button id="reset" class="ghost" style="width:100%;margin-top:16px;color:#d33">全データを削除</button>
+  </div>
+</section>
+</main>
+
+<!-- ===== ナビ・トースト・ダイアログ ===== -->
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;flex-direction:column;gap:0;background:transparent;color:#9a9aa0;border-radius:0;min-height:58px;font-size:11px;font-weight:600}
+nav button svg{width:24px;height:24px;fill:currentColor;margin-bottom:3px}
+nav button.on{color:var(--pri)}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#111;color:#fff;padding:10px 18px;border-radius:8px;opacity:0;transition:.25s;pointer-events:none;z-index:9;width:max-content;max-width:90vw;text-align:center;font-size:15px}
+#toast.on{opacity:1;transform:translateX(-50%)}
+#dlg{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:10;padding:20px}
+#dlg .card{max-width:360px;width:100%;background:#fff;border-radius:12px;padding:20px;border:0}
+</style>
+<nav id="nav">
+  <button data-v="home" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.2 12 3l9 8.2V21a1 1 0 0 1-1 1h-5.5v-6.5h-5V22H4a1 1 0 0 1-1-1z"/></svg>ホーム</button>
+  <button data-v="log"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="9" width="3" height="6" rx="1"/><rect x="4.5" y="6" width="4" height="12" rx="1.2"/><rect x="8.5" y="10.8" width="7" height="2.4" rx=".6"/><rect x="15.5" y="6" width="4" height="12" rx="1.2"/><rect x="20" y="9" width="3" height="6" rx="1"/></svg>記録</button>
+  <button data-v="rank"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v7a6 6 0 0 1-12 0zM2 4h3v2.5a3 3 0 0 0 1.2 2.4l-.3 2A5 5 0 0 1 2 6.5zM22 4h-3v2.5a3 3 0 0 1-1.2 2.4l.3 2A5 5 0 0 0 22 6.5zM10.5 14.6h3V18h-3zM7 19h10v3H7z"/></svg>ランキング</button>
+  <button data-v="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M20.02 9.87L22.84 10.14L22.84 13.86L20.02 14.13L19.18 16.16L20.98 18.35L18.35 20.98L16.16 19.18L14.13 20.02L13.86 22.84L10.14 22.84L9.87 20.02L7.84 19.18L5.65 20.98L3.02 18.35L4.82 16.16L3.98 14.13L1.16 13.86L1.16 10.14L3.98 9.87L4.82 7.84L3.02 5.65L5.65 3.02L7.84 4.82L9.87 3.98L10.14 1.16L13.86 1.16L14.13 3.98L16.16 4.82L18.35 3.02L20.98 5.65L19.18 7.84zM12 15.6a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2z"/></svg>設定</button>
+</nav>
+<div id="toast"></div>
+<div id="dlg" class="hide"><div class="card"><p id="dlgm" style="margin:0 0 14px"></p><div class="row"><button class="ghost" id="dlgn">やめる</button><button id="dlgy">OK</button></div></div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+{
+// ---------- 種目マスタ（id, 名前, 部位, 記録方法, 係数, 自重の体重割合） ----------
+// 記録方法 w=重量×回数 b=自重×回数 t=秒 c=有酸素(分)
+const EX=[
+['bp','ベンチプレス','胸','w',1.0],['ibp','インクラインベンチプレス','胸','w',1.1],['dbp','ダンベルプレス（2個合計kg）','胸','w',1.1],
+['idp','インクラインダンベルプレス（2個合計kg）','胸','w',1.2],['dfl','ダンベルフライ（2個合計kg）','胸','w',1.4],['cpm','チェストプレス（マシン）','胸','w',0.9],
+['pec','ペックフライ／ペックデック','胸','w',1.0],['cco','ケーブルクロスオーバー','胸','w',1.3],['smb','スミスマシン・ベンチプレス','胸','w',0.95],
+['dip','ディップス','胸','b',1.0,0.9],['pu','腕立て伏せ','胸','b',0.6,0.65],
+['dl','デッドリフト','背中','w',0.75],['lpd','ラットプルダウン','背中','w',1.0],['chin','懸垂（チンニング）','背中','b',1.2,1.0],
+['bor','ベントオーバーロウ','背中','w',1.0],['odr','ワンハンドダンベルロウ','背中','w',1.2],['sro','シーテッドロウ（ケーブル／マシン）','背中','w',1.0],
+['tbr','Tバーロウ','背中','w',1.0],['pul','プルオーバー','背中','w',1.3],['bex','バックエクステンション','背中','b',0.5,0.5],['shr','シュラッグ','背中','w',0.7],
+['ohp','ショルダープレス（バーベル）','肩','w',1.3],['dsp','ダンベルショルダープレス（2個合計kg）','肩','w',1.3],['msp','ショルダープレス（マシン）','肩','w',1.1],
+['sr','サイドレイズ（2個合計kg）','肩','w',2.2],['fr','フロントレイズ','肩','w',2.0],['rr','リアレイズ／リアデルト','肩','w',2.0],
+['ur','アップライトロウ','肩','w',1.5],['fp','フェイスプル','肩','w',1.5],
+['sq','スクワット','脚','w',0.9],['ssq','スミスマシン・スクワット','脚','w',0.85],['lp','レッグプレス','脚','w',0.45],
+['bsq','ブルガリアンスクワット','脚','b',1.3,0.8],['lun','ランジ','脚','b',1.1,0.7],['hsq','ハックスクワット','脚','w',0.7],
+['lex','レッグエクステンション','脚','w',1.0],['lc','レッグカール','脚','w',1.1],['rdl','ルーマニアンデッドリフト','脚','w',0.85],
+['ht','ヒップスラスト','脚','w',0.6],['add','アダクション（内もも）','脚','w',0.8],['abd','アブダクション（お尻外側）','脚','w',0.8],
+['cr','カーフレイズ','脚','w',0.7],['bwsq','自重スクワット','脚','b',0.5,0.7],
+['bc','バーベルカール','腕','w',1.6],['dc','ダンベルカール（2個合計kg）','腕','w',1.8],['hc','ハンマーカール（2個合計kg）','腕','w',1.8],
+['pc','プリーチャーカール','腕','w',1.7],['cc','ケーブルカール','腕','w',1.6],['tpd','トライセプス・プレスダウン','腕','w',1.5],
+['frp','フレンチプレス','腕','w',1.7],['sc','スカルクラッシャー','腕','w',1.6],['cgb','ナローベンチプレス','腕','w',1.1],['kb','キックバック','腕','w',2.2],
+['crn','クランチ','腹','b',0.4,0.3],['ll','レッグレイズ','腹','b',0.5,0.35],['hlr','ハンギングレッグレイズ','腹','b',0.7,0.4],
+['ar','アブローラー（腹筋ローラー）','腹','b',0.6,0.5],['ccr','ケーブルクランチ','腹','w',1.2],['amc','アブドミナル（マシン）','腹','w',1.0],
+['rt','ロシアンツイスト','腹','b',0.3,0.3],['pl','プランク','腹','t',5],['spl','サイドプランク','腹','t',5],
+['tm','トレッドミル（ウォーキング）','有酸素','c',3.5],['tmr','トレッドミル（ランニング）','有酸素','c',6],['bk','エアロバイク','有酸素','c',4.5],
+['ct','クロストレーナー','有酸素','c',5],['rw','ローイングマシン','有酸素','c',6],['stc','ステアクライマー','有酸素','c',6]
+];
+const PARTS=['胸','背中','肩','脚','腕','腹','有酸素'];
+const KEY='anytimeGOGO_v1';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString('ja-JP');
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const today=()=>ymd(new Date());
+const weekStart=()=>{const d=new Date();const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return ymd(d)};
+
+// ---------- 保存 ----------
+const def=()=>({v:1,id:rid(),name:'',bw:70,store:null,radius:150,checkins:[],logs:[],custom:[],friends:{}});
+let S;
+try{const j=JSON.parse(localStorage.getItem(KEY));S=j&&j.v?Object.assign(def(),j):def()}catch(e){S=def()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('保存できませんでした（プライベートモード等）')}pushSoon()};
+save();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+
+// ---------- クラウド同期（Firebase） ----------
+const CFG={apiKey:"AIzaSyBwuB_9QOwRNvg0PN3_XsqZK-XOF-pJAVE",authDomain:"anytimefitness-battle.firebaseapp.com",projectId:"anytimefitness-battle",storageBucket:"anytimefitness-battle.firebasestorage.app",messagingSenderId:"658337981625",appId:"1:658337981625:web:e10857f218c8a8e7dea768"};
+var fs=null,uid=null,unsub=null,cloud={},pt=null;
+const gid=()=>{const g=(S.group||'').trim().replace(/[\/.]/g,'_');return g?'g-'+g:''};
+const setSync=m=>{const e=$('sync');if(e)e.textContent=m};
+function pushSoon(){clearTimeout(pt);pt=setTimeout(push,1200)}
+function push(){
+  const g=gid();if(!fs||!uid||!g||!S.name)return;
+  const c=myCard();delete c.i;
+  fs.collection('groups').doc(g).collection('players').doc(uid).set(c).catch(e=>setSync('送信エラー：'+(e.code||e.message)));
+}
+function listen(){
+  if(unsub){unsub();unsub=null}
+  cloud={};const g=gid();
+  if(!fs||!uid){renderRank();return}
+  if(!g){setSync('同期：設定で「グループ合言葉」を入れると自動同期されます');renderRank();return}
+  setSync('同期：接続中…');
+  unsub=fs.collection('groups').doc(g).collection('players').onSnapshot(qs=>{
+    cloud={};
+    qs.forEach(d=>{if(d.id===uid)return;const x=d.data()||{};cloud[d.id]={i:d.id,n:String(x.n||'名無し').slice(0,16),p:+x.p||0,w:+x.w||0,ws:String(x.ws||''),c:+x.c||0,s:+x.s||0,t:+x.t||0,cl:1}});
+    setSync(`同期中：グループ「${S.group}」${Object.keys(cloud).length+1}人`);renderRank();
+  },e=>setSync('同期エラー：'+(e.code||e.message)));
+}
+async function cloudInit(){
+  if(!window.firebase){setSync('同期：オフライン（この画面では同期できません）');return}
+  try{
+    firebase.initializeApp(CFG);fs=firebase.firestore();
+    const cr=await firebase.auth().signInAnonymously();uid=cr.user.uid;
+    listen();push();
+  }catch(e){setSync('同期エラー：'+(e.code||e.message))}
+}
+// ---------- 種目 ----------
+const allEx=()=>EX.map(a=>({id:a[0],name:a[1],part:a[2],type:a[3],coef:a[4],bwr:a[5]||0})).concat(S.custom);
+const exById=id=>allEx().find(e=>e.id===id);
+
+// ---------- 計算 ----------
+function rawScore(ex,f){
+  const c=ex.coef;
+  if(ex.type==='w')return f.w*f.r*f.s*c/10;
+  if(ex.type==='b')return (S.bw*(ex.bwr||0.7)+(f.w||0))*f.r*f.s*c/10;
+  if(ex.type==='t')return f.sec*f.s*c/10;
+  if(ex.type==='c')return f.min*c*f.lv;
+  return 0;
+}
+const ciDays=()=>new Set(S.checkins.map(c=>c.d));
+const logPts=l=>Math.round(l.raw*(ciDays().has(l.d)?1:0.5));
+function sumFrom(from){
+  let p=0;for(const c of S.checkins)if(!from||c.d>=from)p+=c.pts;
+  for(const l of S.logs)if(!from||l.d>=from)p+=logPts(l);
+  return p;
+}
+const dayPts=d=>S.checkins.filter(c=>c.d===d).reduce((a,c)=>a+c.pts,0)+S.logs.filter(l=>l.d===d).reduce((a,l)=>a+logPts(l),0);
+function streak(){
+  const set=ciDays(),d=new Date();
+  if(!set.has(ymd(d)))d.setDate(d.getDate()-1);
+  let n=0;while(set.has(ymd(d))){n++;d.setDate(d.getDate()-1)}
+  return n;
+}
+const TITLES=[[0,'ルーキー'],[1000,'ジム通い見習い'],[5000,'鉄の常連'],[15000,'バーベル戦士'],[40000,'マッスル隊長'],[100000,'筋肉将軍'],[250000,'伝説の24時間戦士']];
+const title=p=>TITLES.filter(t=>p>=t[0]).pop()[1];
+
+// ---------- UI共通 ----------
+let tt;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+function ask(m){return new Promise(res=>{$('dlgm').textContent=m;$('dlg').classList.remove('hide');
+  const done=v=>{$('dlg').classList.add('hide');$('dlgy').onclick=$('dlgn').onclick=null;res(v)};
+  $('dlgy').onclick=()=>done(true);$('dlgn').onclick=()=>done(false)})}
+function show(v){
+  for(const s of['home','log','rank','set'])$(s).classList.toggle('hide',s!==v);
+  for(const b of $('nav').children)b.classList.toggle('on',b.dataset.v===v);
+  window.scrollTo(0,0);render();
+}
+$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+
+// ---------- ホーム ----------
+function renderHome(){
+  const p=sumFrom(),w=sumFrom(weekStart());
+  $('pw').textContent=fmt(p);$('ttl').textContent=title(p);
+  $('wk').textContent=`今週 +${fmt(w)}`;
+  $('hname').textContent=S.name?S.name+' さん':'';
+  const done=ciDays().has(today());
+  $('ci').textContent=done?'本日チェックイン済み':'チェックイン';
+  $('ci').classList.toggle('done',done);
+  if(!$('cis').dataset.busy)$('cis').textContent=S.store?`店舗：${S.store.name||'登録済み'}（半径${S.radius}m）`:'設定タブで店舗を登録するとチェックインできます';
+  $('stk').textContent=streak();$('tci').textContent=S.checkins.length;$('tdp').textContent=fmt(dayPts(today()));
+  const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(ymd(d))}
+  const vals=days.map(dayPts),mx=Math.max(1,...vals),wd='日月火水木金土';
+  $('bars').innerHTML=days.map((d,i)=>`<div class="${i===6?'today':''}"><span>${vals[i]?fmt(vals[i]):''}</span><i style="height:${vals[i]/mx*80}%"></i>${wd[pd(d).getDay()]}</div>`).join('');
+}
+const hav=(a,b,c,d)=>{const R=6371000,r=x=>x*Math.PI/180,x=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+function locate(ok){
+  if(!navigator.geolocation){toast('この端末では位置情報が使えません');return}
+  $('cis').dataset.busy=1;$('cis').textContent='位置情報を確認中…';
+  navigator.geolocation.getCurrentPosition(p=>{delete $('cis').dataset.busy;ok(p.coords)},e=>{
+    delete $('cis').dataset.busy;
+    const m={1:'位置情報の許可がありません。ブラウザの設定で許可してください',2:'位置を取得できませんでした。屋外か窓際で再試行してください',3:'位置の取得がタイムアウトしました。もう一度お試しください'}[e.code]||'位置情報エラー';
+    $('cis').textContent=m;toast(m);
+  },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+}
+$('ci').addEventListener('click',()=>{
+  if(ciDays().has(today())){toast('今日はチェックイン済みです');return}
+  if(!S.store){toast('先に店舗を登録しましょう');show('set');return}
+  locate(c=>{
+    const dist=Math.round(hav(c.latitude,c.longitude,S.store.lat,S.store.lng));
+    const slack=Math.min(c.accuracy||0,100);
+    if(dist>S.radius+slack){$('cis').textContent=`店舗まで約${fmt(dist)}m。店舗の${S.radius}m以内で再チェックしてください`;toast('まだ店舗から離れています');return}
+    const s=streak()+1;
+    const pts=100+Math.min(s-1,9)*10+(s%7===0?300:0);
+    S.checkins.push({d:today(),pts,ts:Date.now(),dist});save();render();
+    $('pw').classList.remove('bump');void $('pw').offsetWidth;$('pw').classList.add('bump');
+    $('cis').textContent=`チェックインしました +${pts}pt（${s}日連続）`;
+    toast(`ログインボーナス +${pts}pt`);
+  });
+});
+
+// ---------- 記録 ----------
+$('lpart').innerHTML='<option value="">すべて</option>'+PARTS.map(p=>`<option>${p}</option>`).join('');
+$('cp').innerHTML=PARTS.map(p=>`<option>${p}</option>`).join('');
+$('ld').value=today();
+function fillEx(){
+  const part=$('lpart').value,cur=$('lex').value,list=allEx();
+  $('lex').innerHTML=PARTS.filter(p=>!part||p===part).map(p=>{
+    const xs=list.filter(e=>e.part===p);
+    return xs.length?`<optgroup label="${p}">${xs.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')}</optgroup>`:'';
+  }).join('');
+  if(cur&&[...$('lex').options].some(o=>o.value===cur))$('lex').value=cur;
+  onEx();
+}
+function onEx(){
+  const ex=exById($('lex').value);if(!ex)return;
+  for(const el of document.querySelectorAll('#log [data-t]'))el.classList.toggle('hide',!el.dataset.t.includes(ex.type));
+  $('fwl').textContent=ex.type==='b'?'追加重量(kg)':'重量(kg)';
+  const last=S.logs.filter(l=>l.ex===ex.id).sort((a,b)=>b.ts-a.ts)[0];
+  $('prev').textContent=last?`前回 ${last.d.slice(5).replace('-','/')}：${desc(last)}`:'';
+  if(last){if(last.w!=null)$('fw').value=last.w||'';if(last.r)$('fr').value=last.r;if(last.s)$('fs').value=last.s;if(last.sec)$('fsec').value=last.sec;if(last.min)$('fmin').value=last.min}
+  calcPv();
+}
+const num=i=>Math.max(0,parseFloat($(i).value)||0);
+const form=()=>({w:num('fw'),r:num('fr'),s:num('fs')||1,sec:num('fsec'),min:num('fmin'),lv:parseFloat($('flv').value)});
+function desc(l){
+  const t=l.type;
+  if(t==='w')return `${l.w}kg × ${l.r}回 × ${l.s}セット`;
+  if(t==='b')return `自重${l.w?'+'+l.w+'kg':''} × ${l.r}回 × ${l.s}セット`;
+  if(t==='t')return `${l.sec}秒 × ${l.s}セット`;
+  return `${l.min}分（${{1:'ゆっくり',1.3:'ふつう',1.6:'きつい'}[l.lv]||''}）`;
+}
+function calcPv(){
+  const ex=exById($('lex').value);if(!ex)return;
+  const raw=rawScore(ex,form()),ci=ciDays().has($('ld').value||today());
+  $('pvv').textContent='+'+fmt(raw*(ci?1:.5));
+  $('pvn').textContent=ci?'チェックイン済み：100%加算':'未チェックインの日：50%加算';
+}
+$('lpart').addEventListener('change',fillEx);
+$('lex').addEventListener('change',onEx);
+for(const i of['fw','fr','fs','fsec','fmin','flv','ld'])$(i).addEventListener('input',()=>{calcPv();if(i==='ld')renderLog()});
+$('ladd').addEventListener('click',()=>{
+  const ex=exById($('lex').value);if(!ex)return;
+  const f=form(),raw=rawScore(ex,f);
+  if(raw<=0){toast('回数や重量・時間を入力してください');return}
+  const d=$('ld').value||today();
+  if(d>today()){toast('未来の日付には記録できません');return}
+  S.logs.push({id:rid(),d,ex:ex.id,name:ex.name,type:ex.type,w:f.w,r:f.r,s:f.s,sec:f.sec,min:f.min,lv:f.lv,raw:Math.round(raw*10)/10,ts:Date.now()});
+  save();render();onEx();toast(`記録しました！ +${fmt(raw*(ciDays().has(d)?1:.5))}pt`);
+});
+function renderLog(){
+  const d=$('ld').value||today(),ls=S.logs.filter(l=>l.d===d).sort((a,b)=>a.ts-b.ts);
+  $('lh').textContent=`${d===today()?'今日':d.slice(5).replace('-','/')}の記録（${fmt(ls.reduce((a,l)=>a+logPts(l),0))}pt）`;
+  $('llist').innerHTML=ls.length?ls.map(l=>`<li><div><b>${esc(l.name)}</b><div class="muted">${esc(desc(l))}</div></div><span class="pt">+${fmt(logPts(l))}</span><button class="x" data-del="${l.id}" aria-label="削除">×</button></li>`).join(''):'<li class="muted">まだ記録がありません</li>';
+  $('clist').innerHTML=S.custom.map(c=>`<li><div><b>${esc(c.name)}</b><div class="muted">${esc(c.part)}・係数${c.coef}</div></div><button class="x" data-cdel="${esc(c.id)}" aria-label="削除">×</button></li>`).join('');
+  calcPv();
+}
+$('llist').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b)return;
+  if(await ask('この記録を削除しますか？')){S.logs=S.logs.filter(l=>l.id!==b.dataset.del);save();render()}});
+$('clist').addEventListener('click',async e=>{const b=e.target.closest('[data-cdel]');if(!b)return;
+  if(await ask('この種目を削除しますか？（過去の記録は残ります）')){S.custom=S.custom.filter(c=>c.id!==b.dataset.cdel);save();fillEx();render()}});
+$('cadd').addEventListener('click',()=>{
+  const name=$('cn').value.trim();if(!name){toast('種目名を入力してください');return}
+  const type=$('ct').value,coef=Math.max(0.1,parseFloat($('cc').value)||1);
+  S.custom.push({id:'c_'+rid(),name,part:$('cp').value,type,coef,bwr:type==='b'?0.7:0});
+  save();$('cn').value='';$('lpart').value=$('cp').value;fillEx();
+  $('lex').value=S.custom[S.custom.length-1].id;onEx();render();toast('種目を追加しました');
+});
+
+// ---------- ランキング・LINE共有 ----------
+const b64e=s=>{let x='';new TextEncoder().encode(s).forEach(c=>x+=String.fromCharCode(c));return btoa(x).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const b64d=s=>{const x=atob(s.replace(/-/g,'+').replace(/_/g,'/'));return new TextDecoder().decode(Uint8Array.from(x,c=>c.charCodeAt(0)))};
+const hash=s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
+function myCard(){return{i:S.id,n:S.name||'名無し',p:sumFrom(),w:sumFrom(weekStart()),ws:weekStart(),c:S.checkins.length,s:streak(),t:Date.now()}}
+function shareMsg(){
+  const c=myCard(),j=b64e(JSON.stringify(c)),code=`GOGO-${j}.${hash('gogo'+j)}`;
+  return `anytime GOGO\n${c.n} の戦闘力：${fmt(c.p)}（${title(c.p)}）\n今週 +${fmt(c.w)}／${c.s}日連続チェックイン\n▼アプリの「ランキング」に貼ると登録されます\n${code}`;
+}
+let rk='p';
+$('rt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rk=b.dataset.k;for(const x of $('rt').children)x.classList.toggle('on',x===b);renderRank()});
+function renderRank(){
+  const ws=weekStart();
+  const rows=[{...myCard(),me:1},...Object.values(cloud),...Object.values(S.friends)].map(r=>({...r,wv:r.ws===ws?r.w:0}));
+  rows.sort((a,b)=>(rk==='p'?b.p-a.p:b.wv-a.wv));
+  
+  $('rlist').innerHTML=rows.map((r,i)=>{
+    const dt=new Date(r.t);
+    return `<li class="${r.me?'me':''}"><span class="no">${i+1}</span><div><b>${esc(r.n)}${r.me?'（あなた）':''}</b><div class="muted">${esc(title(r.p))}・${Number(r.s)||0}日連続${r.me?'':`・${dt.getMonth()+1}/${dt.getDate()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}更新`}</div></div><span class="v">${fmt(rk==='p'?r.p:r.wv)}</span>${r.me||r.cl?'':`<button class="x" data-fdel="${esc(r.i)}" aria-label="削除">×</button>`}</li>`;
+  }).join('')+(rows.length<2?'<li class="muted">同僚のメッセージを取り込むとここに並びます</li>':'');
+  $('share').href='https://line.me/R/share?text='+encodeURIComponent(shareMsg());
+}
+$('rlist').addEventListener('click',async e=>{const b=e.target.closest('[data-fdel]');if(!b)return;
+  if(await ask('この人をランキングから外しますか？')){delete S.friends[b.dataset.fdel];save();renderRank()}});
+$('share').addEventListener('click',e=>{if(!S.name){e.preventDefault();toast('設定でニックネームを登録してください');show('set')}else $('share').href='https://line.me/R/share?text='+encodeURIComponent(shareMsg())});
+$('copy').addEventListener('click',async()=>{
+  if(!S.name){toast('設定でニックネームを登録してください');show('set');return}
+  try{await navigator.clipboard.writeText(shareMsg());toast('コピーしました。LINEに貼り付けてください')}
+  catch(e){$('imp').value=shareMsg();$('imp').select();toast('下の欄の文字を手動でコピーしてください')}
+});
+$('impb').addEventListener('click',()=>{
+  const txt=$('imp').value,re=/GOGO-([A-Za-z0-9_-]+)\.([a-z0-9]+)/g;let m,add=0,bad=0,self=0;
+  while((m=re.exec(txt))){
+    if(hash('gogo'+m[1])!==m[2]){bad++;continue}
+    try{
+      const c=JSON.parse(b64d(m[1]));
+      if(typeof c.i!=='string'||typeof c.p!=='number')throw 0;
+      if(c.i===S.id){self++;continue}
+      const o=S.friends[c.i];
+      if(!o||o.t<c.t){S.friends[c.i]={i:c.i,n:String(c.n).slice(0,16),p:+c.p||0,w:+c.w||0,ws:String(c.ws||''),c:+c.c||0,s:+c.s||0,t:+c.t||0};add++}
+    }catch(e){bad++}
+  }
+  save();renderRank();$('imp').value='';
+  toast(add?`${add}人分を更新しました`:bad?'読み取れないコードがありました':self?'自分のコードでした':'コードが見つかりませんでした');
+});
+
+// ---------- 設定 ----------
+function renderSet(){
+  $('sg').value=S.group||'';$('sn').value=S.name;$('sbw').value=S.bw;$('srad').value=S.radius;
+  if(S.store){$('stn').value=S.store.name||'';$('stll').value=`${S.store.lat}, ${S.store.lng}`;$('ststat').textContent=`登録済み：${S.store.name||'店舗'}`}
+}
+$('spsave').addEventListener('click',()=>{S.name=$('sn').value.trim().slice(0,16);S.bw=Math.min(250,Math.max(20,parseFloat($('sbw').value)||70));save();render();toast('保存しました')});
+$('sgsave').addEventListener('click',()=>{S.group=$('sg').value.trim().slice(0,30);save();listen();toast(S.group?'合言葉を保存しました。ランキングが同期されます':'合言葉を解除しました')});
+$('sthere').addEventListener('click',()=>locate(c=>{$('stll').value=`${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)}`;toast(`現在地を入力しました（誤差 約${Math.round(c.accuracy)}m）。保存を押してください`)}));
+$('stsave').addEventListener('click',()=>{
+  const m=$('stll').value.match(/(-?\d+(?:\.\d+)?)\s*[,，\s]\s*(-?\d+(?:\.\d+)?)/);
+  if(!m){toast('緯度,経度の形式で入力してください');return}
+  const lat=+m[1],lng=+m[2];if(Math.abs(lat)>90||Math.abs(lng)>180){toast('緯度・経度の値が正しくありません');return}
+  S.store={name:$('stn').value.trim(),lat,lng};S.radius=Math.min(1000,Math.max(30,parseInt($('srad').value)||150));
+  save();render();toast('店舗を保存しました');
+});
+const backup=()=>JSON.stringify(S);
+$('bkcopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(backup());toast('バックアップをコピーしました。メモ等に保存してください')}catch(e){$('bki').value=backup();$('bki').select();toast('欄の文字を手動でコピーしてください')}});
+$('bkdl').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.download=`anytime-gogo-backup-${today()}.json`;document.body.appendChild(a);a.click();a.remove()});
+$('bkf').addEventListener('change',async e=>{const f=e.target.files[0];if(f)$('bki').value=await f.text()});
+$('bkres').addEventListener('click',async()=>{
+  let j;try{j=JSON.parse($('bki').value);if(!j.v||!Array.isArray(j.logs))throw 0}catch(e){toast('バックアップの形式が正しくありません');return}
+  if(await ask('今のデータをバックアップの内容で置き換えます。よろしいですか？')){S=Object.assign(def(),j);save();fillEx();render();$('bki').value='';toast('復元しました')}
+});
+$('reset').addEventListener('click',async()=>{if(await ask('全データを削除します。元に戻せません。本当に削除しますか？')){S=def();save();fillEx();render();toast('削除しました')}});
+
+function render(){renderHome();renderLog();renderRank();renderSet()}
+fillEx();render();cloudInit();
+if(!S.name)setTimeout(()=>toast('まずは設定でニックネームと店舗を登録しよう'),600);
+}
+</script>
+</body>
+</html>
