@@ -230,6 +230,18 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     </div>
     <button id="spsave" style="width:100%;margin-top:10px">保存</button>
   </div>
+  <div class="card" id="acct">
+    <h2>アカウント</h2>
+    <p class="muted" style="margin:0" id="acstat">未登録（この端末だけにデータがあります）</p>
+    <div id="acform">
+      <p class="muted" style="margin:6px 0 0;font-size:13px">ログイン名とパスワードを決めておくと、ホーム画面のアイコン・ブラウザ・機種変更後の端末でも同じデータを使えます。</p>
+      <label for="acn">ログイン名</label><input id="acn" maxlength="16" autocomplete="username" autocapitalize="off">
+      <label for="acpw">パスワード（6文字以上）</label><input id="acpw" type="password" autocomplete="current-password">
+      <div class="row" style="margin-top:10px"><button id="acreg">新しく登録</button><button class="ghost" id="aclogin">ログイン</button></div>
+      <p class="muted" style="margin:6px 0 0;font-size:12px">はじめての人は「登録」、登録済みのアカウントを別の端末で使うときは「ログイン」</p>
+    </div>
+    <div id="acin" class="hide" style="margin-top:10px"><button class="ghost" id="acout" style="width:100%">この端末からログアウト</button></div>
+  </div>
   <div class="card">
     <h2>グループ合言葉（ランキング同期）</h2>
     <p class="muted" style="margin:0">同僚と同じ合言葉を入れると、ランキングが自動で同期されます。LINEグループで合言葉を共有してください。</p>
@@ -407,7 +419,54 @@ const normG=v=>String(v||'').normalize('NFKC').trim().toLowerCase();
 const gid=()=>{const g=normG(S.group).replace(/[\/.]/g,'_');return g?'g-'+g:''};
 var syncBase='同期：準備中…',sendInfo='';
 const setSync=m=>{syncBase=m;const e=$('sync');if(e)e.textContent=m+(sendInfo?'／'+sendInfo:'')};
-function pushSoon(){clearTimeout(pt);pt=setTimeout(push,1200)}
+function pushSoon(){clearTimeout(pt);pt=setTimeout(()=>{push();backupCloud()},1200)}
+// ---------- アカウント（ログイン名＋パスワード / Firebaseメール認証） ----------
+const authUser=()=>window.firebase&&firebase.apps.length?firebase.auth().currentUser:null;
+const isReg=()=>{const u=authUser();return !!(u&&!u.isAnonymous)};
+async function acEmail(n){const t=String(n).normalize('NFKC').trim().toLowerCase();const h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('agogo:'+t)));return 'u'+[...h.slice(0,16)].map(x=>x.toString(16).padStart(2,'0')).join('')+'@user.anytime-go.app'}
+function backupCloud(){
+  if(!fs||!uid||!isReg())return Promise.resolve();
+  return fs.collection('users').doc(uid).set({s:JSON.stringify(S),t:Date.now()}).catch(e=>console.warn('backup',e));
+}
+function renderAcct(){
+  if(!$('acstat'))return;const r=isReg();
+  $('acstat').textContent=r?`ログイン中：${S.login||'登録済み'}（データはサーバーにも保存されます）`:'未登録（この端末だけにデータがあります）';
+  $('acform').classList.toggle('hide',r);$('acin').classList.toggle('hide',!r);
+}
+const acErr=e=>({'auth/email-already-in-use':'そのログイン名はすでに使われています','auth/credential-already-in-use':'そのログイン名はすでに使われています','auth/weak-password':'パスワードは6文字以上にしてください','auth/wrong-password':'ログイン名かパスワードが違います','auth/user-not-found':'ログイン名かパスワードが違います','auth/invalid-credential':'ログイン名かパスワードが違います','auth/invalid-login-credentials':'ログイン名かパスワードが違います','auth/too-many-requests':'試行回数が多すぎます。しばらく待ってください','auth/network-request-failed':'通信できませんでした'}[e.code]||('エラー：'+(e.code||e.message)));
+function acInput(){const n=$('acn').value.trim(),pw=$('acpw').value;if(!n){toast('ログイン名を入れてください');return null}if(pw.length<6){toast('パスワードは6文字以上にしてください');return null}if(!authUser()){toast('サーバーに接続できていません');return null}return{n,pw}}
+$('acreg').addEventListener('click',async()=>{
+  const v=acInput();if(!v)return;
+  try{
+    const cred=firebase.auth.EmailAuthProvider.credential(await acEmail(v.n),v.pw);
+    await authUser().linkWithCredential(cred);
+    S.login=v.n;$('acpw').value='';save();await backupCloud();renderAcct();toast('登録しました。ほかの端末では「ログイン」で同じデータを使えます');
+  }catch(e){toast(acErr(e))}
+});
+$('aclogin').addEventListener('click',async()=>{
+  const v=acInput();if(!v)return;
+  if(!await ask('ログインすると、この端末のデータはアカウントのデータに置き換わります。よろしいですか？'))return;
+  const au=firebase.auth(),old=authUser(),g=gid();
+  try{
+    const email=await acEmail(v.n);
+    // 置き換え前の匿名アカウントのランキング表示を消す（失敗したら戻す）
+    if(old&&old.isAnonymous&&g){try{await fs.collection('groups').doc(g).collection('players').doc(old.uid).delete()}catch(e){}}
+    try{await au.signInWithEmailAndPassword(email,v.pw)}catch(e){push();throw e}
+    if(old&&old.isAnonymous&&old.uid!==au.currentUser.uid){try{await old.delete()}catch(e){}}
+    uid=au.currentUser.uid;
+    const d=await fs.collection('users').doc(uid).get();
+    if(d.exists&&d.data().s){S=Object.assign(def(),JSON.parse(d.data().s));S.pv=Object.assign({chart:true,time:true,detail:true},S.pv)}
+    S.login=v.n;$('acpw').value='';
+    try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+    render();renderAcct();listen();push();toast('ログインしました');
+  }catch(e){toast(acErr(e))}
+});
+$('acout').addEventListener('click',async()=>{
+  if(!await ask('この端末からログアウトします。データはサーバーに残り、ログインし直せば戻ります。'))return;
+  try{await backupCloud();await firebase.auth().signOut()}catch(e){}
+  try{localStorage.removeItem(KEY)}catch(e){}
+  location.reload();
+});
 function push(manual){
   const g=gid();
   if(!fs||!uid){if(manual)toast('サーバーに接続できていません');return Promise.resolve()}
@@ -435,7 +494,10 @@ async function cloudInit(){
   if(!window.firebase){setSync('同期：オフライン（この画面では同期できません）');return}
   try{
     firebase.initializeApp(CFG);fs=firebase.firestore();
-    const cr=await firebase.auth().signInAnonymously();uid=cr.user.uid;
+    const au=firebase.auth();
+    let u=await new Promise(r=>{const un=au.onAuthStateChanged(x=>{un();r(x)})});
+    if(!u)u=(await au.signInAnonymously()).user;
+    uid=u.uid;renderAcct();
     fs.collection('config').doc('admin').onSnapshot(d=>{acfg=Object.assign({blocked:[],names:{}},d.exists?d.data():{});listen()},()=>{});
     listen();push();
   }catch(e){setSync('同期エラー：'+(e.code||e.message))}
@@ -944,7 +1006,7 @@ $('mapok').addEventListener('click',()=>{
   save();render();$('mapdlg').classList.add('hide');toast('店舗を保存しました');
 });
 
-function render(){renderHome();renderLog();renderRank();renderSet();if(!$('prof').classList.contains('hide'))renderProf()}
+function render(){renderHome();renderLog();renderRank();renderSet();renderAcct();if(!$('prof').classList.contains('hide'))renderProf()}
 fillEx();render();cloudInit();
 if(!S.name)setTimeout(()=>toast('まずは設定でニックネームと店舗を登録しよう'),600);
 }
