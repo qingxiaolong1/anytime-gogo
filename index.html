@@ -458,9 +458,9 @@ $('aclogin').addEventListener('click',async()=>{
     const email=await acEmail(v.n);
     // 置き換え前の匿名アカウントのランキング表示を消す（失敗したら戻す）
     if(old&&old.isAnonymous&&g){try{await fs.collection('groups').doc(g).collection('players').doc(old.uid).delete()}catch(e){}}
-    try{await au.signInWithEmailAndPassword(email,v.pw)}catch(e){push();throw e}
-    if(old&&old.isAnonymous&&old.uid!==au.currentUser.uid){try{await old.delete()}catch(e){}}
-    uid=au.currentUser.uid;
+    let nu;
+    try{nu=(await au.signInWithEmailAndPassword(email,v.pw)).user}catch(e){push();throw e}
+    uid=nu.uid;
     const d=await fs.collection('users').doc(uid).get();
     if(d.exists&&d.data().s){S=Object.assign(def(),JSON.parse(d.data().s));S.pv=Object.assign({chart:true,time:true,detail:true},S.pv)}
     S.login=v.n;$('acpw').value='';
