@@ -516,7 +516,7 @@ function cloudInit(){
     const au=firebase.auth();
     let u=au.currentUser||await new Promise(r=>{const t=setTimeout(()=>r(null),6000);const un=au.onAuthStateChanged(x=>{clearTimeout(t);un();r(x)})});
     if(!u)u=(await au.signInAnonymously()).user;
-    uid=u.uid;cloudErr='';renderAcct();
+    uid=u.uid;cloudErr='';renderAcct();au.onAuthStateChanged(()=>renderAcct());
     if(!cfgOn){cfgOn=true;fs.collection('config').doc('admin').onSnapshot(d=>{acfg=Object.assign({blocked:[],names:{}},d.exists?d.data():{});listen()},()=>{cfgOn=false})}
     listen();push();
     return true;
