@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Anytime GO">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="favicon-32.png">
+<link rel="manifest" href="manifest.json">
 <title>anytime GOGO</title>
 <style>
 :root{color-scheme:light;--bg:#fff;--ink:#111;--sub:#6e6e73;--line:#e6e6e6;--soft:#f5f5f7;--pri:#5b2fc9}
@@ -38,7 +39,7 @@ header .wrap{display:flex;justify-content:space-between;align-items:baseline}
 header b{font-size:18px;font-weight:800}
 header span{font-size:13px;color:var(--sub)}
 </style>
-<header><div class="wrap"><b>anytime GOGO</b><span id="hname"></span></div></header>
+<header><div class="wrap"><b>anytime GOGO</b><span style="display:flex;align-items:center;gap:10px"><span id="hname"></span><button class="ghost" id="instbtn" style="min-height:34px;padding:0 10px;font-size:12px">ホームに追加</button></span></div></header>
 
 <main class="wrap">
 
@@ -72,6 +73,15 @@ header span{font-size:13px;color:var(--sub)}
 .ck input{width:22px;height:22px;flex:none;accent-color:var(--pri)}
 .linkbtn{background:transparent;color:var(--pri);min-height:40px;padding:0;font-weight:600}
 .logs.act li{display:block}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:44px;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
+#mapdlg{position:fixed;inset:0;background:#fff;z-index:20;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#mapdlg .top{padding:10px 12px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+#map{flex:1;min-height:240px}
+#mapres{list-style:none;margin:0;padding:0;max-height:30vh;overflow:auto}
+#mapres li{padding:10px 4px;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
+#mapdlg .bot{padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:grid;gap:8px}
 .act .ex{font-size:13px;color:var(--sub);margin-top:2px}
 </style>
 <section id="home">
@@ -84,6 +94,7 @@ header span{font-size:13px;color:var(--sub)}
   <div class="card ci">
     <button id="ci">チェックイン</button>
     <div class="muted" id="cis" style="margin-top:8px;text-align:center"></div>
+    <div style="text-align:center"><button class="linkbtn" id="cimap">店舗を地図で選ぶ</button></div>
     <div class="stats">
       <div><b id="stk">0</b><span>連続日数</span></div>
       <div><b id="tci">0</b><span>累計来店</span></div>
@@ -115,7 +126,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
 <section id="log" class="hide">
   <div class="card">
     <h2>トレーニングを記録</h2>
-    <div class="row">
+    <div class="g2">
       <div><label for="ld">日付</label><input type="date" id="ld"></div>
       <div><label for="lpart">部位</label><select id="lpart"></select></div>
     </div>
@@ -229,9 +240,10 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <h2>通っている店舗（GPS判定）</h2>
     <p class="muted" style="margin:0" id="ststat">未登録</p>
     <label for="stn">店舗名</label><input id="stn" placeholder="例：エニタイムフィットネス 豊川店">
-    <label for="stll">緯度,経度（Googleマップで店舗を長押しするとコピーできます）</label><input id="stll" placeholder="34.8263, 137.3911" inputmode="decimal">
+    <label for="stll">緯度,経度（「地図で選ぶ」で自動入力されます）</label><input id="stll" placeholder="34.8263, 137.3911" inputmode="decimal">
     <label for="srad">判定する半径(m)</label><input type="number" id="srad" min="30" max="1000" value="150" inputmode="numeric">
-    <div class="row" style="margin-top:10px"><button class="ghost" id="sthere">現在地を入力</button><button id="stsave">店舗を保存</button></div>
+    <div class="row" style="margin-top:10px"><button class="ghost" id="stmap">地図で選ぶ</button><button class="ghost" id="sthere">現在地を入力</button></div>
+    <button id="stsave" style="width:100%;margin-top:8px">店舗を保存</button>
   </div>
   <div class="card">
     <details>
@@ -258,6 +270,9 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <button id="bkres" style="width:100%;margin-top:8px">復元する</button>
     <button id="reset" class="ghost" style="width:100%;margin-top:16px;color:#d33">全データを削除</button>
   </div>
+  <div class="card">
+    <button class="linkbtn" id="admopen">管理者メニュー</button>
+  </div>
 </section>
 </main>
 
@@ -269,7 +284,11 @@ nav button svg{width:24px;height:24px;fill:currentColor;margin-bottom:3px}
 nav button.on{color:var(--pri)}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#111;color:#fff;padding:10px 18px;border-radius:8px;opacity:0;transition:.25s;pointer-events:none;z-index:9;width:max-content;max-width:90vw;text-align:center;font-size:15px}
 #toast.on{opacity:1;transform:translateX(-50%)}
-#dlg{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:10;padding:20px}
+#dlg{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:30;padding:20px}
+#adm{position:fixed;inset:0;background:#fff;z-index:18;overflow:auto;padding:calc(12px + env(safe-area-inset-top)) 0 calc(20px + env(safe-area-inset-bottom))}
+#admlist li{display:block}
+#admlist .ar{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+#admlist .ar button{min-height:34px;font-size:13px;padding:0 10px}
 #dlg .card{max-width:360px;width:100%;background:#fff;border-radius:12px;padding:20px;border:0}
 </style>
 <nav id="nav">
@@ -278,6 +297,45 @@ nav button.on{color:var(--pri)}
   <button data-v="rank"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v7a6 6 0 0 1-12 0zM2 4h3v2.5a3 3 0 0 0 1.2 2.4l-.3 2A5 5 0 0 1 2 6.5zM22 4h-3v2.5a3 3 0 0 1-1.2 2.4l.3 2A5 5 0 0 0 22 6.5zM10.5 14.6h3V18h-3zM7 19h10v3H7z"/></svg>ランキング</button>
   <button data-v="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M20.02 9.87L22.84 10.14L22.84 13.86L20.02 14.13L19.18 16.16L20.98 18.35L18.35 20.98L16.16 19.18L14.13 20.02L13.86 22.84L10.14 22.84L9.87 20.02L7.84 19.18L5.65 20.98L3.02 18.35L4.82 16.16L3.98 14.13L1.16 13.86L1.16 10.14L3.98 9.87L4.82 7.84L3.02 5.65L5.65 3.02L7.84 4.82L9.87 3.98L10.14 1.16L13.86 1.16L14.13 3.98L16.16 4.82L18.35 3.02L20.98 5.65L19.18 7.84zM12 15.6a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2z"/></svg>設定</button>
 </nav>
+<div id="mapdlg" class="hide" role="dialog" aria-label="店舗を地図で選ぶ">
+  <div class="top">
+    <div style="display:flex;gap:8px"><input id="mapq" placeholder="例：エニタイムフィットネス 豊川" enterkeyhint="search"><button id="mapsearch" style="flex:none">検索</button></div>
+    <ul id="mapres"></ul>
+    <div class="muted" id="mapinfo">店舗名で検索するか、地図をタップして店舗の位置を選んでください</div>
+  </div>
+  <div id="map"></div>
+  <div class="bot">
+    <div class="row"><button class="ghost" id="mapme">現在地へ</button><button class="ghost" id="mapclose">閉じる</button></div>
+    <button id="mapok" disabled>この場所を店舗にする</button>
+  </div>
+</div>
+<div id="dlg2" class="hide" style="position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:15;padding:20px">
+  <div style="background:#fff;border-radius:12px;padding:20px;max-width:380px;width:100%">
+    <h2 style="font-size:17px">ホーム画面に追加</h2>
+    <div id="instbody" style="font-size:15px"></div>
+    <div class="row" style="margin-top:14px"><button class="ghost" id="instclose">閉じる</button><button id="instgo" class="hide">インストール</button></div>
+  </div>
+</div>
+<div id="adm" class="hide" role="dialog" aria-label="管理者メニュー">
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">管理者メニュー</h2><button class="ghost" id="admclose" style="min-height:36px">閉じる</button></div>
+    <div id="admlogin" style="margin-top:14px">
+      <label for="admpw">管理者パスワード</label>
+      <input type="password" id="admpw" autocomplete="off" enterkeyhint="go">
+      <button id="admgo" style="width:100%;margin-top:10px">ログイン</button>
+      <button id="admnew" class="ghost hide" style="width:100%;margin-top:8px">このパスワードで管理者を初回登録する</button>
+      <p class="muted" id="admmsg"></p>
+    </div>
+    <div id="admpanel" class="hide" style="margin-top:14px">
+      <div class="row"><button class="ghost" id="admreload">再読み込み</button><button class="ghost" id="admout">ログアウト</button></div>
+      <p class="muted" id="admsum" style="margin:10px 0 0"></p>
+      <ul class="logs" id="admlist"></ul>
+      <h2 style="margin-top:18px">除外中のユーザー</h2>
+      <p class="muted" style="margin:0">削除したユーザーはここに入り、そのスマホから再送信されてもランキングに出ません。</p>
+      <ul class="logs" id="admblocked"></ul>
+    </div>
+  </div>
+</div>
 <div id="toast"></div>
 <div id="dlg" class="hide"><div class="card"><p id="dlgm" style="margin:0 0 14px"></p><div class="row"><button class="ghost" id="dlgn">やめる</button><button id="dlgy">OK</button></div></div></div>
 
@@ -336,7 +394,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 
 // ---------- クラウド同期（Firebase） ----------
 const CFG={apiKey:"AIzaSyBwuB_9QOwRNvg0PN3_XsqZK-XOF-pJAVE",authDomain:"anytimefitness-battle.firebaseapp.com",projectId:"anytimefitness-battle",storageBucket:"anytimefitness-battle.firebasestorage.app",messagingSenderId:"658337981625",appId:"1:658337981625:web:e10857f218c8a8e7dea768"};
-var fs=null,uid=null,unsub=null,cloud={},pt=null;
+var fs=null,uid=null,unsub=null,cloud={},pt=null,acfg={blocked:[],names:{}};
 // 合言葉は全角→半角・大文字→小文字・前後空白を除いてそろえる
 const normG=v=>String(v||'').normalize('NFKC').trim().toLowerCase();
 const gid=()=>{const g=normG(S.group).replace(/[\/.]/g,'_');return g?'g-'+g:''};
@@ -348,6 +406,7 @@ function push(manual){
   if(!fs||!uid){if(manual)toast('サーバーに接続できていません');return Promise.resolve()}
   if(!g){if(manual)toast('設定で合言葉を入れてください');return Promise.resolve()}
   if(!S.name){sendInfo='ニックネーム未設定のため送信していません';setSync(syncBase);if(manual)toast('設定でニックネームを入れてください');return Promise.resolve()}
+  if((acfg.blocked||[]).includes(uid)){sendInfo='管理者によりランキングから除外されています';setSync(syncBase);return Promise.resolve()}
   const c=Object.assign(myCard(),pub());delete c.i;
   return fs.collection('groups').doc(g).collection('players').doc(uid).set(JSON.parse(JSON.stringify(c)))
     .then(()=>{sendInfo='最終送信 '+hm(Date.now());setSync(syncBase);if(manual)toast('同期しました')})
@@ -361,7 +420,7 @@ function listen(){
   setSync('同期：接続中…');
   unsub=fs.collection('groups').doc(g).collection('players').onSnapshot(qs=>{
     cloud={};
-    qs.forEach(d=>{if(d.id===uid)return;const x=d.data()||{};cloud[d.id]={i:d.id,n:String(x.n||'名無し').slice(0,16),p:+x.p||0,w:+x.w||0,ws:String(x.ws||''),c:+x.c||0,s:+x.s||0,t:+x.t||0,cl:1,cd:Array.isArray(x.cd)?x.cd:null,act:Array.isArray(x.act)?x.act:[],pv:x.pv||{}}});
+    qs.forEach(d=>{if(d.id===uid||(acfg.blocked||[]).includes(d.id))return;const x=d.data()||{};cloud[d.id]={i:d.id,n:String((acfg.names||{})[d.id]||x.n||'名無し').slice(0,16),p:+x.p||0,w:+x.w||0,ws:String(x.ws||''),c:+x.c||0,s:+x.s||0,t:+x.t||0,cl:1,cd:Array.isArray(x.cd)?x.cd:null,act:Array.isArray(x.act)?x.act:[],pv:x.pv||{}}});
     setSync(`同期中：グループ「${normG(S.group)}」${Object.keys(cloud).length+1}人`);renderRank();if(!$('prof').classList.contains('hide'))renderProf();
   },e=>setSync('同期エラー：'+(e.code||e.message)));
 }
@@ -370,6 +429,7 @@ async function cloudInit(){
   try{
     firebase.initializeApp(CFG);fs=firebase.firestore();
     const cr=await firebase.auth().signInAnonymously();uid=cr.user.uid;
+    fs.collection('config').doc('admin').onSnapshot(d=>{acfg=Object.assign({blocked:[],names:{}},d.exists?d.data():{});listen()},()=>{});
     listen();push();
   }catch(e){setSync('同期エラー：'+(e.code||e.message))}
 }
@@ -677,6 +737,152 @@ seg('crng',n=>{cN=n;renderHome()});seg('prng',n=>{pN=n;renderProf()});
 bindChart($('chart'));bindChart($('pchart'));
 for(const k of['chart','time','detail'])$('pv'+k).addEventListener('change',e=>{S.pv[k]=e.target.checked;save();toast(e.target.checked?'公開にしました':'非公開にしました')});
 try{new ResizeObserver(()=>{if(!$('home').classList.contains('hide'))renderHome();if(!$('prof').classList.contains('hide'))renderProf()}).observe(document.querySelector('main'))}catch(e){}
+// ---------- 管理者メニュー ----------
+// パスワードはこのファイルには書かず、Firebaseのメール/パスワード認証で確認する
+const ADMIN_EMAIL='admin@anytime-go.app';
+let aApp=null,aDb=null,aRows=[];
+function admInit(){if(!window.firebase){toast('サーバーに接続できません');return false}if(!aApp){aApp=firebase.apps.find(a=>a.name==='admin')||firebase.initializeApp(CFG,'admin');aDb=aApp.firestore()}return true}
+function admShow(logged){$('admlogin').classList.toggle('hide',logged);$('admpanel').classList.toggle('hide',!logged);if(logged)admLoad()}
+$('admopen').addEventListener('click',()=>{if(!admInit())return;$('adm').classList.remove('hide');admShow(!!(aApp.auth().currentUser&&aApp.auth().currentUser.email===ADMIN_EMAIL))});
+$('admclose').addEventListener('click',()=>{$('adm').classList.add('hide');$('admpw').value=''});
+async function admLogin(create){
+  const pw=$('admpw').value;if(!pw){$('admmsg').textContent='パスワードを入れてください';return}
+  $('admmsg').textContent='確認中…';
+  try{
+    if(create)await aApp.auth().createUserWithEmailAndPassword(ADMIN_EMAIL,pw);
+    else await aApp.auth().signInWithEmailAndPassword(ADMIN_EMAIL,pw);
+    $('admpw').value='';$('admmsg').textContent='';$('admnew').classList.add('hide');admShow(true);
+  }catch(e){
+    const c=e.code||'';
+    if(c==='auth/email-already-in-use')$('admmsg').textContent='管理者は登録済みです。パスワードが違います';
+    else if(/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)){$('admmsg').textContent='パスワードが違います。まだ管理者を登録していない場合は、下のボタンで初回登録してください';$('admnew').classList.remove('hide')}
+    else if(c==='auth/weak-password')$('admmsg').textContent='パスワードは6文字以上にしてください';
+    else if(c==='auth/too-many-requests')$('admmsg').textContent='試行回数が多すぎます。しばらく待ってください';
+    else $('admmsg').textContent='ログインできませんでした：'+c;
+  }
+}
+$('admgo').addEventListener('click',()=>admLogin(false));
+$('admpw').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();admLogin(false)}});
+$('admnew').addEventListener('click',()=>admLogin(true));
+$('admout').addEventListener('click',async()=>{await aApp.auth().signOut();admShow(false)});
+$('admreload').addEventListener('click',admLoad);
+const cfgRef=()=>aDb.collection('config').doc('admin');
+async function admCfg(){const d=await cfgRef().get();return Object.assign({blocked:[],names:{}},d.exists?d.data():{})}
+async function admLoad(){
+  $('admsum').textContent='読み込み中…';
+  try{
+    const [qs,cfg]=await Promise.all([aDb.collectionGroup('players').get(),admCfg()]);
+    aRows=qs.docs.map(d=>({ref:d.ref,id:d.id,g:d.ref.parent.parent.id.replace(/^g-/,''),x:d.data()||{}})).sort((a,b)=>a.g.localeCompare(b.g)||(+b.x.p||0)-(+a.x.p||0));
+    $('admsum').textContent=`登録 ${aRows.length}件（合言葉 ${new Set(aRows.map(r=>r.g)).size}種類）`;
+    $('admlist').innerHTML=aRows.map((r,i)=>{const t=new Date(+r.x.t||0),nm=cfg.names[r.id];
+      return `<li><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(nm||r.x.n||'名無し')}${nm?`（元：${esc(r.x.n)}）`:''}</b><span class="pt">${fmt(+r.x.p||0)}</span></div>
+      <div class="muted">合言葉：${esc(r.g)}・更新 ${t.getMonth()+1}/${t.getDate()} ${hm(+r.x.t||0)}・ID ${esc(r.id.slice(0,6))}${cfg.blocked.includes(r.id)?'・<b>除外中</b>':''}</div>
+      <div class="ar"><button class="ghost" data-a="ren" data-i="${i}">表示名を変更</button><button class="ghost" data-a="del" data-i="${i}" style="color:#d33">削除して除外</button></div></li>`}).join('')||'<li class="muted">データはありません</li>';
+    $('admblocked').innerHTML=cfg.blocked.length?cfg.blocked.map(u=>`<li style="display:flex;justify-content:space-between;align-items:center"><span>ID ${esc(u.slice(0,10))}…</span><button class="ghost" data-a="unb" data-u="${esc(u)}" style="min-height:34px;font-size:13px">除外を解除</button></li>`).join(''):'<li class="muted">なし</li>';
+  }catch(e){$('admsum').textContent='読み込めませんでした：'+(e.code||e.message)}
+}
+$('adm').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const a=b.dataset.a,r=aRows[+b.dataset.i];
+  try{
+    if(a==='del'){
+      if(!await ask(`「${r.x.n||'名無し'}」（合言葉：${r.g}）をランキングから削除し、今後も表示されないよう除外します。よろしいですか？`))return;
+      await r.ref.delete();
+      await cfgRef().set({blocked:firebase.firestore.FieldValue.arrayUnion(r.id)},{merge:true});
+      toast('削除しました');
+    }else if(a==='ren'){
+      const li=b.closest('li');if(li.querySelector('input'))return;
+      const box=document.createElement('div');box.className='ar';
+      box.innerHTML=`<input maxlength="16" style="flex:1" value="${esc(r.x.n||'')}"><button>保存</button>`;
+      li.appendChild(box);box.querySelector('input').focus();
+      box.querySelector('button').onclick=async()=>{const v=box.querySelector('input').value.trim().slice(0,16);
+        await cfgRef().set({names:{[r.id]:v||firebase.firestore.FieldValue.delete()}},{merge:true});toast('表示名を変更しました');admLoad()};
+      return;
+    }else if(a==='unb'){
+      await cfgRef().set({blocked:firebase.firestore.FieldValue.arrayRemove(b.dataset.u)},{merge:true});toast('除外を解除しました');
+    }
+    admLoad();
+  }catch(err){toast('失敗しました：'+(err.code||err.message))}
+});
+
+// ---------- ホーム画面に追加（iPhone / Android） ----------
+let instEv=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(standalone())$('instbtn').classList.add('hide');
+addEventListener('appinstalled',()=>{$('instbtn').classList.add('hide');toast('ホーム画面に追加しました')});
+$('instbtn').addEventListener('click',()=>{
+  const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),and=/Android/.test(ua),line=/Line\//i.test(ua);
+  let h='';
+  if(line)h+='<p><b>LINEの中で開いています。</b>右上のメニュー（︙ や 共有）から「<b>'+(ios?'Safariで開く':'ブラウザで開く')+'</b>」を選んでから、下の手順をしてください。</p>';
+  if(ios)h+='<ol style="padding-left:20px;margin:8px 0"><li>画面下（iPadは右上）の<b>共有ボタン</b>（四角から矢印が出ているマーク）をタップ</li><li>メニューを下にスクロールして「<b>ホーム画面に追加</b>」をタップ</li><li>右上の「<b>追加</b>」をタップ</li></ol><p class="muted">Safariで開いているときだけ表示されます。</p>';
+  else if(and)h+=instEv?'<p>下の「インストール」を押すと、ホーム画面にアイコンが追加されます。</p>':'<ol style="padding-left:20px;margin:8px 0"><li>Chromeの右上の<b>︙（メニュー）</b>をタップ</li><li>「<b>ホーム画面に追加</b>」または「<b>アプリをインストール</b>」をタップ</li><li>「<b>追加</b>」（インストール）をタップ</li></ol>';
+  else h+=instEv?'<p>下の「インストール」を押すとアプリとして追加できます。</p>':'<p>スマホでこのページを開いて、ブラウザのメニューから「ホーム画面に追加」を選んでください。</p>';
+  $('instbody').innerHTML=h;$('instgo').classList.toggle('hide',!instEv);$('dlg2').classList.remove('hide');
+});
+$('instclose').addEventListener('click',()=>$('dlg2').classList.add('hide'));
+$('instgo').addEventListener('click',async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('dlg2').classList.add('hide')});
+
+// ---------- 地図で店舗を選ぶ（OpenStreetMap / Leaflet・APIキー不要） ----------
+let lmap=null,lpin=null,lcirc=null,lme=null,pick2=null;
+function loadLeaflet(){
+  if(window.L)return Promise.resolve();
+  return new Promise((ok,ng)=>{
+    const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);
+    const j=document.createElement('script');j.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';j.onload=ok;j.onerror=ng;document.head.appendChild(j);
+  });
+}
+function setPin(lat,lng,name){
+  pick2={lat:+lat.toFixed(6),lng:+lng.toFixed(6),name:name||pick2?.name||''};
+  const ll=[pick2.lat,pick2.lng];
+  if(!lpin){lpin=L.circleMarker(ll,{radius:9,color:'#fff',weight:3,fillColor:'#5b2fc9',fillOpacity:1}).addTo(lmap);lcirc=L.circle(ll,{radius:S.radius,color:'#5b2fc9',weight:1,fillOpacity:.1}).addTo(lmap)}
+  else{lpin.setLatLng(ll);lcirc.setLatLng(ll);lcirc.setRadius(S.radius)}
+  $('mapinfo').textContent=`${pick2.name?pick2.name+'　':''}${pick2.lat}, ${pick2.lng}（円はチェックインできる範囲 ${S.radius}m）`;
+  $('mapok').disabled=false;
+}
+async function openMap(){
+  $('mapdlg').classList.remove('hide');
+  try{await loadLeaflet()}catch(e){$('mapinfo').textContent='地図を読み込めませんでした。通信状況を確認してください';return}
+  if(!lmap){
+    lmap=L.map('map',{zoomControl:true}).setView(S.store?[S.store.lat,S.store.lng]:[35.0,137.0],S.store?17:6);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(lmap);
+    lmap.on('click',e=>setPin(e.latlng.lat,e.latlng.lng));
+  }
+  setTimeout(()=>lmap.invalidateSize(),60);
+  if(S.store)setPin(S.store.lat,S.store.lng,S.store.name);else goMe();
+}
+function goMe(){
+  if(!navigator.geolocation||!lmap)return;
+  navigator.geolocation.getCurrentPosition(p=>{
+    const ll=[p.coords.latitude,p.coords.longitude];lmap.setView(ll,17);
+    if(!lme)lme=L.circleMarker(ll,{radius:6,color:'#2f6fdf',fillColor:'#2f6fdf',fillOpacity:.9}).addTo(lmap);else lme.setLatLng(ll);
+  },()=>toast('現在地を取得できませんでした'),{enableHighAccuracy:true,timeout:15000});
+}
+async function mapSearch(){
+  const q=$('mapq').value.trim();if(!q)return;
+  $('mapres').innerHTML='<li class="muted">検索中…</li>';
+  try{
+    const c=lmap?lmap.getCenter():null;
+    const u='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=jp&accept-language=ja&q='+encodeURIComponent(q);
+    const r=await fetch(u).then(r=>r.json());
+    if(!r.length){$('mapres').innerHTML='<li class="muted">見つかりませんでした。地名（例：豊川市）で探して地図をタップしてください</li>';return}
+    $('mapres').innerHTML=r.map((x,i)=>`<li data-i="${i}">${esc(x.display_name)}</li>`).join('');
+    $('mapres').onclick=e=>{const li=e.target.closest('[data-i]');if(!li)return;const x=r[+li.dataset.i];
+      lmap.setView([+x.lat,+x.lon],17);setPin(+x.lat,+x.lon,String(x.name||x.display_name.split(',')[0]).slice(0,40));$('mapres').innerHTML=''};
+  }catch(e){$('mapres').innerHTML='<li class="muted">検索できませんでした。地図をタップして選んでください</li>'}
+}
+$('stmap').addEventListener('click',openMap);
+$('cimap').addEventListener('click',openMap);
+$('mapclose').addEventListener('click',()=>$('mapdlg').classList.add('hide'));
+$('mapme').addEventListener('click',goMe);
+$('mapsearch').addEventListener('click',mapSearch);
+$('mapq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();mapSearch()}});
+$('mapok').addEventListener('click',()=>{
+  if(!pick2)return;
+  S.store={name:pick2.name||(S.store&&S.store.name)||'店舗',lat:pick2.lat,lng:pick2.lng};
+  save();render();$('mapdlg').classList.add('hide');toast('店舗を保存しました');
+});
+
 function render(){renderHome();renderLog();renderRank();renderSet();if(!$('prof').classList.contains('hide'))renderProf()}
 fillEx();render();cloudInit();
 if(!S.name)setTimeout(()=>toast('まずは設定でニックネームと店舗を登録しよう'),600);
