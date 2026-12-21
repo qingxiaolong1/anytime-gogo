@@ -80,6 +80,17 @@ body:has(#rest:not(.hide)){padding-bottom:calc(130px + env(safe-area-inset-botto
 .bal .rec{color:#16a34a;font-weight:700}
 .reco{font-size:16px;font-weight:700;margin:0}
 .hist2 li{cursor:pointer}
+/* チュートリアル */
+#tut{position:fixed;inset:0;z-index:50;background:#0009;display:flex;align-items:flex-end;justify-content:center}
+#tut .tc{background:var(--bg);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:22px 20px calc(18px + env(safe-area-inset-bottom))}
+#tut .ti{width:64px;height:64px;border-radius:16px;background:var(--tint);color:var(--pri);display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+#tut .ti svg{width:40px;height:40px}
+#tut h3{font-size:20px;margin:0 0 8px}
+#tut p{margin:0;font-size:15px;line-height:1.7}
+#tut .dots{display:flex;gap:6px;justify-content:center;margin:16px 0 12px}
+#tut .dots i{width:8px;height:8px;border-radius:4px;background:var(--line)}#tut .dots i.on{background:var(--pri);width:20px}
+.man details{border-bottom:1px solid var(--line);padding:10px 0}.man details:last-child{border-bottom:0}
+.man summary{font-size:15px}.man p,.man li{font-size:14px;line-height:1.7;color:var(--ink)}.man ul{padding-left:1.2em;margin:6px 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -355,6 +366,40 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
 
 <!-- ===== 設定 ===== -->
 <section id="set" class="hide">
+  <div class="card man">
+    <h2>使い方</h2>
+    <button class="ghost" id="tutagain" style="width:100%;margin-bottom:8px">チュートリアルをもう一度見る</button>
+    <details><summary>はじめに設定すること</summary><ul>
+      <li>設定の「プロフィール」で、ニックネーム・体重・身長を入れて保存します。身長と体重から体格係数が決まり、体格差でポイントが不公平にならないよう調整されます。</li>
+      <li>「グループ合言葉」に同僚と同じ言葉を入れると、ランキングが同期されます。合言葉はLINEグループで共有してください。</li>
+      <li>「アカウント」でログイン名とパスワードを登録すると、ホーム画面のアイコン・ブラウザ・機種変更後でも同じデータを使えます。</li></ul></details>
+    <details><summary>チェックイン</summary><ul>
+      <li>エニタイムの店内でホームの「チェックイン」を押します。全国どの店舗でもOKで、一番近い店舗が自動で記録されます。</li>
+      <li>1日1回、ログインボーナス（100pt＋連続日数ボーナス、7日連続で＋300pt）がもらえます。</li>
+      <li>旅行先など別の店舗なら同じ日に何店舗でもチェックインでき、制覇マップに訪問済みとして残ります（ボーナスはその日の1店舗目だけ）。</li></ul></details>
+    <details><summary>トレーニングの記録</summary><ul>
+      <li>記録タブで種目をタップすると、絵付きの一覧から選べます。☆を押すとお気に入りとして一番上に出ます。</li>
+      <li>重量・回数・セットを入れて「記録する」。チェックインしていない日の記録は50%になります。</li>
+      <li>記録すると休憩タイマーが自動で始まります（秒数は設定で変更）。</li>
+      <li>「前回のメニューをまとめて記録」で、過去の日のメニューを丸ごとコピーできます。</li>
+      <li>記録をタップすると修正、×で削除できます。</li>
+      <li>トレッドミルは時速を入れると、速いほどポイントが増えます。</li></ul></details>
+    <details><summary>戦闘力とチャート</summary><ul>
+      <li>チェックインと記録のポイントの合計が「戦闘力」です。株価のようなチャートで、上がった日は赤、下がった日は青で表示されます。</li>
+      <li>2日以上チェックインも記録もないと、2日目から1日ごとに戦闘力が2%ずつ下がります。</li>
+      <li>種目ごとの係数と計算方法は、記録タブの一番下「ポイントの計算方法と係数一覧」で見られます。</li></ul></details>
+    <details><summary>目標・自己ベスト・おすすめ部位</summary><ul>
+      <li>ホームの「目標」で、目標体重・種目の目標重量・自由な目標を立てられます。マイページではひとこと目標も書けます。</li>
+      <li>最高記録を更新すると「新高値更新！」が出て、マイページの自己ベストに載ります。</li>
+      <li>ホームの「今日のおすすめ部位」は、直近2週間のバランスと前回からの日数で今日やるべき部位を教えてくれます。</li></ul></details>
+    <details><summary>ランキング・マイページ・LINE</summary><ul>
+      <li>ランキングで同じ合言葉のメンバーと戦闘力・今週の伸びを比べられます。名前をタップするとその人のマイページが見られます。</li>
+      <li>マイページには順位・称号・制覇マップ（訪問済みのエニタイムにダンベルのピン）・チェックイン履歴が出ます。未訪問の店舗をタップすると、Googleマップでナビできます。</li>
+      <li>「LINEに送る」で、自分の戦闘力とアプリのリンクをLINEグループに投稿できます。</li>
+      <li>見せたくない項目は「公開設定」でオフにできます。</li></ul></details>
+    <details><summary>ホーム画面に追加</summary><ul>
+      <li>右上の「ホームに追加」から、アプリのようにホーム画面に置けます。iPhoneはSafariの共有ボタン→「ホーム画面に追加」です。</li></ul></details>
+  </div>
   <div class="card">
     <div class="chd"><h2>画面の色</h2><div class="seg" id="thseg"><button data-t="auto">自動</button><button data-t="light">ライト</button><button data-t="dark">ダーク</button></div></div>
     <p class="muted" style="margin:0">「自動」はスマホのダークモード設定に合わせます。</p>
@@ -520,6 +565,11 @@ nav button.on{color:var(--pri)}
 <div id="toast"></div>
 <div id="rest" class="hide" role="timer" aria-live="polite"><b id="rt">1:30</b><span class="rl" id="rl">休憩中</span><button id="rm">−15</button><button id="rp">＋15</button><button id="rx">終了</button></div>
 <div id="pr" class="hide"><div class="box"><div class="big">新高値更新！</div><div class="val" id="prv"></div><div class="muted" id="prs"></div></div></div>
+<div id="tut" class="hide" role="dialog" aria-label="チュートリアル"><div class="tc">
+  <div class="ti" id="tuti"></div><h3 id="tutt"></h3><p id="tutp"></p>
+  <div class="dots" id="tutd"></div>
+  <div class="row"><button class="ghost" id="tutb">スキップ</button><button id="tutn">次へ</button></div>
+</div></div>
 <div id="exsheet" class="hide" role="dialog" aria-label="種目を選ぶ">
   <div class="top">
     <div style="display:flex;gap:8px;align-items:center"><input id="exq" placeholder="種目名で検索" autocomplete="off"><button class="ghost" id="exclose" style="flex:none">閉じる</button></div>
@@ -1125,6 +1175,30 @@ var themeReady=false;
 $('thseg').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;S.theme=b.dataset.t;save();applyTheme();renderSet()});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
 applyTheme();themeReady=true;
+
+// ---------- チュートリアル ----------
+const TUT=[
+ ['figure','Anytime GOへようこそ','エニタイムでの筋トレを「戦闘力」にして、同僚と競うアプリです。使い方をかんたんに紹介します。'],
+ ['machine','まずはプロフィール','設定でニックネーム・体重・身長を入れましょう。同僚と同じ「グループ合言葉」を入れると、ランキングが同期されます。'],
+ ['run','ジムに着いたらチェックイン','店内でホームの「チェックイン」を押すと、毎日ログインボーナス。連続するほど増えて、7日連続で大ボーナスです。全国どの店舗でもOK。'],
+ ['bench','トレーニングを記録','記録タブで種目を選んで、重量・回数・セットを入れるだけ。☆でお気に入り、休憩タイマーも自動で動きます。'],
+ ['barbell','戦闘力はチャートで','株価のようなチャートで成長が見えます。2日以上サボると少しずつ下がるので要注意。目標や自己ベストも記録できます。'],
+ ['pullup','同僚と競おう','ランキングで順位を比べたり、マイページで制覇マップや履歴を見せ合えます。「LINEに送る」で戦闘力を報告しましょう。']
+];
+let tutI=0;
+function tutDraw(){const t=TUT[tutI];
+  $('tuti').innerHTML=`<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${IC[t[0]]}</svg>`;
+  $('tutt').textContent=t[1];$('tutp').textContent=t[2];
+  $('tutd').innerHTML=TUT.map((_,i)=>`<i class="${i===tutI?'on':''}"></i>`).join('');
+  $('tutb').textContent=tutI?'戻る':'スキップ';$('tutn').textContent=tutI===TUT.length-1?'はじめる':'次へ';
+}
+function tutOpen(){tutI=0;tutDraw();$('tut').classList.remove('hide')}
+function tutClose(){$('tut').classList.add('hide');if(!S.tut){S.tut=1;save()}}
+$('tutn').addEventListener('click',()=>{if(tutI<TUT.length-1){tutI++;tutDraw()}else{tutClose();if(!S.name){show('set');toast('まずはニックネームを入れてみましょう')}}});
+$('tutb').addEventListener('click',()=>{if(tutI){tutI--;tutDraw()}else tutClose()});
+$('tutagain').addEventListener('click',tutOpen);
+// 初めて使う人（記録もチェックインもまだない人）には自動で表示
+setTimeout(()=>{if(!S.tut&&!S.logs.length&&!S.checkins.length)tutOpen();else if(!S.tut){S.tut=1;save()}},400);
 
 // ---------- 部位バランスと今日のおすすめ ----------
 const BPARTS=['胸','背中','肩','脚','腕','腹'];
