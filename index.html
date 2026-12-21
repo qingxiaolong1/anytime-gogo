@@ -156,9 +156,10 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
     <div class="chd"><h2>目標</h2><button class="ghost" id="gnew" style="min-height:34px;padding:0 12px;font-size:13px">＋目標を追加</button></div>
     <div id="gform" class="hide" style="background:var(--soft);border-radius:10px;padding:12px;margin-bottom:8px">
       <label for="gtype" style="margin-top:0">目標の種類</label>
-      <select id="gtype"><option value="wdown">体重を減らす</option><option value="wup">体重を増やす</option><option value="lift">種目の重量（例：ベンチ100kg）</option><option value="reps">自重種目の回数（例：懸垂20回）</option></select>
+      <select id="gtype"><option value="wdown">体重を減らす</option><option value="wup">体重を増やす</option><option value="lift">種目の重量（例：ベンチ100kg）</option><option value="reps">自重種目の回数（例：懸垂20回）</option><option value="free">自由に書く（例：フルマラソン完走）</option></select>
       <div id="gexw" class="hide"><label for="gex">種目</label><select id="gex"></select></div>
-      <div class="row"><div><label for="gval" id="gvall">目標体重(kg)</label><input type="number" id="gval" inputmode="decimal" step="0.1"></div><div><label for="gdue">期限（なくてもOK）</label><input type="date" id="gdue"></div></div>
+      <div id="gtxtw" class="hide"><label for="gtxt">目標</label><input id="gtxt" maxlength="40" placeholder="例：夏までに腹筋を割る"></div>
+      <div class="row"><div id="gvalw"><label for="gval" id="gvall">目標体重(kg)</label><input type="number" id="gval" inputmode="decimal" step="0.1"></div><div><label for="gdue">期限（なくてもOK）</label><input type="date" id="gdue"></div></div>
       <div class="row" style="margin-top:10px"><button class="ghost" id="gcancel">やめる</button><button id="gsave">目標を設定</button></div>
     </div>
     <div id="glist"></div>
@@ -199,7 +200,8 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
       <div data-t="wbt"><label for="fs">セット</label><input type="number" id="fs" inputmode="numeric" min="1" value="3"></div>
       <div data-t="t"><label for="fsec">秒/セット</label><input type="number" id="fsec" inputmode="numeric" min="0"></div>
       <div data-t="c"><label for="fmin">時間(分)</label><input type="number" id="fmin" inputmode="numeric" min="0"></div>
-      <div data-t="c"><label for="flv">強度</label><select id="flv"><option value="1">ゆっくり</option><option value="1.3" selected>ふつう</option><option value="1.6">きつい</option></select></div>
+      <div id="fkmhw" class="hide"><label for="fkmh">時速(km/h)</label><input type="number" id="fkmh" inputmode="decimal" min="0" max="30" step="0.1"></div>
+      <div data-t="c" id="flvw"><label for="flv">強度</label><select id="flv"><option value="1">ゆっくり</option><option value="1.3" selected>ふつう</option><option value="1.6">きつい</option></select></div>
     </div>
     <div class="pv"><div><div class="muted">この記録の戦闘力</div><div class="muted" id="pvn"></div></div><b id="pvv">0</b></div>
     <button id="ladd" style="width:100%;margin-top:12px">記録する</button>
@@ -251,6 +253,12 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
       <div><b id="pci">0</b><span>累計来店</span></div>
       <div><b id="pupd">-</b><span>最終更新</span></div>
     </div>
+  </div>
+  <div class="card">
+    <div class="chd"><h2>目標</h2><button class="ghost hide" id="pgedit" style="min-height:34px;padding:0 12px;font-size:13px">目標を編集</button></div>
+    <p id="pmotto" style="margin:0 0 6px;font-size:17px;font-weight:700"></p>
+    <div id="pmedit" class="hide" style="display:flex;gap:8px;margin-bottom:8px"><input id="pmin" maxlength="60" placeholder="ひとこと目標（例：今年はベンチ100kg！）"><button id="pmsave" style="flex:none">保存</button></div>
+    <div id="pgoals"></div>
   </div>
   <div class="card">
     <h2>ランクと称号</h2>
@@ -611,7 +619,7 @@ function listen(){
   setSync('同期：接続中…');
   unsub=fs.collection('groups').doc(g).collection('players').onSnapshot(qs=>{
     cloud={};
-    qs.forEach(d=>{if(d.id===uid||(acfg.blocked||[]).includes(d.id))return;const x=d.data()||{};cloud[d.id]={i:d.id,n:String((acfg.names||{})[d.id]||x.n||'名無し').slice(0,16),p:+x.p||0,w:+x.w||0,ws:String(x.ws||''),c:+x.c||0,s:+x.s||0,t:+x.t||0,cl:1,cd:Array.isArray(x.cd)?x.cd:null,act:Array.isArray(x.act)?x.act:[],ch:Array.isArray(x.ch)?x.ch:[],pv:x.pv||{}}});
+    qs.forEach(d=>{if(d.id===uid||(acfg.blocked||[]).includes(d.id))return;const x=d.data()||{};cloud[d.id]={i:d.id,n:String((acfg.names||{})[d.id]||x.n||'名無し').slice(0,16),p:+x.p||0,w:+x.w||0,ws:String(x.ws||''),c:+x.c||0,s:+x.s||0,t:+x.t||0,cl:1,cd:Array.isArray(x.cd)?x.cd:null,act:Array.isArray(x.act)?x.act:[],ch:Array.isArray(x.ch)?x.ch:[],gl:Array.isArray(x.gl)?x.gl:[],mo:String(x.mo||'').slice(0,60),pv:x.pv||{}}});
     setSync(`同期中：グループ「${normG(S.group)}」${Object.keys(cloud).length+1}人`);renderRank();if(!$('prof').classList.contains('hide'))renderProf();
   },e=>setSync('同期エラー：'+(e.code||e.message)));
 }
@@ -657,8 +665,8 @@ function cloudInit(){
 const allEx=()=>{const o=rules().ex||{};return EX.map(a=>{const x=o[a[0]]||{};return{id:a[0],name:a[1],part:a[2],type:a[3],coef:typeof x.c==='number'?x.c:a[4],bwr:typeof x.b==='number'?x.b:(a[5]||0)}}).concat(S.custom)};
 const exById=id=>allEx().find(e=>e.id===id);
 // ---------- ポイントのルール（管理者が編集 → config/admin.rules） ----------
-const RDEF={off:0.5,decay:0.02,ciBase:100,ciStep:10,ciWeek:300,bRef:65,bExp:0.67,bMin:0.75,bMax:1.3,bStd:22};
-const RLBL={off:['未チェックイン日の倍率',0.05],decay:['サボり減衰（1日あたり）',0.005],ciBase:['チェックイン基本pt',10],ciStep:['連続ボーナス/日',1],ciWeek:['7日連続ボーナス',10],bRef:['体格の基準体重kg',1],bExp:['体格の効き具合（指数）',0.01],bMin:['体格係数の下限',0.05],bMax:['体格係数の上限',0.05],bStd:['標準体重のBMI',0.5]};
+const RDEF={off:0.5,decay:0.02,ciBase:100,ciStep:10,ciWeek:300,ciExtra:0,bRef:65,bExp:0.67,bMin:0.75,bMax:1.3,bStd:22};
+const RLBL={off:['未チェックイン日の倍率',0.05],decay:['サボり減衰（1日あたり）',0.005],ciBase:['チェックイン基本pt',10],ciStep:['連続ボーナス/日',1],ciWeek:['7日連続ボーナス',10],ciExtra:['同じ日の2店舗目以降pt',10],bRef:['体格の基準体重kg',1],bExp:['体格の効き具合（指数）',0.01],bMin:['体格係数の下限',0.05],bMax:['体格係数の上限',0.05],bStd:['標準体重のBMI',0.5]};
 const rules=()=>acfg.rules||S.rules||{};
 const R=k=>{const v=rules()[k];return typeof v==='number'&&isFinite(v)?v:RDEF[k]};
 // 体格係数：身長から出す標準体重と実際の体重の平均を「実効体重」とし、基準体重との比で補正（重い人ほど小さく、軽い人ほど大きく）
@@ -676,7 +684,7 @@ function rawScore(ex,f,body){
   if(ex.type==='w')return f.w*f.r*f.s*c/10*k;
   if(ex.type==='b')return (bw*(ex.bwr||0.7)+(f.w||0))*f.r*f.s*c/10*k;
   if(ex.type==='t')return f.sec*f.s*c/10*k;
-  if(ex.type==='c')return f.min*c*f.lv;
+  if(ex.type==='c')return SPD[ex.id]&&f.kmh>0?f.min*c*Math.min(2.5,Math.max(0.5,f.kmh/SPD[ex.id])):f.min*c*f.lv;
   return 0;
 }
 const ciDays=()=>new Set(S.checkins.map(c=>c.d));
@@ -756,6 +764,8 @@ function pub(){
     return a;
   });
   // チェックイン履歴（保存期間なし）："日付|時刻|店舗名"（時刻非公開なら空）
+  o.gl=S.goals.map(g=>{const st=goalState(g);return{t:st.title,p:Math.round(Math.max(0,Math.min(1,st.pct))*100),d:g.due||''}});
+  o.mo=String(S.motto||'').slice(0,60);
   o.ch=S.checkins.slice().sort((a,b)=>a.ts-b.ts).map(c=>`${c.d}|${S.pv.time?hm(c.ts):''}|${shortSt(c.st||'')}`);
   return o;
 }
@@ -783,9 +793,10 @@ function renderHome(){
   $('wk').textContent=`今週 ${sgn(w)}`;
   $('hname').textContent=S.name?S.name+' さん':'';
   const done=ciDays().has(today());
-  $('ci').textContent=done?'本日チェックイン済み':'チェックイン';
+  $('ci').textContent=done?'チェックイン済み（別の店舗でもできます）':'チェックイン';
   $('ci').classList.toggle('done',done);
-  if(!$('cis').dataset.busy)$('cis').textContent=S.store?`いつもの店舗：${S.store.name||'登録済み'}（全国どのエニタイムでもチェックインできます）`:'全国どのエニタイムでも、店内でチェックインできます';
+  const tci=S.checkins.filter(x=>x.d===today()).map(x=>x.st).filter(Boolean);
+  if(!$('cis').dataset.busy)$('cis').textContent=tci.length?`今日：${tci.join('・')} にチェックイン済み（旅行先など別の店舗でもチェックインできます）`:S.store?`いつもの店舗：${S.store.name||'登録済み'}（全国どのエニタイムでもチェックインできます）`:'全国どのエニタイムでも、店内でチェックインできます';
   $('stk').textContent=streak();$('tci').textContent=S.checkins.length;$('tdp').textContent=fmt(dayPts(today()));
   if(!$('home').classList.contains('hide'))drawChart($('chart'),$('cinfo'),sr.slice(-cN));
 }
@@ -800,7 +811,6 @@ function locate(ok){
   },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
 }
 $('ci').addEventListener('click',()=>{
-  if(ciDays().has(today())){toast('今日はチェックイン済みです');return}
   locate(async c=>{
     const slack=Math.min(c.accuracy||0,100),lim=S.radius+slack;
     // 全国の店舗から一番近いエニタイムを探す（登録店舗以外でもチェックインできる）
@@ -810,12 +820,15 @@ $('ci').addEventListener('click',()=>{
     if(!best){toast('先に店舗を登録しましょう');show('set');return}
     const dist=Math.round(best.d);
     if(dist>lim){$('cis').textContent=`一番近い店舗（${best.n}）まで約${fmt(dist)}m。店舗の${S.radius}m以内で再チェックしてください`;toast('まだ店舗から離れています');return}
-    const s=streak()+1;
-    const pts=R('ciBase')+Math.min(s-1,9)*R('ciStep')+(s%7===0?R('ciWeek'):0);
-    S.checkins.push({d:today(),pts,ts:Date.now(),dist,st:best.n});save();render();
+    const td=today(),todays=S.checkins.filter(x=>x.d===td);
+    if(todays.some(x=>x.st===best.n)){toast(`${best.n}には今日チェックイン済みです`);$('cis').textContent=`今日は ${todays.map(x=>x.st).join('・')} にチェックイン済み`;return}
+    // その日2店舗目以降は「訪問の記録」用（ポイントは管理者設定の追加分のみ）
+    const extra=todays.length>0,s=extra?streak():streak()+1;
+    const pts=extra?R('ciExtra'):R('ciBase')+Math.min(s-1,9)*R('ciStep')+(s%7===0?R('ciWeek'):0);
+    S.checkins.push({d:td,pts,ts:Date.now(),dist,st:best.n});save();render();
     $('pw').classList.remove('bump');void $('pw').offsetWidth;$('pw').classList.add('bump');
-    $('cis').textContent=`${best.n}にチェックインしました +${pts}pt（${s}日連続）`;
-    toast(`ログインボーナス +${pts}pt`);
+    $('cis').textContent=extra?`${best.n}にもチェックインしました（今日${todays.length+1}店舗目${pts?` +${pts}pt`:''}）`:`${best.n}にチェックインしました +${pts}pt（${s}日連続）`;
+    toast(extra?`${best.n} を訪問済みにしました`:`ログインボーナス +${pts}pt`);
   });
 });
 
@@ -889,18 +902,22 @@ function onEx(){
   $('lexi').outerHTML=exIcon(ex).replace('<span class="exi">','<span class="exi" id="lexi">');$('lexn').textContent=ex.name;
   for(const el of document.querySelectorAll('#log [data-t]'))el.classList.toggle('hide',!el.dataset.t.includes(ex.type));
   $('fwl').textContent=ex.type==='b'?'追加重量(kg)':'重量(kg)';
+  $('fkmhw').classList.toggle('hide',!SPD[ex.id]);$('flvw').classList.toggle('hide',ex.type!=='c'||!!SPD[ex.id]);
   const last=S.logs.filter(l=>l.ex===ex.id).sort((a,b)=>b.ts-a.ts)[0];
   $('prev').textContent=last?`前回 ${last.d.slice(5).replace('-','/')}：${desc(last)}`:'';
-  if(last){if(last.w!=null)$('fw').value=last.w||'';if(last.r)$('fr').value=last.r;if(last.s)$('fs').value=last.s;if(last.sec)$('fsec').value=last.sec;if(last.min)$('fmin').value=last.min}
+  if(last){if(last.w!=null)$('fw').value=last.w||'';if(last.r)$('fr').value=last.r;if(last.s)$('fs').value=last.s;if(last.sec)$('fsec').value=last.sec;if(last.min)$('fmin').value=last.min;if(last.kmh)$('fkmh').value=last.kmh}
   calcPv();
 }
 const num=i=>Math.max(0,parseFloat($(i).value)||0);
-const form=()=>({w:num('fw'),r:num('fr'),s:num('fs')||1,sec:num('fsec'),min:num('fmin'),lv:parseFloat($('flv').value)});
+const form=()=>({w:num('fw'),r:num('fr'),s:num('fs')||1,sec:num('fsec'),min:num('fmin'),lv:parseFloat($('flv').value),kmh:num('fkmh')});
+// トレッドミルは時速で強度を決める（基準：ウォーキング時速5km、ランニング時速8kmで×1）
+const SPD={tm:5,tmr:8};
 function desc(l){
   const t=l.type;
   if(t==='w')return `${l.w}kg × ${l.r}回 × ${l.s}セット`;
   if(t==='b')return `自重${l.w?'+'+l.w+'kg':''} × ${l.r}回 × ${l.s}セット`;
   if(t==='t')return `${l.sec}秒 × ${l.s}セット`;
+  if(l.kmh)return `${l.min}分・時速${l.kmh}km`;
   return `${l.min}分（${{1:'ゆっくり',1.3:'ふつう',1.6:'きつい'}[l.lv]||''}）`;
 }
 function calcPv(){
@@ -911,14 +928,14 @@ function calcPv(){
 }
 $('lpart').addEventListener('change',fillEx);
 $('lex').addEventListener('change',onEx);
-for(const i of['fw','fr','fs','fsec','fmin','flv','ld'])$(i).addEventListener('input',()=>{calcPv();if(i==='ld')renderLog()});
+for(const i of['fw','fr','fs','fsec','fmin','flv','fkmh','ld'])$(i).addEventListener('input',()=>{calcPv();if(i==='ld')renderLog()});
 $('ladd').addEventListener('click',()=>{
   const ex=exById($('lex').value);if(!ex)return;
   const f=form(),raw=rawScore(ex,f);
   if(raw<=0){toast('回数や重量・時間を入力してください');return}
   const d=$('ld').value||today();
   if(d>today()){toast('未来の日付には記録できません');return}
-  S.logs.push({id:rid(),d,ex:ex.id,name:ex.name,type:ex.type,w:f.w,r:f.r,s:f.s,sec:f.sec,min:f.min,lv:f.lv,raw:Math.round(raw*10)/10,ts:Date.now()});
+  S.logs.push({id:rid(),d,ex:ex.id,name:ex.name,type:ex.type,w:f.w,r:f.r,s:f.s,sec:f.sec,min:f.min,lv:f.lv,kmh:SPD[ex.id]?f.kmh:undefined,raw:Math.round(raw*10)/10,ts:Date.now()});
   save();render();onEx();toast(`記録しました！ +${fmt(raw*(ciDays().has(d)?1:.5))}pt`);
 });
 function renderLog(){
@@ -1002,40 +1019,44 @@ function goalState(g){
     const rest=Math.abs(cur-g.v);
     return{title:`体重 ${g.v}kg（${g.t==='wdown'?'減量':'増量'}）`,sub:`開始 ${g.start}kg → 今 ${cur}kg`+(pct>=1?'':`・あと${rest.toFixed(1)}kg`),pct};
   }
+  if(g.t==='free')return{title:g.txt||'目標',sub:g.done?'達成済み':'達成したら「達成にする」を押してください',pct:g.done?1:0,free:1};
   const ex=exById(g.ex),nm=ex?ex.name.replace(/（.*?）/g,''):'種目',f=g.t==='lift'?'w':'r',u=g.t==='lift'?'kg':'回';
   const best=bestOf(g.ex,f);
   return{title:`${nm} ${g.v}${u}`,sub:`最高 ${best}${u}`+(best>=g.v?'':`・あと${Math.round((g.v-best)*10)/10}${u}`),pct:g.v>0?best/g.v:0};
 }
 function renderGoals(){
   const td=today();
-  $('glist').innerHTML=S.goals.length?S.goals.map((g,i)=>{const st=goalState(g),p=Math.max(0,Math.min(1,st.pct)),dn=p>=1;
+  $('glist').innerHTML=(S.motto?`<p style="margin:0 0 6px;font-size:16px;font-weight:700">「${esc(S.motto)}」</p>`:'')+(S.goals.length?S.goals.map((g,i)=>{const st=goalState(g),p=Math.max(0,Math.min(1,st.pct)),dn=p>=1;
     const due=g.due?(g.due<td&&!dn?'・<span style="color:#d33">期限切れ</span>':`・期限 ${g.due.slice(5).replace('-','/')}`):'';
-    return `<div class="goal${dn?' done':''}"><div class="gt"><b>${esc(st.title)}</b><span>${dn?'<span class="ok">達成！</span>':Math.round(p*100)+'%'}<button class="gx" data-gi="${i}" aria-label="目標を削除">×</button></span></div><div class="gs">${esc(st.sub)}${due}</div><div class="gb"><i style="width:${Math.round(p*100)}%"></i></div></div>`}).join('')
-    :'<p class="muted" style="margin:0">「目標体重 65kg」「ベンチプレス 100kg」のような目標を立てられます。</p>';
+    return `<div class="goal${dn?' done':''}"><div class="gt"><b>${esc(st.title)}</b><span>${dn?'<span class="ok">達成！</span>':Math.round(p*100)+'%'}<button class="gx" data-gi="${i}" aria-label="目標を削除">×</button></span></div><div class="gs">${esc(st.sub)}${due}${st.free&&!dn?` <button class="linkbtn" data-gd="${i}" style="min-height:28px;font-size:13px">達成にする</button>`:''}</div><div class="gb"><i style="width:${Math.round(p*100)}%"></i></div></div>`}).join('')
+    :'<p class="muted" style="margin:0">「目標体重 65kg」「ベンチプレス 100kg」のような目標を立てられます。ひとこと目標はマイページで書けます。</p>');
   const hasW=S.goals.some(g=>g.t==='wdown'||g.t==='wup');
   $('gbw').classList.toggle('hide',!hasW);
   if(hasW&&document.activeElement!==$('gbwin'))$('gbwin').value=S.bw;
   // 達成したらお祝い（1回だけ）
-  for(const g of S.goals)if(!g.done&&goalState(g).pct>=1){g.done=today();save();toast('目標達成！ '+goalState(g).title)}
+  for(const g of S.goals)if(g.t!=='free'&&!g.done&&goalState(g).pct>=1){g.done=today();save();toast('目標達成！ '+goalState(g).title)}
 }
 function gTypeUI(){
   const t=$('gtype').value,isEx=t==='lift'||t==='reps';
-  $('gexw').classList.toggle('hide',!isEx);
+  $('gexw').classList.toggle('hide',!isEx);$('gtxtw').classList.toggle('hide',t!=='free');$('gvalw').classList.toggle('hide',t==='free');
   $('gvall').textContent=t==='lift'?'目標重量(kg)':t==='reps'?'目標回数(1セット)':'目標体重(kg)';
   if(isEx){const ty=t==='lift'?'w':'b';$('gex').innerHTML=allEx().filter(e=>e.type===ty).map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')}
 }
-$('gnew').addEventListener('click',()=>{$('gform').classList.toggle('hide');gTypeUI();$('gval').value=''});
+$('gnew').addEventListener('click',()=>{$('gform').classList.toggle('hide');gTypeUI();$('gval').value='';$('gtxt').value=''});
 $('gtype').addEventListener('change',gTypeUI);
 $('gcancel').addEventListener('click',()=>$('gform').classList.add('hide'));
 $('gsave').addEventListener('click',()=>{
-  const t=$('gtype').value,v=parseFloat($('gval').value);
-  if(!(v>0)){toast('目標の数値を入れてください');return}
-  const g={id:rid(),t,v,due:$('gdue').value||'',created:today()};
-  if(t==='wdown'||t==='wup'){g.start=S.bw;if(t==='wdown'&&v>=S.bw||t==='wup'&&v<=S.bw){toast(`今の体重（${S.bw}kg）と目標の向きが合っていません`);return}}
+  const t=$('gtype').value,v=parseFloat($('gval').value),txt=$('gtxt').value.trim().slice(0,40);
+  if(t==='free'?!txt:!(v>0)){toast(t==='free'?'目標を書いてください':'目標の数値を入れてください');return}
+  const g={id:rid(),t,v:t==='free'?0:v,due:$('gdue').value||'',created:today()};
+  if(t==='free')g.txt=txt;
+  if(t==='free'){}
+  else if(t==='wdown'||t==='wup'){g.start=S.bw;if(t==='wdown'&&v>=S.bw||t==='wup'&&v<=S.bw){toast(`今の体重（${S.bw}kg）と目標の向きが合っていません`);return}}
   else g.ex=$('gex').value;
   S.goals.push(g);save();$('gform').classList.add('hide');renderGoals();toast('目標を設定しました');
 });
-$('glist').addEventListener('click',async e=>{const b=e.target.closest('[data-gi]');if(!b)return;if(!await ask('この目標を削除しますか？','削除する'))return;S.goals.splice(+b.dataset.gi,1);save();renderGoals()});
+$('glist').addEventListener('click',async e=>{const d=e.target.closest('[data-gd]');if(d){const g=S.goals[+d.dataset.gd];g.done=today();save();renderGoals();toast('目標達成！ '+(g.txt||''));return}
+  const b=e.target.closest('[data-gi]');if(!b)return;if(!await ask('この目標を削除しますか？','削除する'))return;S.goals.splice(+b.dataset.gi,1);save();renderGoals()});
 $('gbwsave').addEventListener('click',()=>{const v=parseFloat($('gbwin').value);if(!(v>=20&&v<=250)){toast('体重を正しく入れてください');return}
   S.bw=v;S.bwlog=S.bwlog.filter(x=>x.d!==today());S.bwlog.push({d:today(),kg:v});save();render();toast('体重を記録しました')});
 $('spsave').addEventListener('click',()=>{S.name=$('sn').value.trim().slice(0,16);S.bw=Math.min(250,Math.max(20,parseFloat($('sbw').value)||70));S.ht=Math.min(230,Math.max(120,parseFloat($('sht').value)||170));save();render();toast('保存しました')});
@@ -1093,6 +1114,16 @@ function chList(r){
   return a.map(x=>{const [d,t,n]=String(x).split('|');return{d:d||'',t:t||'',n:n||''}}).filter(x=>x.d).sort((a,b)=>(b.d+b.t).localeCompare(a.d+a.t));
 }
 function renderProfExtra(r){
+  // 目標（自分はその場で、同僚は同期されたものを表示）
+  const gl=r.me?S.goals.map(g=>{const st=goalState(g);return{t:st.title,p:Math.round(Math.max(0,Math.min(1,st.pct))*100),d:g.due||''}}):(r.gl||[]);
+  const mo=r.me?(S.motto||''):(r.mo||'');
+  $('pmotto').textContent=mo?'「'+mo+'」':(r.me?'':'');
+  $('pmotto').classList.toggle('hide',!mo&&!r.me);
+  if(r.me&&!mo)$('pmotto').innerHTML='<span class="muted" style="font-weight:400;font-size:14px">ひとこと目標はまだありません</span>';
+  $('pgedit').classList.toggle('hide',!r.me);
+  if(!r.me)$('pmedit').classList.add('hide');
+  $('pgoals').innerHTML=gl.length?gl.map(g=>`<div class="goal${g.p>=100?' done':''}"><div class="gt"><b>${esc(g.t)}</b><span>${g.p>=100?'<span class="ok">達成！</span>':g.p+'%'}</span></div>${g.d?`<div class="gs">期限 ${esc(g.d.slice(0,10).replace(/-/g,'/'))}</div>`:''}<div class="gb"><i style="width:${Math.min(100,g.p)}%"></i></div></div>`).join('')
+    :`<p class="muted" style="margin:0">${r.me?'ホームの「目標」から追加できます':'目標はまだありません'}</p>`;
   // ランクと称号
   const all=[...Object.values(cloud).map(x=>+x.p||0)];
   const me=r.me?+r.p||0:power(series());all.push(me);
@@ -1146,6 +1177,8 @@ async function challenge(st){
   window.open(`https://www.google.com/maps/dir/?api=1&destination=${st.lat},${st.lng}&travelmode=driving`,'_blank');
 }
 $('phmore').addEventListener('click',()=>{pHistN+=30;renderProf()});
+$('pgedit').addEventListener('click',()=>{$('pmedit').classList.toggle('hide');$('pmin').value=S.motto||'';$('pmin').focus()});
+$('pmsave').addEventListener('click',()=>{S.motto=$('pmin').value.trim().slice(0,60);save();$('pmedit').classList.add('hide');renderProf();toast('ひとこと目標を保存しました')});
 $('pback').addEventListener('click',()=>show('rank'));
 $('mypage').addEventListener('click',()=>openProf('me'));
 const seg=(id,set)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of $(id).children)x.classList.toggle('on',x===b);set(+b.dataset.n)});
