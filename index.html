@@ -102,6 +102,13 @@ body:has(#rest:not(.hide)){padding-bottom:calc(130px + env(safe-area-inset-botto
 .tr.on{color:var(--ink);font-weight:600}
 .tr.on .tb{color:#fff;background:linear-gradient(145deg,#8f6cf2 0%,#5b2fc9 55%,#3b1a99 100%);box-shadow:0 4px 12px rgba(91,47,201,.35),inset 0 0 0 3px rgba(255,255,255,.18)}
 .tr.on .tb .num{background:#f5b301;color:#3b1a99}
+/* トロフィー欄（たたみ式） */
+.trbox details{border-bottom:1px solid var(--line);padding:10px 0}.trbox details:last-of-type{border-bottom:0}
+.trbox summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none;font-size:16px;font-weight:700}
+.trbox summary::-webkit-details-marker{display:none}
+.trbox summary::after{content:'▼';font-size:11px;color:var(--sub);margin-left:8px}
+.trbox details[open] summary::after{content:'▲'}
+.trbox .sh{flex:1}
 /* 地方・都道府県 */
 .rgg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
 .tr .pg{font-size:10px;color:var(--sub);font-weight:600;margin-top:1px}
@@ -362,18 +369,18 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <div id="pmedit" class="hide" style="display:flex;gap:8px;margin-bottom:8px"><input id="pmin" maxlength="60" placeholder="ひとこと目標（例：今年はベンチ100kg！）"><button id="pmsave" style="flex:none">保存</button></div>
     <div id="pgoals"></div>
   </div>
-  <div class="card">
-    <div class="chd"><h2>トロフィー</h2><span class="muted" id="trc"></span></div>
-    <div class="trg" id="trg"></div>
-  </div>
-  <div class="card">
-    <div class="chd"><h2>地方制覇</h2><span class="muted" id="rgc"></span></div>
-    <p class="muted" style="margin:0;font-size:12px">地方のすべての県で、どこか1店舗にチェックインすると制覇です。</p>
-    <div class="rgg" id="rgg"></div>
-  </div>
-  <div class="card">
-    <div class="chd"><h2>都道府県</h2><span class="muted" id="pfc"></span></div>
-    <div class="pfg" id="pfg"></div>
+  <div class="card trbox">
+    <details id="trd"><summary><span class="sh">トロフィー</span><span class="muted" id="trc"></span></summary>
+      <div class="trg" id="trg"></div>
+    </details>
+    <details id="rgd"><summary><span class="sh">地方制覇</span><span class="muted" id="rgc"></span></summary>
+      <p class="muted" style="margin:6px 0 0;font-size:12px">地方のすべての県で、どこか1店舗にチェックインすると制覇です。</p>
+      <div class="rgg" id="rgg"></div>
+    </details>
+    <details id="pfd"><summary><span class="sh">都道府県</span><span class="muted" id="pfc"></span></summary>
+      <div class="pfg" id="pfg"></div>
+    </details>
+    <div class="trg" id="trrecent" style="margin-top:4px"></div>
   </div>
   <div class="card hide" id="pbwcard">
     <h2>体重の推移</h2>
@@ -1355,6 +1362,7 @@ function renderGain(){
   $('pgchart').innerHTML=gainSvg(pgSel);
 }
 $('pgex').addEventListener('change',()=>{pgSel=$('pgex').value;renderGain()});
+for(const id of['trd','rgd','pfd'])$(id).addEventListener('toggle',()=>{const o=$('trd').open||$('rgd').open||$('pfd').open;$('trrecent').classList.toggle('hide',o||!$('trrecent').children.length)});
 // ---------- トロフィー ----------
 const TROPHY=[
  ['ci1','door','はじめての来店',()=>S.checkins.length>=1],
@@ -1436,7 +1444,8 @@ function checkTrophies(){
   if(!S.tr.abroad&&S.checkins.some(c=>c.ov)){S.tr.abroad=today();got.push('海外の店舗に来店');addEv('tr','海外の店舗に来店')}
   if(got.length){save();setTimeout(()=>{$('prv').textContent=got[0];$('prs').textContent=got.length>1?`ほか${got.length-1}個`:'';$('pr').querySelector('.big').textContent='トロフィー獲得！';$('pr').classList.remove('hide');clearTimeout(prTimer);prTimer=setTimeout(()=>{$('pr').classList.add('hide');$('pr').querySelector('.big').textContent='新高値更新！'},2800)},300)}
 }
-function trHTML(have){return TROPHY.map(([id,ic,nm,,num])=>{const on=have.includes(id);return `<div class="tr${on?' on':''}"><div class="tb">${trIcon(ic)}${num?`<span class="num">${num}</span>`:''}${on?'':`<span class="lock">${LOCK}</span>`}</div>${esc(nm)}</div>`}).join('')}
+function trCell([id,ic,nm,,num],on){return `<div class="tr${on?' on':''}"><div class="tb">${trIcon(ic)}${num?`<span class="num">${num}</span>`:''}${on?'':`<span class="lock">${LOCK}</span>`}</div>${esc(nm)}</div>`}
+function trHTML(have){return TROPHY.map(t=>trCell(t,have.includes(t[0]))).join('')}
 // ---------- 月替わりチャレンジ ----------
 const chal=()=>{const c=acfg.chal||S.chal;return c&&c.t&&c.f&&c.e?c:null};
 function chalMul(d,ex){const c=chal();if(!c||d<c.f||d>c.e||!ex)return 1;if(c.p==='all'||c.p===ex.part||c.p===ex.id)return +c.m||1;return 1}
@@ -1739,6 +1748,10 @@ function renderProfExtra(r){
   $('rgc').textContent=`${REGIONS.filter(r=>have.includes('rg_'+r[0])).length} / ${REGIONS.length}`;
   $('pfg').innerHTML=PREFS.map(p=>`<span class="${pfs.has(p)?'on':''}">${p.replace(/[都府県]$/,'')}</span>`).join('');
   $('pfc').textContent=`${pfs.size} / 47`;
+  // たたんでいる間は、獲得済みの最新4個だけ見せる
+  const rec=TROPHY.filter(t=>have.includes(t[0])).slice(-4);
+  $('trrecent').innerHTML=rec.map(t=>trCell(t,true)).join('');
+  const anyOpen=$('trd').open||$('rgd').open||$('pfd').open;$('trrecent').classList.toggle('hide',anyOpen||!rec.length);
   if(r.me)renderGain();else $('pgcard').classList.add('hide');
   $('pbwcard').classList.toggle('hide',!r.me||S.bwlog.length<1);if(r.me)$('pbw').innerHTML=bwSvg()||'<p class="muted">体重を記録するとグラフが出ます</p>';
   const pbs=r.me?Object.values(bestMap(S.logs)).sort((a,b)=>(a.u==='kg'?0:1)-(b.u==='kg'?0:1)||b.v-a.v).slice(0,15).map(b=>({n:b.name.replace(/（.*?）/g,''),v:b.v,u:b.u,d:b.d})):(r.pb||[]);
