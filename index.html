@@ -91,6 +91,20 @@ body:has(#rest:not(.hide)){padding-bottom:calc(130px + env(safe-area-inset-botto
 #tut .dots i{width:8px;height:8px;border-radius:4px;background:var(--line)}#tut .dots i.on{background:var(--pri);width:20px}
 .man details{border-bottom:1px solid var(--line);padding:10px 0}.man details:last-child{border-bottom:0}
 .man summary{font-size:15px}.man p,.man li{font-size:14px;line-height:1.7;color:var(--ink)}.man ul{padding-left:1.2em;margin:6px 0}
+/* トロフィー */
+.trg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.tr{text-align:center;font-size:11px;line-height:1.3;color:var(--sub)}
+.tr .tb{width:52px;height:52px;margin:0 auto 4px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--soft);font-size:26px;filter:grayscale(1);opacity:.35}
+.tr.on{color:var(--ink);font-weight:600}.tr.on .tb{filter:none;opacity:1;background:#fff4d6;box-shadow:0 0 0 2px #f5b301 inset}
+/* タイムライン */
+.tl li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.tl .av{width:34px;height:34px;border-radius:50%;background:var(--tint);color:var(--pri);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.tl .tx{flex:1;font-size:14px;line-height:1.5}.tl .tx small{display:block;color:var(--sub);font-size:12px}
+.lk{background:transparent;color:var(--sub);min-height:34px;padding:0 8px;font-size:14px;font-weight:600;border:1px solid var(--line);border-radius:17px;flex:none}
+.lk.on{color:#e5383b;border-color:#f3b4b5;background:#fff0f0}
+/* チャレンジ */
+.chal{background:linear-gradient(135deg,#5b2fc9,#8f6cf2);color:#fff;border-radius:12px;padding:14px 16px}
+.chal b{font-size:17px;display:block}.chal span{font-size:13px;opacity:.9}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -164,6 +178,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .lpop b{font-size:14px}.lpop p{margin:4px 0 8px;font-size:12px;color:var(--sub)}.lpop button{width:100%;padding:8px}
 </style>
 <section id="home">
+  <div class="card hide" id="chalc" style="border:0;padding-bottom:0"><div class="chal"><b id="chalt"></b><span id="chals"></span></div></div>
   <div class="card power">
     <div class="lbl">あなたの戦闘力</div>
     <div class="num" id="pw">0</div>
@@ -209,6 +224,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
       <div style="flex:1"><label for="gbwin" style="margin-top:0">今日の体重(kg)</label><input type="number" id="gbwin" inputmode="decimal" step="0.1"></div>
       <button id="gbwsave" style="flex:none">記録</button>
     </div>
+    <div id="bwchart"></div>
   </div>
 </section>
 
@@ -309,6 +325,14 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <div id="pmedit" class="hide" style="display:flex;gap:8px;margin-bottom:8px"><input id="pmin" maxlength="60" placeholder="ひとこと目標（例：今年はベンチ100kg！）"><button id="pmsave" style="flex:none">保存</button></div>
     <div id="pgoals"></div>
   </div>
+  <div class="card">
+    <div class="chd"><h2>トロフィー</h2><span class="muted" id="trc"></span></div>
+    <div class="trg" id="trg"></div>
+  </div>
+  <div class="card hide" id="pbwcard">
+    <h2>体重の推移</h2>
+    <div id="pbw"></div>
+  </div>
   <div class="card" id="pbcard">
     <h2>自己ベスト</h2>
     <ul class="logs" id="pblist"></ul>
@@ -354,13 +378,18 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
 <section id="rank" class="hide">
   <div class="card">
     <div style="display:flex;gap:8px;align-items:center;margin:0 0 8px"><p class="muted" id="sync" style="margin:0;flex:1">同期：準備中…</p><button class="ghost" id="syncnow" style="min-height:36px;font-size:13px;padding:0 10px;flex:none">今すぐ同期</button></div>
+    <div class="seg" id="rview" style="display:flex;margin-bottom:10px"><button data-v="r" class="on" style="flex:1">ランキング</button><button data-v="t" style="flex:1">タイムライン</button></div>
+    <div id="rkbox">
     <div class="tabs" id="rt"><button data-k="p" class="on">総合戦闘力</button><button data-k="w">今週</button></div>
     <ul class="logs rk" id="rlist" style="margin-top:8px"></ul>
+    </div>
+    <ul class="logs tl hide" id="tlist" style="list-style:none;padding:0;margin:0"></ul>
   </div>
   <div class="card">
     <h2>LINEグループに報告</h2>
     <p class="muted" style="margin:0 0 10px">自分の戦闘力とアプリのリンクをLINEのトークに投稿します。ランキングは同じ合言葉の人と自動で同期されます。</p>
     <div class="row"><a class="btn line" id="share" href="#" target="_blank" rel="noopener">LINEに送る</a><button class="ghost" id="copy">コピー</button></div>
+    <button class="ghost" id="wkcard" style="width:100%;margin-top:10px">今週の週報カード（画像）を作る</button>
   </div>
 </section>
 
@@ -538,6 +567,14 @@ nav button.on{color:var(--pri)}
       <div class="seg" id="admtab" style="margin-top:12px"><button data-t="u" class="on" style="flex:1">ユーザー</button><button data-t="r" style="flex:1">ポイント設定</button><button data-t="s" style="flex:1">試算</button></div>
       <div id="admR" class="hide">
         <p class="muted" style="margin:10px 0 0">ここで変えた値は全員のアプリに反映されます。保存済みの記録のポイントは変わらず、これからの記録に効きます（未チェックイン倍率と減衰は過去分にも効きます）。</p>
+        <h2 style="margin-top:14px">月替わりチャレンジ</h2>
+        <div style="background:var(--soft);border-radius:10px;padding:12px">
+          <label for="chT" style="margin-top:0">タイトル</label><input id="chT" maxlength="30" placeholder="例：1月は脚の月！">
+          <div class="row"><div><label for="chF">開始日</label><input type="date" id="chF"></div><div><label for="chE">終了日</label><input type="date" id="chE"></div></div>
+          <div class="row"><div><label for="chP">対象</label><select id="chP"></select></div><div><label for="chM">倍率</label><input type="number" id="chM" step="0.1" value="1.5" inputmode="decimal"></div></div>
+          <div class="row" style="margin-top:10px"><button class="ghost" id="chDel">チャレンジを終了</button><button id="chSave">チャレンジを開始</button></div>
+          <p class="muted" style="font-size:12px;margin:6px 0 0" id="chNow"></p>
+        </div>
         <h2 style="margin-top:14px">全体の設定</h2>
         <div class="grid3" id="admG"></div>
         <h2 style="margin-top:16px">種目ごとの係数</h2>
@@ -570,6 +607,11 @@ nav button.on{color:var(--pri)}
   <div class="dots" id="tutd"></div>
   <div class="row"><button class="ghost" id="tutb">スキップ</button><button id="tutn">次へ</button></div>
 </div></div>
+<div id="wkdlg" class="hide" style="position:fixed;inset:0;z-index:45;background:#000c;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px">
+  <img id="wkimg" alt="週報カード" style="max-width:100%;max-height:70vh;border-radius:12px">
+  <p style="color:#fff;font-size:13px;margin:10px 0">画像を長押しで保存もできます</p>
+  <div class="row" style="width:100%;max-width:420px"><button class="ghost" id="wkclose">閉じる</button><button id="wkshare">共有する</button></div>
+</div>
 <div id="exsheet" class="hide" role="dialog" aria-label="種目を選ぶ">
   <div class="top">
     <div style="display:flex;gap:8px;align-items:center"><input id="exq" placeholder="種目名で検索" autocomplete="off"><button class="ghost" id="exclose" style="flex:none">閉じる</button></div>
@@ -630,7 +672,7 @@ try{const j=JSON.parse(localStorage.getItem(KEY));S=j&&j.v?Object.assign(def(),j
 S.pv=Object.assign({chart:true,time:true,detail:true},S.pv);
 const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'').trim();
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
-S.rest=S.rest==null?90:S.rest;S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
+S.rest=S.rest==null?90:S.rest;S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('保存できませんでした（プライベートモード等）')}pushSoon()};
 save();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
@@ -718,7 +760,7 @@ function listen(){
   setSync('同期：接続中…');
   unsub=fs.collection('groups').doc(g).collection('players').onSnapshot(qs=>{
     cloud={};
-    qs.forEach(d=>{if(d.id===uid||(acfg.blocked||[]).includes(d.id))return;const x=d.data()||{};cloud[d.id]={i:d.id,n:String((acfg.names||{})[d.id]||x.n||'名無し').slice(0,16),p:+x.p||0,w:+x.w||0,ws:String(x.ws||''),c:+x.c||0,s:+x.s||0,t:+x.t||0,cl:1,cd:Array.isArray(x.cd)?x.cd:null,act:Array.isArray(x.act)?x.act:[],ch:Array.isArray(x.ch)?x.ch:[],gl:Array.isArray(x.gl)?x.gl:[],pb:Array.isArray(x.pb)?x.pb:[],mo:String(x.mo||'').slice(0,60),pv:x.pv||{}}});
+    qs.forEach(d=>{if(d.id===uid||(acfg.blocked||[]).includes(d.id))return;const x=d.data()||{};cloud[d.id]={i:d.id,n:String((acfg.names||{})[d.id]||x.n||'名無し').slice(0,16),p:+x.p||0,w:+x.w||0,ws:String(x.ws||''),c:+x.c||0,s:+x.s||0,t:+x.t||0,cl:1,cd:Array.isArray(x.cd)?x.cd:null,act:Array.isArray(x.act)?x.act:[],ch:Array.isArray(x.ch)?x.ch:[],gl:Array.isArray(x.gl)?x.gl:[],pb:Array.isArray(x.pb)?x.pb:[],ev:Array.isArray(x.ev)?x.ev:[],lk:Array.isArray(x.lk)?x.lk:[],tr:Array.isArray(x.tr)?x.tr:[],mo:String(x.mo||'').slice(0,60),pv:x.pv||{}}});
     setSync(`同期中：グループ「${normG(S.group)}」${Object.keys(cloud).length+1}人`);renderRank();if(!$('prof').classList.contains('hide'))renderProf();
   },e=>setSync('同期エラー：'+(e.code||e.message)));
 }
@@ -754,7 +796,8 @@ function cloudInit(){
     let u=au.currentUser||await new Promise(r=>{const t=setTimeout(()=>r(null),6000);const un=au.onAuthStateChanged(x=>{clearTimeout(t);un();r(x)})});
     if(!u)u=(await au.signInAnonymously()).user;
     uid=u.uid;cloudErr='';renderAcct();au.onAuthStateChanged(()=>renderAcct());
-    if(!cfgOn){cfgOn=true;fs.collection('config').doc('admin').onSnapshot(d=>{acfg=Object.assign({blocked:[],names:{},resets:{}},d.exists?d.data():{});if(JSON.stringify(acfg.rules||null)!==JSON.stringify(S.rules||null)){S.rules=acfg.rules||null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}if(acfg.resets&&acfg.resets[uid]){wipeSelf();return}listen()},()=>{cfgOn=false})}
+    if(!cfgOn){cfgOn=true;fs.collection('config').doc('admin').onSnapshot(d=>{acfg=Object.assign({blocked:[],names:{},resets:{}},d.exists?d.data():{});if(JSON.stringify(acfg.chal||null)!==JSON.stringify(S.chal||null)){S.chal=acfg.chal||null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}renderHome()}
+  if(JSON.stringify(acfg.rules||null)!==JSON.stringify(S.rules||null)){S.rules=acfg.rules||null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}if(acfg.resets&&acfg.resets[uid]){wipeSelf();return}listen()},()=>{cfgOn=false})}
     listen();push();
     return true;
   })().catch(e=>{cloudP=null;cloudErr=e.code||e.message;setSync('同期エラー：'+cloudErr);throw e});
@@ -866,6 +909,9 @@ function pub(){
   o.gl=S.goals.map(g=>{const st=goalState(g);return{t:st.title,p:Math.round(Math.max(0,Math.min(1,st.pct))*100),d:g.due||''}});
   o.mo=String(S.motto||'').slice(0,60);
   if(S.pv.detail)o.pb=Object.values(bestMap(S.logs)).filter(b=>b.u!=='回'||b.v>0).sort((a,b)=>(a.u==='kg'?0:1)-(b.u==='kg'?0:1)||b.v-a.v).slice(0,15).map(b=>({n:b.name.replace(/（.*?）/g,''),v:b.v,u:b.u,d:b.d}));
+  o.ev=S.ev.slice(-40).map(e=>({id:e.id,ts:e.ts,k:e.k,x:e.k==='ci'&&!S.pv.time?e.x:e.x}));
+  o.lk=S.likes.slice(-300);
+  o.tr=Object.keys(S.tr);
   o.ch=S.checkins.slice().sort((a,b)=>a.ts-b.ts).map(c=>`${c.d}|${S.pv.time?hm(c.ts):''}|${shortSt(c.st||'')}`);
   return o;
 }
@@ -887,7 +933,7 @@ $('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)sh
 
 // ---------- ホーム ----------
 function renderHome(){
-  renderGoals();renderBal();
+  checkTrophies();renderChal();renderGoals();renderBal();
   const sr=series(),p=power(sr),w=weekChg(sr);
   $('pw').textContent=fmt(p);$('ttl').textContent=title(p);
   $('wk').textContent=`今週 ${sgn(w)}`;
@@ -925,7 +971,7 @@ $('ci').addEventListener('click',()=>{
     // その日2店舗目以降は「訪問の記録」用（ポイントは管理者設定の追加分のみ）
     const extra=todays.length>0,s=extra?streak():streak()+1;
     const pts=extra?R('ciExtra'):R('ciBase')+Math.min(s-1,9)*R('ciStep')+(s%7===0?R('ciWeek'):0);
-    S.checkins.push({d:td,pts,ts:Date.now(),dist,st:best.n});save();render();
+    S.checkins.push({d:td,pts,ts:Date.now(),dist,st:best.n});addEv('ci',best.n);save();render();
     $('pw').classList.remove('bump');void $('pw').offsetWidth;$('pw').classList.add('bump');
     $('cis').textContent=extra?`${best.n}にもチェックインしました（今日${todays.length+1}店舗目${pts?` +${pts}pt`:''}）`:`${best.n}にチェックインしました +${pts}pt（${s}日連続）`;
     toast(extra?`${best.n} を訪問済みにしました`:`ログインボーナス +${pts}pt`);
@@ -1023,12 +1069,14 @@ function desc(l){
 function calcPv(){
   const ex=exById($('lex').value);if(!ex)return;
   const raw=rawScore(ex,form()),ci=ciDays().has($('ld').value||today());
-  $('pvv').textContent='+'+fmt(raw*(ci?1:R('off')));
-  $('pvn').textContent=(ci?'チェックイン済み：100%加算':`未チェックインの日：${Math.round(R('off')*100)}%加算`)+(ex.type!=='c'?`・体格係数×${myK().toFixed(2)}`:'');
+  const cmv=chalMul($('ld').value||today(),ex);$('pvv').textContent='+'+fmt(raw*(ci?1:R('off'))*cmv);
+  $('pvn').textContent=(ci?'チェックイン済み：100%加算':`未チェックインの日：${Math.round(R('off')*100)}%加算`)+(ex.type!=='c'?`・体格係数×${myK().toFixed(2)}`:'')+(cmv!==1?`・チャレンジ×${cmv}`:'');
 }
 $('lpart').addEventListener('change',fillEx);
 $('lex').addEventListener('change',onEx);
 for(const i of['fw','fr','fs','fsec','fmin','flv','fkmh','ld'])$(i).addEventListener('input',()=>{calcPv();if(i==='ld')renderLog()});
+// ---------- 出来事（タイムライン用） ----------
+function addEv(k,x){S.ev.push({id:rid(),ts:Date.now(),k,x:String(x).slice(0,80)});if(S.ev.length>200)S.ev=S.ev.slice(-200)}
 // ---------- 自己ベスト ----------
 // 種目ごとの「比べる値」：重量系=重量、自重=追加重量があればその重量・なければ回数、秒数系=秒、トレッドミル=時速
 function pbVal(l){
@@ -1077,14 +1125,14 @@ $('ladd').addEventListener('click',()=>{
   if(raw<=0){toast('回数や重量・時間を入力してください');return}
   const d=$('ld').value||today();
   if(d>today()){toast('未来の日付には記録できません');return}
-  const rec={d,ex:ex.id,name:ex.name,type:ex.type,w:f.w,r:f.r,s:f.s,sec:f.sec,min:f.min,lv:f.lv,kmh:SPD[ex.id]?f.kmh:undefined,raw:Math.round(raw*10)/10};
-  const mul=ciDays().has(d)?1:R('off');
+  const cm=chalMul(d,ex),rec={d,ex:ex.id,name:ex.name,type:ex.type,w:f.w,r:f.r,s:f.s,sec:f.sec,min:f.min,lv:f.lv,kmh:SPD[ex.id]?f.kmh:undefined,raw:Math.round(raw*cm*10)/10,cm:cm>1||cm<1?cm:undefined};
+  const mul=(ciDays().has(d)?1:R('off'))*cm;
   if(editId){const l=S.logs.find(x=>x.id===editId);if(l)Object.assign(l,rec);endEdit();save();render();onEx();toast(`修正しました（+${fmt(raw*mul)}pt）`);return}
   const before=bestMap(S.logs.filter(l=>l.ex===ex.id));
   const nl=Object.assign({id:rid(),ts:Date.now()},rec);S.logs.push(nl);
   save();render();onEx();toast(`記録しました！ +${fmt(raw*mul)}pt`);
   const p=pbVal(nl),k=ex.id+(p.k==='w'?':w':''),pv=before[k];
-  if(pv&&p.v>pv.v)showPR(ex.name,p.v,p.u,pv.v);
+  if(pv&&p.v>pv.v){showPR(ex.name,p.v,p.u,pv.v);if(S.pv.detail){addEv('pb',`${ex.name.replace(/（.*?）/g,'')} ${p.v}${p.u}`);save()}}
   if(ex.type!=='c')startRest(S.rest);
 });
 function renderLog(){
@@ -1110,7 +1158,7 @@ $('rplist').addEventListener('click',async e=>{const b=e.target.closest('[data-r
   if(!await ask(`${from.slice(5).replace('-','/')}のメニュー（${xs.length}種目）を、${to===today()?'今日':to.slice(5).replace('-','/')}の記録としてコピーしますか？`,'記録する'))return;
   let n=0,t=Date.now();
   for(const l of xs){const ex=exById(l.ex);if(!ex)continue;const f={w:+l.w||0,r:+l.r||0,s:+l.s||1,sec:+l.sec||0,min:+l.min||0,lv:+l.lv||1.3,kmh:+l.kmh||0};const raw=rawScore(ex,f);if(raw<=0)continue;
-    S.logs.push({id:rid(),d:to,ex:ex.id,name:ex.name,type:ex.type,w:f.w,r:f.r,s:f.s,sec:f.sec,min:f.min,lv:f.lv,kmh:SPD[ex.id]?f.kmh:undefined,raw:Math.round(raw*10)/10,ts:t++});n++}
+    S.logs.push({id:rid(),d:to,ex:ex.id,name:ex.name,type:ex.type,w:f.w,r:f.r,s:f.s,sec:f.sec,min:f.min,lv:f.lv,kmh:SPD[ex.id]?f.kmh:undefined,raw:Math.round(raw*chalMul(to,ex)*10)/10,ts:t++});n++}
   save();render();toast(`${n}種目を記録しました`)});
 $('clist').addEventListener('click',async e=>{const b=e.target.closest('[data-cdel]');if(!b)return;
   if(await ask('この種目を削除しますか？（過去の記録は残ります）')){S.custom=S.custom.filter(c=>c.id!==b.dataset.cdel);save();fillEx();render()}});
@@ -1136,6 +1184,7 @@ function shareMsg(){
 let rk='p';
 $('rt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rk=b.dataset.k;for(const x of $('rt').children)x.classList.toggle('on',x===b);renderRank()});
 function renderRank(){
+  renderTL();
   const ws=weekStart();
   const rows=[{...myCard(),me:1},...Object.values(cloud),...Object.values(S.friends)].map(r=>({...r,wv:r.ws===ws?r.w:0}));
   rows.sort((a,b)=>(rk==='p'?b.p-a.p:b.wv-a.wv));
@@ -1200,6 +1249,129 @@ $('tutagain').addEventListener('click',tutOpen);
 // 初めて使う人（記録もチェックインもまだない人）には自動で表示
 setTimeout(()=>{if(!S.tut&&!S.logs.length&&!S.checkins.length)tutOpen();else if(!S.tut){S.tut=1;save()}},400);
 
+// ---------- 体重グラフ ----------
+function bwSvg(){
+  const a=S.bwlog.slice().sort((x,y)=>x.d<y.d?-1:1).slice(-90);
+  if(a.length<2)return a.length?'<p class="muted" style="margin:8px 0 0;font-size:13px">2日以上記録するとグラフが出ます</p>':'';
+  const W=340,H=150,pl=34,pr=8,pt=10,pb=22,ws=a.map(x=>x.kg),gw=S.goals.filter(g=>g.t==='wdown'||g.t==='wup').map(g=>g.v);
+  let mn=Math.min(...ws,...gw),mx=Math.max(...ws,...gw);if(mx-mn<2){mn-=1;mx+=1}
+  const t0=pd(a[0].d).getTime(),t1=Math.max(pd(a[a.length-1].d).getTime(),t0+864e5);
+  const X=d=>pl+(pd(d).getTime()-t0)/(t1-t0)*(W-pl-pr),Y=v=>pt+(mx-v)/(mx-mn)*(H-pt-pb);
+  const line=a.map((x,i)=>`${i?'L':'M'}${X(x.d).toFixed(1)} ${Y(x.kg).toFixed(1)}`).join('');
+  const gl=gw.map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:#16a34a" stroke-dasharray="4 4"/><text x="${W-pr}" y="${Y(v)-4}" text-anchor="end" font-size="10" style="fill:#16a34a">目標${v}kg</text>`).join('');
+  const ticks=[mx,(mx+mn)/2,mn].map(v=>`<text x="${pl-4}" y="${Y(v)+3}" text-anchor="end" font-size="10" style="fill:var(--ax)">${v.toFixed(1)}</text><line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--grid)"/>`).join('');
+  const last=a[a.length-1],first=a[0],df=last.kg-first.kg;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin-top:10px" role="img" aria-label="体重の推移">${ticks}${gl}<path d="${line}" fill="none" style="stroke:var(--pri)" stroke-width="2.5" stroke-linejoin="round"/>${a.map(x=>`<circle cx="${X(x.d)}" cy="${Y(x.kg)}" r="2.5" style="fill:var(--pri)"/>`).join('')}<text x="${pl}" y="${H-6}" font-size="10" style="fill:var(--ax)">${first.d.slice(5).replace('-','/')}</text><text x="${W-pr}" y="${H-6}" text-anchor="end" font-size="10" style="fill:var(--ax)">${last.d.slice(5).replace('-','/')}</text></svg>`
+   +`<p class="muted" style="margin:4px 0 0;font-size:13px">${first.d.slice(5).replace('-','/')}から ${df>0?'+':''}${df.toFixed(1)}kg（今 ${last.kg}kg）</p>`;
+}
+// ---------- トロフィー ----------
+const TROPHY=[
+ ['ci1','🏁','はじめての来店',()=>S.checkins.length>=1],
+ ['ci10','🎫','来店10回',()=>S.checkins.length>=10],
+ ['ci50','🎟️','来店50回',()=>S.checkins.length>=50],
+ ['ci100','💯','来店100回',()=>S.checkins.length>=100],
+ ['st3','🔥','3日連続',()=>maxStreak()>=3],
+ ['st7','⚡','7日連続',()=>maxStreak()>=7],
+ ['st30','🌋','30日連続',()=>maxStreak()>=30],
+ ['early','🌅','朝6時前に来店',()=>S.checkins.some(c=>new Date(c.ts).getHours()<6)],
+ ['night','🌙','夜11時以降に来店',()=>S.checkins.some(c=>new Date(c.ts).getHours()>=23)],
+ ['shop3','🗺️','3店舗制覇',()=>new Set(S.checkins.map(c=>c.st).filter(Boolean)).size>=3],
+ ['shop10','🧭','10店舗制覇',()=>new Set(S.checkins.map(c=>c.st).filter(Boolean)).size>=10],
+ ['bp60','🥉','ベンチ60kg',()=>bestOf('bp','w')>=60],
+ ['bp80','🥈','ベンチ80kg',()=>bestOf('bp','w')>=80],
+ ['bp100','🥇','ベンチ100kg',()=>bestOf('bp','w')>=100],
+ ['sq100','🦵','スクワット100kg',()=>bestOf('sq','w')>=100],
+ ['dl140','🏋️','デッドリフト140kg',()=>bestOf('dl','w')>=140],
+ ['chin10','🧗','懸垂10回',()=>bestOf('chin','r')>=10],
+ ['log100','📒','記録100件',()=>S.logs.length>=100],
+ ['pb5','📈','自己ベスト更新5回',()=>S.ev.filter(e=>e.k==='pb').length>=5],
+ ['all6','🌈','1週間で全部位',()=>{const f=addDays(today(),-6),ps=new Set(S.logs.filter(l=>l.d>=f).map(l=>(exById(l.ex)||{}).part));return BPARTS.every(p=>ps.has(p))}],
+ ['goal1','🎯','目標を達成',()=>S.goals.some(g=>g.done)],
+ ['p10k','👑','戦闘力10,000',()=>power(series())>=10000]
+];
+function maxStreak(){const ds=[...ciDays()].sort();let m=0,c=0,prev=null;for(const d of ds){c=prev&&addDays(prev,1)===d?c+1:1;m=Math.max(m,c);prev=d}return m}
+function checkTrophies(){
+  // 機能追加前から使っている人は、初回だけ静かに付与（タイムラインを埋めないため）
+  if(!S.trInit){for(const [id,,,fn] of TROPHY){let ok=false;try{ok=fn()}catch(e){}if(ok&&!S.tr[id])S.tr[id]=today()}S.trInit=1;save();return}
+  const got=[];
+  for(const [id,ic,nm,fn] of TROPHY){if(S.tr[id])continue;let ok=false;try{ok=fn()}catch(e){}if(ok){S.tr[id]=today();got.push(ic+' '+nm);addEv('tr',ic+' '+nm)}}
+  if(got.length){save();setTimeout(()=>{$('prv').textContent=got[0];$('prs').textContent=got.length>1?`ほか${got.length-1}個`:'';$('pr').querySelector('.big').textContent='トロフィー獲得！';$('pr').classList.remove('hide');clearTimeout(prTimer);prTimer=setTimeout(()=>{$('pr').classList.add('hide');$('pr').querySelector('.big').textContent='新高値更新！'},2800)},300)}
+}
+function trHTML(have){return TROPHY.map(([id,ic,nm])=>`<div class="tr${have.includes(id)?' on':''}"><div class="tb">${ic}</div>${esc(nm)}</div>`).join('')}
+// ---------- 月替わりチャレンジ ----------
+const chal=()=>{const c=acfg.chal||S.chal;return c&&c.t&&c.f&&c.e?c:null};
+function chalMul(d,ex){const c=chal();if(!c||d<c.f||d>c.e||!ex)return 1;if(c.p==='all'||c.p===ex.part||c.p===ex.id)return +c.m||1;return 1}
+function chalTarget(c){if(c.p==='all')return'すべての種目';const ex=exById(c.p);return ex?ex.name:c.p}
+function renderChal(){
+  const c=chal(),td=today(),on=c&&td>=c.f&&td<=c.e;
+  $('chalc').classList.toggle('hide',!on);
+  if(on){$('chalt').textContent=c.t;const left=Math.round((pd(c.e)-pd(td))/864e5);$('chals').textContent=`${chalTarget(c)}のポイントが×${c.m}・${c.e.slice(5).replace('-','/')}まで（あと${left}日）`}
+}
+function admChalFill(){
+  $('chP').innerHTML='<option value="all">すべての種目</option>'+PARTS.map(p=>`<option value="${p}">部位：${p}</option>`).join('')+EX.map(e=>`<option value="${e[0]}">種目：${e[1]}</option>`).join('');
+  const c=chal();if(c){$('chT').value=c.t;$('chF').value=c.f;$('chE').value=c.e;$('chP').value=c.p;$('chM').value=c.m}
+  else{const d=new Date(),f=ymd(new Date(d.getFullYear(),d.getMonth(),1)),e=ymd(new Date(d.getFullYear(),d.getMonth()+1,0));$('chF').value=f;$('chE').value=e}
+  $('chNow').textContent=c?`設定中：${c.t}（${c.f}〜${c.e}・${chalTarget(c)} ×${c.m}）`:'いまはチャレンジがありません';
+}
+$('chSave').addEventListener('click',async()=>{
+  const c={t:$('chT').value.trim().slice(0,30),f:$('chF').value,e:$('chE').value,p:$('chP').value,m:parseFloat($('chM').value)||1};
+  if(!c.t||!c.f||!c.e||c.e<c.f){toast('タイトルと期間を正しく入れてください');return}
+  if(c.m<0.5||c.m>5){toast('倍率は0.5〜5の間にしてください');return}
+  if(!await ask(`「${c.t}」を開始しますか？\n${c.f}〜${c.e}\n${chalTarget(c)}のポイント×${c.m}`,'開始する'))return;
+  try{await cfgRef().set({chal:c},{merge:true});acfg.chal=c;admChalFill();toast('チャレンジを開始しました')}catch(e){toast('保存できませんでした：'+(e.code||e.message))}
+});
+$('chDel').addEventListener('click',async()=>{if(!await ask('チャレンジを終了しますか？','終了する'))return;
+  try{await cfgRef().set({chal:firebase.firestore.FieldValue.delete()},{merge:true});acfg.chal=null;S.chal=null;save();admChalFill();toast('終了しました')}catch(e){toast('失敗しました：'+(e.code||e.message))}});
+// ---------- タイムライン ----------
+let rview='r';
+$('rview').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;rview=b.dataset.v;for(const x of $('rview').children)x.classList.toggle('on',x===b);$('rkbox').classList.toggle('hide',rview!=='r');$('tlist').classList.toggle('hide',rview!=='t');renderTL()});
+const EVT={ci:(x)=>`${x}にチェックイン`,pb:(x)=>`自己ベスト更新！ ${x}`,tr:(x)=>`トロフィー獲得 ${x}`,goal:(x)=>`目標達成！ ${x}`};
+function ago(ts){const m=Math.round((Date.now()-ts)/6e4);return m<1?'たった今':m<60?m+'分前':m<1440?Math.round(m/60)+'時間前':Math.round(m/1440)+'日前'}
+function renderTL(){
+  if(rview!=='t')return;
+  const ppl=[{i:uid||'me',n:S.name||'あなた',ev:S.ev.slice(-40),lk:S.likes,me:1},...Object.values(cloud)];
+  const likes={};for(const p of ppl)for(const k of p.lk||[])(likes[k]=likes[k]||[]).push(p.n);
+  const items=[];for(const p of ppl)for(const e of p.ev||[]){if(!EVT[e.k])continue;items.push({p,e,key:(p.me?(uid||'me'):p.i)+':'+e.id})}
+  items.sort((a,b)=>b.e.ts-a.e.ts);
+  $('tlist').innerHTML=items.length?items.slice(0,80).map(({p,e,key})=>{const lk=likes[key]||[],mine=S.likes.includes(key);
+    return `<li><div class="av">${esc((p.n||'?').slice(0,1))}</div><div class="tx"><b>${esc(p.n)}${p.me?'（あなた）':''}</b>　${esc(EVT[e.k](e.x))}<small>${ago(e.ts)}${lk.length?`・👍 ${esc(lk.slice(0,3).join('、'))}${lk.length>3?` ほか${lk.length-3}人`:''}`:''}</small></div>${p.me?'':`<button class="lk${mine?' on':''}" data-lk="${esc(key)}">👍 ${lk.length||''}</button>`}</li>`}).join('')
+    :'<li class="muted" style="display:block">まだ出来事がありません。チェックインや自己ベスト更新がここに流れます。</li>';
+}
+$('tlist').addEventListener('click',e=>{const b=e.target.closest('[data-lk]');if(!b)return;const k=b.dataset.lk,i=S.likes.indexOf(k);if(i<0)S.likes.push(k);else S.likes.splice(i,1);if(S.likes.length>300)S.likes=S.likes.slice(-300);save();renderTL()});
+// ---------- 週報カード ----------
+async function makeWeekCard(){
+  const sr=series(),pw=power(sr),wc=weekChg(sr),ws=weekStart(),we=addDays(ws,6);
+  const days=new Set(S.checkins.filter(c=>c.d>=ws).map(c=>c.d)).size,lg=S.logs.filter(l=>l.d>=ws),pts=lg.reduce((a,l)=>a+logPts(l),0);
+  const pbs=S.ev.filter(e=>e.k==='pb'&&e.ts>=pd(ws).getTime()).map(e=>e.x).slice(-3);
+  const parts={};for(const l of lg){const p=(exById(l.ex)||{}).part;if(p)parts[p]=(parts[p]||0)+logPts(l)}
+  const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,1080,1350);g.addColorStop(0,'#3b1a99');g.addColorStop(1,'#7a52ee');x.fillStyle=g;x.fillRect(0,0,1080,1350);
+  const F='"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif';
+  x.fillStyle='#fff';x.font=`italic 900 64px ${F}`;x.fillText('Anytime GO',70,120);
+  x.font=`600 36px ${F}`;x.globalAlpha=.85;x.fillText(`週報　${ws.slice(5).replace('-','/')}〜${we.slice(5).replace('-','/')}`,70,180);x.globalAlpha=1;
+  x.font=`800 56px ${F}`;x.fillText((S.name||'名無し')+' さん',70,290);
+  x.font=`600 34px ${F}`;x.globalAlpha=.85;x.fillText('戦闘力',70,380);x.globalAlpha=1;
+  x.font=`900 150px ${F}`;x.fillText(fmt(pw),70,530);
+  x.font=`800 54px ${F}`;x.fillStyle=wc>=0?'#ffd1d1':'#cfe0ff';x.fillText(`今週 ${wc>=0?'+':''}${fmt(wc)}`,70,610);x.fillStyle='#fff';
+  x.font=`700 34px ${F}`;x.fillText(title(pw),70,665);
+  const box=(bx,by,lb,v)=>{x.fillStyle='rgba(255,255,255,.14)';x.beginPath();x.roundRect(bx,by,300,170,24);x.fill();x.fillStyle='#fff';x.font=`600 30px ${F}`;x.globalAlpha=.85;x.fillText(lb,bx+28,by+52);x.globalAlpha=1;x.font=`900 64px ${F}`;x.fillText(v,bx+28,by+135)};
+  box(70,720,'来店',days+'日');box(390,720,'記録',lg.length+'件');box(710,720,'獲得pt',fmt(pts));
+  x.font=`800 38px ${F}`;x.fillText('今週のハイライト',70,980);
+  x.font=`600 34px ${F}`;let y=1040;
+  const hl=pbs.length?pbs.map(p=>'📈 '+p):[];const top=Object.entries(parts).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([p,v])=>`💪 ${p} ${fmt(v)}pt`);
+  for(const t of [...hl,...top].slice(0,5)){x.fillText(t,70,y);y+=56}
+  if(!hl.length&&!top.length)x.fillText('今週はこれから！',70,y);
+  x.globalAlpha=.7;x.font=`600 28px ${F}`;x.fillText('qingxiaolong1.github.io/anytime-gogo',70,1300);x.globalAlpha=1;
+  const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+  window.__wk=new File([blob],`anytime-go-weekly-${ws}.png`,{type:'image/png'});
+  $('wkimg').src=URL.createObjectURL(blob);$('wkdlg').classList.remove('hide');
+}
+$('wkcard').addEventListener('click',()=>makeWeekCard().catch(e=>toast('作れませんでした：'+e.message)));
+$('wkclose').addEventListener('click',()=>$('wkdlg').classList.add('hide'));
+$('wkshare').addEventListener('click',async()=>{const f=window.__wk;if(!f)return;
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:'今週の週報 #AnytimeGO'});return}}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=$('wkimg').src;a.download=f.name;a.click();toast('画像を保存しました。LINEで送ってください')});
+
 // ---------- 部位バランスと今日のおすすめ ----------
 const BPARTS=['胸','背中','肩','脚','腕','腹'];
 function balInfo(){
@@ -1251,8 +1423,9 @@ function renderGoals(){
   const hasW=S.goals.some(g=>g.t==='wdown'||g.t==='wup');
   $('gbw').classList.toggle('hide',!hasW);
   if(hasW&&document.activeElement!==$('gbwin'))$('gbwin').value=S.bw;
+  $('bwchart').innerHTML=hasW?bwSvg():'';
   // 達成したらお祝い（1回だけ）
-  for(const g of S.goals)if(g.t!=='free'&&!g.done&&goalState(g).pct>=1){g.done=today();save();toast('目標達成！ '+goalState(g).title)}
+  for(const g of S.goals)if(g.t!=='free'&&!g.done&&goalState(g).pct>=1){g.done=today();addEv('goal',goalState(g).title);save();toast('目標達成！ '+goalState(g).title)}
 }
 function gTypeUI(){
   const t=$('gtype').value,isEx=t==='lift'||t==='reps';
@@ -1273,11 +1446,11 @@ $('gsave').addEventListener('click',()=>{
   else g.ex=$('gex').value;
   S.goals.push(g);save();$('gform').classList.add('hide');renderGoals();toast('目標を設定しました');
 });
-$('glist').addEventListener('click',async e=>{const d=e.target.closest('[data-gd]');if(d){const g=S.goals[+d.dataset.gd];g.done=today();save();renderGoals();toast('目標達成！ '+(g.txt||''));return}
+$('glist').addEventListener('click',async e=>{const d=e.target.closest('[data-gd]');if(d){const g=S.goals[+d.dataset.gd];g.done=today();addEv('goal',g.txt||'');save();renderGoals();toast('目標達成！ '+(g.txt||''));return}
   const b=e.target.closest('[data-gi]');if(!b)return;if(!await ask('この目標を削除しますか？','削除する'))return;S.goals.splice(+b.dataset.gi,1);save();renderGoals()});
 $('gbwsave').addEventListener('click',()=>{const v=parseFloat($('gbwin').value);if(!(v>=20&&v<=250)){toast('体重を正しく入れてください');return}
   S.bw=v;S.bwlog=S.bwlog.filter(x=>x.d!==today());S.bwlog.push({d:today(),kg:v});save();render();toast('体重を記録しました')});
-$('spsave').addEventListener('click',()=>{S.name=$('sn').value.trim().slice(0,16);S.bw=Math.min(250,Math.max(20,parseFloat($('sbw').value)||70));S.ht=Math.min(230,Math.max(120,parseFloat($('sht').value)||170));save();render();toast('保存しました')});
+$('spsave').addEventListener('click',()=>{S.name=$('sn').value.trim().slice(0,16);S.bw=Math.min(250,Math.max(20,parseFloat($('sbw').value)||70));S.ht=Math.min(230,Math.max(120,parseFloat($('sht').value)||170));S.bwlog=S.bwlog.filter(x=>x.d!==today());S.bwlog.push({d:today(),kg:S.bw});save();render();toast('保存しました')});
 $('sgsave').addEventListener('click',()=>{S.group=normG($('sg').value).slice(0,30);$('sg').value=S.group;save();listen();push();toast(S.group?'合言葉を保存しました。ランキングが同期されます':'合言葉を解除しました')});
 $('sthere').addEventListener('click',()=>locate(c=>{$('stll').value=`${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)}`;toast(`現在地を入力しました（誤差 約${Math.round(c.accuracy)}m）。保存を押してください`)}));
 $('stsave').addEventListener('click',()=>{
@@ -1333,6 +1506,8 @@ function chList(r){
   return a.map(x=>{const [d,t,n]=String(x).split('|');return{d:d||'',t:t||'',n:n||''}}).filter(x=>x.d).sort((a,b)=>(b.d+b.t).localeCompare(a.d+a.t));
 }
 function renderProfExtra(r){
+  const have=r.me?Object.keys(S.tr):(r.tr||[]);$('trg').innerHTML=trHTML(have);$('trc').textContent=`${have.filter(h=>TROPHY.some(t=>t[0]===h)).length} / ${TROPHY.length}`;
+  $('pbwcard').classList.toggle('hide',!r.me||S.bwlog.length<1);if(r.me)$('pbw').innerHTML=bwSvg()||'<p class="muted">体重を記録するとグラフが出ます</p>';
   const pbs=r.me?Object.values(bestMap(S.logs)).sort((a,b)=>(a.u==='kg'?0:1)-(b.u==='kg'?0:1)||b.v-a.v).slice(0,15).map(b=>({n:b.name.replace(/（.*?）/g,''),v:b.v,u:b.u,d:b.d})):(r.pb||[]);
   $('pbcard').classList.toggle('hide',!pbs.length&&!r.me);
   $('pblist').innerHTML=pbs.length?pbs.map(b=>`<li><div><b>${esc(b.n)}</b><div class="muted">${esc(String(b.d||'').slice(5).replace('-','/'))} 更新</div></div><span class="pt" style="font-size:18px">${b.v}${esc(b.u)}</span></li>`).join(''):'<li class="muted">記録すると種目ごとの最高記録が並びます</li>';
@@ -1485,7 +1660,7 @@ $('adm').addEventListener('click',async e=>{
 $('admtab').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;
   for(const x of $('admtab').children)x.classList.toggle('on',x===b);
   $('admU').classList.toggle('hide',b.dataset.t!=='u');$('admR').classList.toggle('hide',b.dataset.t!=='r');$('admS').classList.toggle('hide',b.dataset.t!=='s');
-  if(b.dataset.t!=='u'&&!$('admG').children.length)admRules();if(b.dataset.t==='s')simRun()});
+  if(b.dataset.t!=='u'&&!$('admG').children.length)admRules();if(b.dataset.t==='r')admChalFill();if(b.dataset.t==='s')simRun()});
 function admRules(){
   const r=rules();
   $('admG').innerHTML=Object.keys(RDEF).map(k=>`<div><label for="rg_${k}">${RLBL[k][0]}</label><input type="number" id="rg_${k}" data-g="${k}" step="${RLBL[k][1]}" value="${R(k)}" inputmode="decimal"></div>`).join('');
