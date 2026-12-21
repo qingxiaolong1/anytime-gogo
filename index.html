@@ -358,6 +358,10 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <h2>体重の推移</h2>
     <div id="pbw"></div>
   </div>
+  <div class="card hide" id="pgcard">
+    <div class="chd"><h2>重量の伸び</h2><select id="pgex" style="width:auto;max-width:55%;min-height:36px;padding:4px 8px"></select></div>
+    <div id="pgchart"></div>
+  </div>
   <div class="card" id="pbcard">
     <h2>自己ベスト</h2>
     <ul class="logs" id="pblist"></ul>
@@ -1301,6 +1305,31 @@ function bwSvg(){
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin-top:10px" role="img" aria-label="体重の推移">${ticks}${gl}<path d="${line}" fill="none" style="stroke:var(--pri)" stroke-width="2.5" stroke-linejoin="round"/>${a.map(x=>`<circle cx="${X(x.d)}" cy="${Y(x.kg)}" r="2.5" style="fill:var(--pri)"/>`).join('')}<text x="${pl}" y="${H-6}" font-size="10" style="fill:var(--ax)">${first.d.slice(5).replace('-','/')}</text><text x="${W-pr}" y="${H-6}" text-anchor="end" font-size="10" style="fill:var(--ax)">${last.d.slice(5).replace('-','/')}</text></svg>`
    +`<p class="muted" style="margin:4px 0 0;font-size:13px">${first.d.slice(5).replace('-','/')}から ${df>0?'+':''}${df.toFixed(1)}kg（今 ${last.kg}kg）</p>`;
 }
+// ---------- 重量の伸び（種目ごと：その日の最高重量と推定MAX） ----------
+let pgSel='';
+function e1rm(w,r){return r<=1?w:w*(1+r/30)}  // Epley式：重量×回数から1回挙げられる重量を推定
+function gainSvg(id){
+  const by={};for(const l of S.logs){if(l.ex!==id||!(+l.w>0))continue;const v=by[l.d]||(by[l.d]={w:0,e:0});v.w=Math.max(v.w,+l.w);v.e=Math.max(v.e,e1rm(+l.w,+l.r||1))}
+  const a=Object.entries(by).sort((x,y)=>x[0]<y[0]?-1:1).slice(-60);
+  if(a.length<2)return '<p class="muted" style="margin:8px 0 0;font-size:13px">この種目を2日以上記録するとグラフが出ます</p>';
+  const W=340,H=170,pl=36,pr=8,pt=12,pb=22,vals=a.flatMap(([,v])=>[v.w,v.e]);let mn=Math.min(...vals),mx=Math.max(...vals);const pad=Math.max(2,(mx-mn)*.1);mn-=pad;mx+=pad;
+  const t0=pd(a[0][0]).getTime(),t1=Math.max(pd(a[a.length-1][0]).getTime(),t0+864e5);
+  const X=d=>pl+(pd(d).getTime()-t0)/(t1-t0)*(W-pl-pr),Y=v=>pt+(mx-v)/(mx-mn)*(H-pt-pb);
+  const path=k=>a.map(([d,v],i)=>`${i?'L':'M'}${X(d).toFixed(1)} ${Y(v[k]).toFixed(1)}`).join('');
+  const ticks=[mx-pad,(mx+mn)/2,mn+pad].map(v=>`<text x="${pl-4}" y="${Y(v)+3}" text-anchor="end" font-size="10" style="fill:var(--ax)">${Math.round(v)}</text><line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--grid)"/>`).join('');
+  const f=a[0][1],l=a[a.length-1][1],dw=l.w-f.w;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin-top:10px" role="img" aria-label="重量の推移">${ticks}<path d="${path('e')}" fill="none" stroke="#f5b301" stroke-width="2" stroke-dasharray="5 4"/><path d="${path('w')}" fill="none" style="stroke:var(--pri)" stroke-width="2.5"/>${a.map(([d,v])=>`<circle cx="${X(d)}" cy="${Y(v.w)}" r="2.8" style="fill:var(--pri)"/>`).join('')}<text x="${pl}" y="${H-6}" font-size="10" style="fill:var(--ax)">${a[0][0].slice(5).replace('-','/')}</text><text x="${W-pr}" y="${H-6}" text-anchor="end" font-size="10" style="fill:var(--ax)">${a[a.length-1][0].slice(5).replace('-','/')}</text></svg>`
+   +`<p style="margin:4px 0 0;font-size:13px"><span style="color:var(--pri);font-weight:700">━ 最高重量</span>　<span style="color:#f5b301;font-weight:700">┅ 推定MAX（1回）</span></p><p class="muted" style="margin:2px 0 0;font-size:13px">${a[0][0].slice(5).replace('-','/')}から ${dw>=0?'+':''}${dw}kg（今 ${l.w}kg・推定MAX ${Math.round(l.e)}kg）</p>`;
+}
+function renderGain(){
+  const ids=[...new Set(S.logs.filter(l=>+l.w>0&&(l.type==='w'||l.type==='b')).map(l=>l.ex))];
+  $('pgcard').classList.toggle('hide',!ids.length);if(!ids.length)return;
+  const cnt=id=>new Set(S.logs.filter(l=>l.ex===id).map(l=>l.d)).size;ids.sort((a,b)=>cnt(b)-cnt(a));
+  if(!ids.includes(pgSel))pgSel=ids[0];
+  $('pgex').innerHTML=ids.map(id=>{const e=exById(id);return `<option value="${esc(id)}">${esc(e?e.name.replace(/（.*?）/g,''):id)}</option>`}).join('');$('pgex').value=pgSel;
+  $('pgchart').innerHTML=gainSvg(pgSel);
+}
+$('pgex').addEventListener('change',()=>{pgSel=$('pgex').value;renderGain()});
 // ---------- トロフィー ----------
 const TROPHY=[
  ['ci1','🏁','はじめての来店',()=>S.checkins.length>=1],
@@ -1632,6 +1661,7 @@ function chList(r){
 }
 function renderProfExtra(r){
   const have=r.me?Object.keys(S.tr):(r.tr||[]);$('trg').innerHTML=trHTML(have);$('trc').textContent=`${have.filter(h=>TROPHY.some(t=>t[0]===h)).length} / ${TROPHY.length}`;
+  if(r.me)renderGain();else $('pgcard').classList.add('hide');
   $('pbwcard').classList.toggle('hide',!r.me||S.bwlog.length<1);if(r.me)$('pbw').innerHTML=bwSvg()||'<p class="muted">体重を記録するとグラフが出ます</p>';
   const pbs=r.me?Object.values(bestMap(S.logs)).sort((a,b)=>(a.u==='kg'?0:1)-(b.u==='kg'?0:1)||b.v-a.v).slice(0,15).map(b=>({n:b.name.replace(/（.*?）/g,''),v:b.v,u:b.u,d:b.d})):(r.pb||[]);
   $('pbcard').classList.toggle('hide',!pbs.length&&!r.me);
