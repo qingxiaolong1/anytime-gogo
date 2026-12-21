@@ -175,6 +175,19 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
       <ul class="logs" id="clist"></ul>
     </details>
   </div>
+  <div class="card">
+    <details id="coefbox">
+      <summary>ポイントの計算方法と係数一覧</summary>
+      <div class="muted" style="font-size:13px;line-height:1.7;margin-top:8px">
+        重量系：重量 × 回数 × セット × 係数 ÷ 10<br>
+        自重系：（体重 × 体重比率 ＋ 追加重量）× 回数 × セット × 係数 ÷ 10<br>
+        秒数系：秒数 × セット × 係数 ÷ 10<br>
+        有酸素：分数 × 係数 × 強度（1 / 1.3 / 1.6）<br>
+        チェックインしていない日の記録は50%になります。
+      </div>
+      <div id="coeflist"></div>
+    </details>
+  </div>
 </section>
 
 <!-- ===== マイページ ===== -->
@@ -390,12 +403,12 @@ nav button.on{color:var(--pri)}
 // ---------- 種目マスタ（id, 名前, 部位, 記録方法, 係数, 自重の体重割合） ----------
 // 記録方法 w=重量×回数 b=自重×回数 t=秒 c=有酸素(分)
 const EX=[
-['bp','ベンチプレス','胸','w',1.0],['ibp','インクラインベンチプレス','胸','w',1.1],['dbp','ダンベルプレス（2個合計kg）','胸','w',1.1],
+['bp','ベンチプレス','胸','w',1.3],['ibp','インクラインベンチプレス','胸','w',1.1],['dbp','ダンベルプレス（2個合計kg）','胸','w',1.1],
 ['idp','インクラインダンベルプレス（2個合計kg）','胸','w',1.2],['dfl','ダンベルフライ（2個合計kg）','胸','w',1.4],['cpm','チェストプレス（マシン）','胸','w',0.9],
 ['pec','ペックフライ／ペックデック','胸','w',1.0],['cco','ケーブルクロスオーバー','胸','w',1.3],['smb','スミスマシン・ベンチプレス','胸','w',0.95],
 ['dip','ディップス','胸','b',1.0,0.9],['pu','腕立て伏せ','胸','b',0.6,0.65],
-['dl','デッドリフト','背中','w',0.75],['lpd','ラットプルダウン','背中','w',1.0],['chin','懸垂（チンニング）','背中','b',1.2,1.0],
-['bor','ベントオーバーロウ','背中','w',1.0],['odr','ワンハンドダンベルロウ','背中','w',1.2],['sro','シーテッドロウ（ケーブル／マシン）','背中','w',1.0],
+['dl','デッドリフト','背中','w',0.75],['lpd','ラットプルダウン','背中','w',1.3],['chin','懸垂（チンニング）','背中','b',0.7,1.0],
+['bor','ベントオーバーロウ','背中','w',1.0],['odr','ワンハンドダンベルロウ','背中','w',1.2],['sro','シーテッドロウ（ケーブル／マシン）','背中','w',1.3],
 ['tbr','Tバーロウ','背中','w',1.0],['pul','プルオーバー','背中','w',1.3],['bex','バックエクステンション','背中','b',0.5,0.5],['shr','シュラッグ','背中','w',0.7],
 ['ohp','ショルダープレス（バーベル）','肩','w',1.3],['dsp','ダンベルショルダープレス（2個合計kg）','肩','w',1.3],['msp','ショルダープレス（マシン）','肩','w',1.1],
 ['sr','サイドレイズ（2個合計kg）','肩','w',2.2],['fr','フロントレイズ','肩','w',2.0],['rr','リアレイズ／リアデルト','肩','w',2.0],
@@ -564,6 +577,11 @@ function cloudInit(){
 // ---------- 種目 ----------
 const allEx=()=>EX.map(a=>({id:a[0],name:a[1],part:a[2],type:a[3],coef:a[4],bwr:a[5]||0})).concat(S.custom);
 const exById=id=>allEx().find(e=>e.id===id);
+function renderCoef(){
+  const tl={w:'重量',b:'自重',t:'秒数',c:'有酸素'},parts=[...new Set(allEx().map(e=>e.part))];
+  $('coeflist').innerHTML=parts.map(p=>`<h3 style="font-size:14px;margin:14px 0 4px">${esc(p)}</h3><table style="width:100%;border-collapse:collapse;font-size:13px">`+
+    allEx().filter(e=>e.part===p).map(e=>`<tr style="border-bottom:1px solid var(--line)"><td style="padding:6px 0">${esc(e.name)}${e.id.startsWith('c_')?'（自分で追加）':''}</td><td style="color:var(--sub);white-space:nowrap;padding-left:6px">${tl[e.type]||''}</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px">×${e.coef}${e.type==='b'?`<span class="muted" style="font-weight:400">（体重${Math.round((e.bwr||0.7)*100)}%）</span>`:''}</td></tr>`).join('')+'</table>').join('');
+}
 
 // ---------- 計算 ----------
 function rawScore(ex,f){
@@ -773,6 +791,7 @@ $('llist').addEventListener('click',async e=>{const b=e.target.closest('[data-de
   if(await ask('この記録を削除しますか？')){S.logs=S.logs.filter(l=>l.id!==b.dataset.del);save();render()}});
 $('clist').addEventListener('click',async e=>{const b=e.target.closest('[data-cdel]');if(!b)return;
   if(await ask('この種目を削除しますか？（過去の記録は残ります）')){S.custom=S.custom.filter(c=>c.id!==b.dataset.cdel);save();fillEx();render()}});
+$('coefbox').addEventListener('toggle',()=>{if($('coefbox').open)renderCoef()});
 $('cadd').addEventListener('click',()=>{
   const name=$('cn').value.trim();if(!name){toast('種目名を入力してください');return}
   const type=$('ct').value,coef=Math.max(0.1,parseFloat($('cc').value)||1);
