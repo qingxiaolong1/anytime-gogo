@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="favicon-32.png">
 <link rel="manifest" href="manifest.json">
-<title>anytime GOGO</title>
+<title>Anytime GO</title>
 <script>(function(){var t='auto';try{t=JSON.parse(localStorage.getItem('anytimeGOGO_v1')||'{}').theme||'auto'}catch(e){}document.documentElement.dataset.theme=t})()</script>
 <style>
 :root{color-scheme:light;--bg:#fff;--ink:#111;--sub:#6e6e73;--line:#e6e6e6;--soft:#f5f5f7;--pri:#5b2fc9;--tint:#f6f3fd;--track:#ece7f8;--bar:#d9d9de;--ax:#9a9aa0;--grid:#e6e6e6}
@@ -69,7 +69,7 @@ header .wrap{display:flex;justify-content:space-between;align-items:baseline}
 header b{font-size:18px;font-weight:800}
 header span{font-size:13px;color:var(--sub)}
 </style>
-<header><div class="wrap"><b>anytime GOGO</b><span style="display:flex;align-items:center;gap:10px"><span id="hname"></span><button class="ghost" id="instbtn" style="min-height:34px;padding:0 10px;font-size:12px">ホームに追加</button></span></div></header>
+<header><div class="wrap"><b>Anytime GO</b><span style="display:flex;align-items:center;gap:10px"><span id="hname"></span><button class="ghost" id="instbtn" style="min-height:34px;padding:0 10px;font-size:12px">ホームに追加</button></span></div></header>
 
 <main class="wrap">
 
@@ -981,7 +981,7 @@ function renderRank(){
   }).join('')+(rows.length<2?'<li class="muted">同じ合言葉の同僚がアプリを開くと、ここに並びます</li>':'');
   $('share').href='https://line.me/R/share?text='+encodeURIComponent(shareMsg());
 }
-$('rlist').addEventListener('click',async e=>{const b=e.target.closest('[data-fdel]');if(!b){const li=e.target.closest('[data-pid]');if(li)openProf(li.dataset.pid);return}
+$('rlist').addEventListener('click',async e=>{const b=e.target.closest('[data-fdel]');if(!b){const li=e.target.closest('[data-pid]');if(li)openProf(li.dataset.pid,'rank');return}
   if(await ask('この人をランキングから外しますか？')){delete S.friends[b.dataset.fdel];save();renderRank()}});
 $('share').addEventListener('click',e=>{if(!S.name){e.preventDefault();toast('設定でニックネームを登録してください');show('set')}else $('share').href='https://line.me/R/share?text='+encodeURIComponent(shareMsg())});
 $('copy').addEventListener('click',async()=>{
@@ -1085,7 +1085,8 @@ function profData(id){
   if(id==='me'){const sr=series();return{...myCard(),...pub(),me:1}}
   return cloud[id]||S.friends[id]||null;
 }
-function openProf(id){profId=id;pHistN=30;show('prof')}
+let profFrom='rank';
+function openProf(id,from){profId=id;pHistN=30;profFrom=from||(document.querySelector('section:not(.hide)')||{}).id||'rank';if(profFrom==='prof')profFrom='rank';$('pback').textContent=profFrom==='home'?'← ホームに戻る':'← ランキングに戻る';show('prof');scrollTo(0,0)}
 function renderProf(){
   const r=profData(profId);
   if(!r){show('rank');return}
@@ -1179,8 +1180,8 @@ async function challenge(st){
 $('phmore').addEventListener('click',()=>{pHistN+=30;renderProf()});
 $('pgedit').addEventListener('click',()=>{$('pmedit').classList.toggle('hide');$('pmin').value=S.motto||'';$('pmin').focus()});
 $('pmsave').addEventListener('click',()=>{S.motto=$('pmin').value.trim().slice(0,60);save();$('pmedit').classList.add('hide');renderProf();toast('ひとこと目標を保存しました')});
-$('pback').addEventListener('click',()=>show('rank'));
-$('mypage').addEventListener('click',()=>openProf('me'));
+$('pback').addEventListener('click',()=>{show(profFrom||'rank');scrollTo(0,0)});
+$('mypage').addEventListener('click',()=>openProf('me','home'));
 const seg=(id,set)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of $(id).children)x.classList.toggle('on',x===b);set(+b.dataset.n)});
 seg('crng',n=>{cN=n;renderHome()});seg('prng',n=>{pN=n;renderProf()});
 bindChart($('chart'));bindChart($('pchart'));
