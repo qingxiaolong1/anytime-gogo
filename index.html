@@ -80,8 +80,8 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 #mapdlg .top{padding:10px 12px;border-bottom:1px solid var(--line);display:grid;gap:8px}
 #map{flex:1;min-height:240px}
 #pmap{height:340px;border-radius:10px;border:1px solid var(--line);margin-top:10px;z-index:0}
-.rk{display:flex;gap:8px;margin-top:10px}.rk>div{flex:1;background:#f6f3fd;border-radius:10px;padding:10px;text-align:center}
-.rk b{display:block;font-size:20px;color:var(--pri)}.rk span{font-size:12px;color:var(--sub)}
+.tiles{display:flex;gap:8px;margin-top:10px}.tiles>div{flex:1;background:#f6f3fd;border-radius:10px;padding:10px;text-align:center}
+.tiles b{display:block;font-size:20px;color:var(--pri)}.tiles span{font-size:12px;color:var(--sub)}
 .bar{height:8px;background:#ece7f8;border-radius:6px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--pri)}
 .dbi{background:none;border:0}
 .hist li{display:flex;justify-content:space-between;gap:8px;padding:9px 2px;border-bottom:1px solid var(--line);font-size:14px}
@@ -195,13 +195,13 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
   </div>
   <div class="card">
     <h2>ランクと称号</h2>
-    <div class="rk"><div><b id="prank">-</b><span>グループ順位</span></div><div><b id="pttl2" style="font-size:16px">-</b><span>現在の称号</span></div></div>
+    <div class="tiles"><div><b id="prank">-</b><span>グループ順位</span></div><div><b id="pttl2" style="font-size:16px">-</b><span>現在の称号</span></div></div>
     <p class="muted" style="margin:10px 0 0;font-size:13px" id="pnext"></p>
     <div class="bar"><i id="pnbar" style="width:0"></i></div>
   </div>
   <div class="card">
     <h2>エニタイム制覇マップ</h2>
-    <div class="rk"><div><b id="pall">-</b><span>全国の店舗</span></div><div><b id="pvis">-</b><span>訪問済み</span></div><div><b id="punv">-</b><span>未訪問</span></div></div>
+    <div class="tiles"><div><b id="pall">-</b><span>全国の店舗</span></div><div><b id="pvis">-</b><span>訪問済み</span></div><div><b id="punv">-</b><span>未訪問</span></div></div>
     <div id="pmap"></div>
     <p class="muted" style="margin:8px 0 0;font-size:12px">ダンベル＝訪問済み　紫の点＝未訪問（タップで挑戦）</p>
   </div>
