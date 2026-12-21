@@ -94,8 +94,14 @@ body:has(#rest:not(.hide)){padding-bottom:calc(130px + env(safe-area-inset-botto
 /* トロフィー */
 .trg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
 .tr{text-align:center;font-size:11px;line-height:1.3;color:var(--sub)}
-.tr .tb{width:52px;height:52px;margin:0 auto 4px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--soft);font-size:26px;filter:grayscale(1);opacity:.35}
-.tr.on{color:var(--ink);font-weight:600}.tr.on .tb{filter:none;opacity:1;background:#fff4d6;box-shadow:0 0 0 2px #f5b301 inset}
+.tr .tb{position:relative;width:56px;height:56px;margin:0 auto 6px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--soft);color:var(--sub);box-shadow:inset 0 0 0 1.5px var(--line)}
+.tr .tb svg{width:28px;height:28px}
+.tr .tb .num{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:800;padding:1px 6px;border-radius:8px;background:var(--line);color:var(--sub);line-height:1.4}
+.tr .tb .lock{position:absolute;right:-2px;top:-2px;width:18px;height:18px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1px var(--line)}
+.tr .tb .lock svg{width:11px;height:11px}
+.tr.on{color:var(--ink);font-weight:600}
+.tr.on .tb{color:#fff;background:linear-gradient(145deg,#8f6cf2 0%,#5b2fc9 55%,#3b1a99 100%);box-shadow:0 4px 12px rgba(91,47,201,.35),inset 0 0 0 3px rgba(255,255,255,.18)}
+.tr.on .tb .num{background:#f5b301;color:#3b1a99}
 /* タイムライン */
 .tl li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
 .tl .av{width:34px;height:34px;border-radius:50%;background:var(--tint);color:var(--pri);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
@@ -1332,38 +1338,57 @@ function renderGain(){
 $('pgex').addEventListener('change',()=>{pgSel=$('pgex').value;renderGain()});
 // ---------- トロフィー ----------
 const TROPHY=[
- ['ci1','🏁','はじめての来店',()=>S.checkins.length>=1],
- ['ci10','🎫','来店10回',()=>S.checkins.length>=10],
- ['ci50','🎟️','来店50回',()=>S.checkins.length>=50],
- ['ci100','💯','来店100回',()=>S.checkins.length>=100],
- ['st3','🔥','3日連続',()=>maxStreak()>=3],
- ['st7','⚡','7日連続',()=>maxStreak()>=7],
- ['st30','🌋','30日連続',()=>maxStreak()>=30],
- ['early','🌅','朝6時前に来店',()=>S.checkins.some(c=>new Date(c.ts).getHours()<6)],
- ['night','🌙','夜11時以降に来店',()=>S.checkins.some(c=>new Date(c.ts).getHours()>=23)],
- ['shop3','🗺️','3店舗制覇',()=>new Set(S.checkins.map(c=>c.st).filter(Boolean)).size>=3],
- ['shop10','🧭','10店舗制覇',()=>new Set(S.checkins.map(c=>c.st).filter(Boolean)).size>=10],
- ['bp60','🥉','ベンチ60kg',()=>bestOf('bp','w')>=60],
- ['bp80','🥈','ベンチ80kg',()=>bestOf('bp','w')>=80],
- ['bp100','🥇','ベンチ100kg',()=>bestOf('bp','w')>=100],
- ['sq100','🦵','スクワット100kg',()=>bestOf('sq','w')>=100],
- ['dl140','🏋️','デッドリフト140kg',()=>bestOf('dl','w')>=140],
- ['chin10','🧗','懸垂10回',()=>bestOf('chin','r')>=10],
- ['log100','📒','記録100件',()=>S.logs.length>=100],
- ['pb5','📈','自己ベスト更新5回',()=>S.ev.filter(e=>e.k==='pb').length>=5],
- ['all6','🌈','1週間で全部位',()=>{const f=addDays(today(),-6),ps=new Set(S.logs.filter(l=>l.d>=f).map(l=>(exById(l.ex)||{}).part));return BPARTS.every(p=>ps.has(p))}],
- ['goal1','🎯','目標を達成',()=>S.goals.some(g=>g.done)],
- ['p10k','👑','戦闘力10,000',()=>power(series())>=10000]
+ ['ci1','door','はじめての来店',()=>S.checkins.length>=1],
+ ['ci10','pin','来店10回',()=>S.checkins.length>=10,'10'],
+ ['ci50','pin','来店50回',()=>S.checkins.length>=50,'50'],
+ ['ci100','pin','来店100回',()=>S.checkins.length>=100,'100'],
+ ['st3','flame','3日連続',()=>maxStreak()>=3,'3'],
+ ['st7','flame','7日連続',()=>maxStreak()>=7,'7'],
+ ['st30','flame','30日連続',()=>maxStreak()>=30,'30'],
+ ['early','sun','朝6時前に来店',()=>S.checkins.some(c=>new Date(c.ts).getHours()<6)],
+ ['night','moon','夜11時以降に来店',()=>S.checkins.some(c=>new Date(c.ts).getHours()>=23)],
+ ['shop3','map','3店舗制覇',()=>new Set(S.checkins.map(c=>c.st).filter(Boolean)).size>=3,'3'],
+ ['shop10','map','10店舗制覇',()=>new Set(S.checkins.map(c=>c.st).filter(Boolean)).size>=10,'10'],
+ ['bp60','bar','ベンチ60kg',()=>bestOf('bp','w')>=60,'60'],
+ ['bp80','bar','ベンチ80kg',()=>bestOf('bp','w')>=80,'80'],
+ ['bp100','bar','ベンチ100kg',()=>bestOf('bp','w')>=100,'100'],
+ ['sq100','squat','スクワット100kg',()=>bestOf('sq','w')>=100,'100'],
+ ['dl140','dead','デッドリフト140kg',()=>bestOf('dl','w')>=140,'140'],
+ ['chin10','pull','懸垂10回',()=>bestOf('chin','r')>=10,'10'],
+ ['log100','book','記録100件',()=>S.logs.length>=100,'100'],
+ ['pb5','up','自己ベスト更新5回',()=>S.ev.filter(e=>e.k==='pb').length>=5,'5'],
+ ['all6','hex','1週間で全部位',()=>{const f=addDays(today(),-6),ps=new Set(S.logs.filter(l=>l.d>=f).map(l=>(exById(l.ex)||{}).part));return BPARTS.every(p=>ps.has(p))}],
+ ['goal1','target','目標を達成',()=>S.goals.some(g=>g.done)],
+ ['p10k','crown','戦闘力10,000',()=>power(series())>=10000]
 ];
+const TRI={
+ door:'<path d="M6 21V4h9l3 2v15M6 21h14M13 12h.01"/><path d="M15 4v17"/>',
+ pin:'<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
+ flame:'<path d="M12 21c-3.6 0-6-2.4-6-5.6 0-3.4 2.6-5 3.4-8.4 2.3 1.5 3 3.4 3 4.9 1-.6 1.6-1.8 1.7-3 2 1.6 3.9 3.9 3.9 6.5C18 18.6 15.6 21 12 21z"/>',
+ sun:'<path d="M4 18h16M7.5 18a4.5 4.5 0 0 1 9 0M12 6.5V9M5.6 10.6l1.7 1.7M18.4 10.6l-1.7 1.7M3 14.5h2M19 14.5h2"/>',
+ moon:'<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>',
+ map:'<path d="M3.5 6.5 9 4.5l6 2 5.5-2v13L15 19.5l-6-2-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/>',
+ bar:'<path d="M2.5 12h19M6 8v8M8.5 9.5v5M18 8v8M15.5 9.5v5"/>',
+ squat:'<circle cx="11" cy="4.5" r="2"/><path d="M5 8h13M11 6.5l2 6.5M13 13l-5 2.5M8 15.5l2 5"/>',
+ dead:'<circle cx="12" cy="4.5" r="2"/><path d="M12 6.5v6.5M12 13l-3 7M12 13l3 7M9 9.5l-3 4M15 9.5l3 4M3 15h18"/>',
+ pull:'<path d="M3 4h18"/><circle cx="12" cy="9" r="2"/><path d="M7.5 4l3 6M16.5 4l-3 6M12 11v6M12 17l-2.5 4M12 17l2.5 4"/>',
+ book:'<path d="M5 4.5h11a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h11M9 8.5h6M9 12h4"/>',
+ up:'<path d="M3.5 17.5 9.5 11.5l4 4 7-7.5"/><path d="M15 8h5.5v5.5"/>',
+ hex:'<path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><path d="M12 8.2l3.3 1.9v3.8L12 15.8l-3.3-1.9v-3.8z"/>',
+ target:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1.3"/>',
+ crown:'<path d="M4 18h16l1-10-5 3.5L12 5l-4 6.5L3 8z"/><path d="M4 21h16"/>'
+};
+const LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const trIcon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TRI[k]||TRI.target}</svg>`;
 function maxStreak(){const ds=[...ciDays()].sort();let m=0,c=0,prev=null;for(const d of ds){c=prev&&addDays(prev,1)===d?c+1:1;m=Math.max(m,c);prev=d}return m}
 function checkTrophies(){
   // 機能追加前から使っている人は、初回だけ静かに付与（タイムラインを埋めないため）
   if(!S.trInit){for(const [id,,,fn] of TROPHY){let ok=false;try{ok=fn()}catch(e){}if(ok&&!S.tr[id])S.tr[id]=today()}S.trInit=1;save();return}
   const got=[];
-  for(const [id,ic,nm,fn] of TROPHY){if(S.tr[id])continue;let ok=false;try{ok=fn()}catch(e){}if(ok){S.tr[id]=today();got.push(ic+' '+nm);addEv('tr',ic+' '+nm)}}
+  for(const [id,ic,nm,fn] of TROPHY){if(S.tr[id])continue;let ok=false;try{ok=fn()}catch(e){}if(ok){S.tr[id]=today();got.push(nm);addEv('tr',nm)}}
   if(got.length){save();setTimeout(()=>{$('prv').textContent=got[0];$('prs').textContent=got.length>1?`ほか${got.length-1}個`:'';$('pr').querySelector('.big').textContent='トロフィー獲得！';$('pr').classList.remove('hide');clearTimeout(prTimer);prTimer=setTimeout(()=>{$('pr').classList.add('hide');$('pr').querySelector('.big').textContent='新高値更新！'},2800)},300)}
 }
-function trHTML(have){return TROPHY.map(([id,ic,nm])=>`<div class="tr${have.includes(id)?' on':''}"><div class="tb">${ic}</div>${esc(nm)}</div>`).join('')}
+function trHTML(have){return TROPHY.map(([id,ic,nm,,num])=>{const on=have.includes(id);return `<div class="tr${on?' on':''}"><div class="tb">${trIcon(ic)}${num?`<span class="num">${num}</span>`:''}${on?'':`<span class="lock">${LOCK}</span>`}</div>${esc(nm)}</div>`}).join('')}
 // ---------- 月替わりチャレンジ ----------
 const chal=()=>{const c=acfg.chal||S.chal;return c&&c.t&&c.f&&c.e?c:null};
 function chalMul(d,ex){const c=chal();if(!c||d<c.f||d>c.e||!ex)return 1;if(c.p==='all'||c.p===ex.part||c.p===ex.id)return +c.m||1;return 1}
