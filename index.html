@@ -523,7 +523,19 @@ function listen(){
     setSync(`同期中：グループ「${normG(S.group)}」${Object.keys(cloud).length+1}人`);renderRank();if(!$('prof').classList.contains('hide'))renderProf();
   },e=>setSync('同期エラー：'+(e.code||e.message)));
 }
-var cloudErr='',cloudP=null,cfgOn=false;
+var cloudErr='',cloudP=null,cfgOn=false,wiping=false;
+// 管理者が「削除（新規登録OK）」にしたユーザーは、この端末のデータとアカウントを消して最初からやり直す
+async function wipeSelf(){
+  if(wiping)return;wiping=true;
+  const g=gid(),u=authUser();
+  try{if(g)await fs.collection('groups').doc(g).collection('players').doc(uid).delete()}catch(e){}
+  try{await fs.collection('users').doc(uid).delete()}catch(e){}
+  try{if(u)await u.delete()}catch(e){}
+  try{await firebase.auth().signOut()}catch(e){}
+  try{localStorage.removeItem(KEY)}catch(e){}
+  alert('管理者によってデータがリセットされました。新しく登録し直してください。');
+  location.reload();
+}
 function loadJs(u){return new Promise((ok,ng)=>{const j=document.createElement('script');j.src=u;j.onload=ok;j.onerror=()=>ng(new Error('通信できません'));document.head.appendChild(j)})}
 async function loadFb(){
   if(window.firebase&&firebase.auth&&firebase.firestore)return;
@@ -543,7 +555,7 @@ function cloudInit(){
     let u=au.currentUser||await new Promise(r=>{const t=setTimeout(()=>r(null),6000);const un=au.onAuthStateChanged(x=>{clearTimeout(t);un();r(x)})});
     if(!u)u=(await au.signInAnonymously()).user;
     uid=u.uid;cloudErr='';renderAcct();au.onAuthStateChanged(()=>renderAcct());
-    if(!cfgOn){cfgOn=true;fs.collection('config').doc('admin').onSnapshot(d=>{acfg=Object.assign({blocked:[],names:{}},d.exists?d.data():{});listen()},()=>{cfgOn=false})}
+    if(!cfgOn){cfgOn=true;fs.collection('config').doc('admin').onSnapshot(d=>{acfg=Object.assign({blocked:[],names:{},resets:{}},d.exists?d.data():{});if(acfg.resets&&acfg.resets[uid]){wipeSelf();return}listen()},()=>{cfgOn=false})}
     listen();push();
     return true;
   })().catch(e=>{cloudP=null;cloudErr=e.code||e.message;setSync('同期エラー：'+cloudErr);throw e});
@@ -961,7 +973,7 @@ async function admLoad(){
     $('admlist').innerHTML=aRows.map((r,i)=>{const t=new Date(+r.x.t||0),nm=cfg.names[r.id];
       return `<li><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(nm||r.x.n||'名無し')}${nm?`（元：${esc(r.x.n)}）`:''}</b><span class="pt">${fmt(+r.x.p||0)}</span></div>
       <div class="muted">合言葉：${esc(r.g)}・更新 ${t.getMonth()+1}/${t.getDate()} ${hm(+r.x.t||0)}・ID ${esc(r.id.slice(0,6))}${cfg.blocked.includes(r.id)?'・<b>除外中</b>':''}</div>
-      <div class="ar"><button class="ghost" data-a="ren" data-i="${i}">表示名を変更</button><button class="ghost" data-a="del" data-i="${i}" style="color:#d33">削除して除外</button></div></li>`}).join('')||'<li class="muted">データはありません</li>';
+      <div class="ar"><button class="ghost" data-a="ren" data-i="${i}">表示名を変更</button><button class="ghost" data-a="wipe" data-i="${i}">削除（再登録OK）</button><button class="ghost" data-a="del" data-i="${i}" style="color:#d33">削除して除外</button></div></li>`}).join('')||'<li class="muted">データはありません</li>';
     $('admblocked').innerHTML=cfg.blocked.length?cfg.blocked.map(u=>`<li style="display:flex;justify-content:space-between;align-items:center"><span>ID ${esc(u.slice(0,10))}…</span><button class="ghost" data-a="unb" data-u="${esc(u)}" style="min-height:34px;font-size:13px">除外を解除</button></li>`).join(''):'<li class="muted">なし</li>';
   }catch(e){$('admsum').textContent='読み込めませんでした：'+(e.code||e.message)}
 }
@@ -974,6 +986,11 @@ $('adm').addEventListener('click',async e=>{
       await r.ref.delete();
       await cfgRef().set({blocked:firebase.firestore.FieldValue.arrayUnion(r.id)},{merge:true});
       toast('削除しました');
+    }else if(a==='wipe'){
+      if(!await ask(`「${r.x.n||'名無し'}」（合言葉：${r.g}）を削除します。\n本人のスマホのデータとログイン名も次に開いたときに消え、新しく登録し直せるようになります。取り消せません。よろしいですか？`,'削除する','やめる'))return;
+      for(const x of aRows.filter(x=>x.id===r.id))await x.ref.delete();
+      await cfgRef().set({resets:{[r.id]:Date.now()},blocked:firebase.firestore.FieldValue.arrayRemove(r.id)},{merge:true});
+      toast('削除しました。本人が次にアプリを開くとリセットされます');
     }else if(a==='ren'){
       const li=b.closest('li');if(li.querySelector('input'))return;
       const box=document.createElement('div');box.className='ar';
