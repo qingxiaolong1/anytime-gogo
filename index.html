@@ -116,9 +116,9 @@ body:has(#rest:not(.hide)){padding-bottom:calc(130px + env(safe-area-inset-botto
 .pfg span{font-size:12px;padding:4px 7px;border-radius:12px;background:var(--soft);color:var(--sub);box-shadow:inset 0 0 0 1px var(--line)}
 .pfg span.on{background:linear-gradient(145deg,#8f6cf2,#5b2fc9);color:#fff;box-shadow:none;font-weight:700}
 /* 残業・夜勤 */
-.wdays{display:grid;grid-template-columns:3.2em 1fr 1fr;gap:6px;align-items:center;margin-top:10px;font-size:13px}
-.wdays button{min-height:36px;font-size:13px;padding:0 8px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-weight:600}
-.wdays button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.wdays{display:flex;justify-content:center;gap:18px;margin-top:10px;font-size:14px}
+.wdays label{display:flex;align-items:center;gap:6px;margin:0;font-weight:600;color:var(--ink);cursor:pointer}
+.wdays input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--pri)}
 /* タイムライン */
 .tl li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
 .tl .av{width:34px;height:34px;border-radius:50%;background:var(--tint);color:var(--pri);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
@@ -490,7 +490,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <details><summary>戦闘力とチャート</summary><ul>
       <li>チェックインと記録のポイントの合計が「戦闘力」です。株価のようなチャートで、上がった日は赤、下がった日は青で表示されます。</li>
       <li>2日以上チェックインも記録もないと、2日目から1日ごとに戦闘力が2%ずつ下がります。</li>
-      <li>ホームの「残業した」を押した日は、休んでも戦闘力が下がりません。その日にジムに行けばポイント+10%です。「夜勤だった」日は+5%です。昨日の分も後から押せます。</li>
+      <li>ホームの「残業した」を押した日は、休んでも戦闘力が下がりません。その日にジムに行けばポイント+10%です。「夜勤だった」日は+5%です。</li>
       <li>種目ごとの係数と計算方法は、記録タブの一番下「ポイントの計算方法と係数一覧」で見られます。</li></ul></details>
     <details><summary>目標・自己ベスト・おすすめ部位</summary><ul>
       <li>ホームの「目標」で、目標体重・種目の目標重量・自由な目標を立てられます。マイページではひとこと目標も書けます。</li>
@@ -1642,12 +1642,12 @@ $('fsum').addEventListener('click',e=>{if(e.target.id==='fgoset')show('set')});
 
 // ---------- 残業日・夜勤日 ----------
 function renderWd(){
-  const td=today(),yd=addDays(td,-1),row=(lb,d)=>{const w=wdOf(d);return `<span class="muted">${lb}</span><button data-wd="${d}" data-k="ot" class="${w.ot?'on':''}">残業した</button><button data-wd="${d}" data-k="ns" class="${w.ns?'on':''}">夜勤だった</button>`};
-  $('wdays').innerHTML=row('今日',td)+row('昨日',yd);
+  const td=today(),w0=wdOf(td);
+  $('wdays').innerHTML=`<label><input type="checkbox" data-wd="${td}" data-k="ot"${w0.ot?' checked':''}>今日は残業</label><label><input type="checkbox" data-wd="${td}" data-k="ns"${w0.ns?' checked':''}>今日は夜勤</label>`;
   const w=wdOf(td),msg=[];if(w.ot)msg.push(`残業日：今日のポイント+${Math.round(R('otB')*100)}%・休んでも戦闘力は減りません`);if(w.ns)msg.push(`夜勤日：今日のポイント+${Math.round(R('nsB')*100)}%`);
   $('wdnote').textContent=msg.join('　')||`残業した日は休んでも戦闘力が減らず、ジムに来たら+${Math.round(R('otB')*100)}%。夜勤の日は+${Math.round(R('nsB')*100)}%。`;
 }
-$('wdays').addEventListener('click',e=>{const b=e.target.closest('[data-wd]');if(!b)return;const d=b.dataset.wd,k=b.dataset.k;
+$('wdays').addEventListener('change',e=>{const b=e.target.closest('[data-wd]');if(!b)return;const d=b.dataset.wd,k=b.dataset.k;
   const w=Object.assign({},wdOf(d));if(w[k])delete w[k];else w[k]=1;if(Object.keys(w).length)S.wd[d]=w;else delete S.wd[d];
   // 古い記録は90日分だけ残す
   const lim=addDays(today(),-120);for(const x in S.wd)if(x<lim)delete S.wd[x];
