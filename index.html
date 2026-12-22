@@ -390,6 +390,12 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <div class="chd"><h2>重量の伸び</h2><select id="pgex" style="width:auto;max-width:55%;min-height:36px;padding:4px 8px"></select></div>
     <div id="pgchart"></div>
   </div>
+  <div class="card hide" id="pmlcard">
+    <h2>トレーニング記録</h2>
+    <p class="muted" style="margin:0;font-size:12px">記録をタップすると修正、×で削除できます。自己ベストやグラフも自動で直ります。</p>
+    <ul class="logs" id="pmlog"></ul>
+    <button class="ghost hide" id="pmlmore" style="width:100%;margin-top:10px">もっと見る</button>
+  </div>
   <div class="card" id="pbcard">
     <h2>自己ベスト</h2>
     <ul class="logs" id="pblist"></ul>
@@ -1188,8 +1194,19 @@ $('rp').addEventListener('click',()=>{restEnd+=15000;if(!restIv){$('rest').class
 $('rx').addEventListener('click',()=>{clearInterval(restIv);restIv=null;$('rest').classList.add('hide')});
 $('rseg').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;S.rest=+b.dataset.s;save();renderSet()});
 // ---------- 記録する／修正する ----------
-let editId=null;
-function endEdit(){editId=null;$('ladd').textContent='記録する';$('lcancel').classList.add('hide')}
+let editId=null,editFrom='';
+// 記録の修正を始める（記録タブ・マイページの両方から）
+function startEdit(id,from){
+  const l=S.logs.find(x=>x.id===id);if(!l||!exById(l.ex)){toast('この種目は修正できません');return}
+  editFrom=from||'';
+  if(from)show('log');
+  for(const x of $('lmode').children)x.classList.toggle('on',x.dataset.m==='t');$('lgT').classList.remove('hide');$('lgF').classList.add('hide');
+  $('ld').value=l.d;$('lpart').value='';fillEx();$('lex').value=l.ex;onEx();
+  $('fw').value=l.w||'';$('fr').value=l.r||'';$('fs').value=l.s||1;if(l.sec)$('fsec').value=l.sec;if(l.min)$('fmin').value=l.min;if(l.kmh)$('fkmh').value=l.kmh;if(l.lv)$('flv').value=l.lv;
+  editId=l.id;$('ladd').textContent='この記録を修正する';$('lcancel').classList.remove('hide');$('lcancel').textContent=from==='prof'?'修正をやめてマイページに戻る':'修正をやめる';
+  calcPv();renderLog();window.scrollTo({top:0,behavior:'smooth'});
+}
+function endEdit(){editId=null;$('ladd').textContent='記録する';$('lcancel').classList.add('hide');if(editFrom==='prof'){editFrom='';profId='me';show('prof')}editFrom=''}
 $('lcancel').addEventListener('click',()=>{endEdit();onEx()});
 $('ladd').addEventListener('click',()=>{
   const ex=exById($('lex').value);if(!ex)return;
@@ -1199,7 +1216,7 @@ $('ladd').addEventListener('click',()=>{
   if(d>today()){toast('未来の日付には記録できません');return}
   const cm=chalMul(d,ex),rec={d,ex:ex.id,name:ex.name,type:ex.type,w:f.w,r:f.r,s:f.s,sec:f.sec,min:f.min,lv:f.lv,kmh:SPD[ex.id]?f.kmh:undefined,raw:Math.round(raw*cm*10)/10,cm:cm>1||cm<1?cm:undefined};
   const mul=(ciDays().has(d)?1:R('off'))*cm;
-  if(editId){const l=S.logs.find(x=>x.id===editId);if(l)Object.assign(l,rec);endEdit();save();render();onEx();toast(`修正しました（+${fmt(raw*mul)}pt）`);return}
+  if(editId){const l=S.logs.find(x=>x.id===editId);if(l)Object.assign(l,rec);const back=editFrom==='prof';save();endEdit();render();onEx();toast(`修正しました（+${fmt(raw*mul)}pt）${back?'。自己ベストも更新しました':''}`);return}
   const before=bestMap(S.logs.filter(l=>l.ex===ex.id));
   const nl=Object.assign({id:rid(),ts:Date.now()},rec);S.logs.push(nl);
   save();render();onEx();toast(`記録しました！ +${fmt(raw*mul)}pt`);
@@ -1221,10 +1238,7 @@ function renderLog(){
   calcPv();
 }
 $('llist').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');
-  if(!b){const li=e.target.closest('[data-ed]');if(!li)return;const l=S.logs.find(x=>x.id===li.dataset.ed);if(!l||!exById(l.ex)){toast('この種目は修正できません');return}
-    $('lpart').value='';fillEx();$('lex').value=l.ex;onEx();
-    if(l.w!=null)$('fw').value=l.w||'';if(l.r)$('fr').value=l.r;if(l.s)$('fs').value=l.s;if(l.sec)$('fsec').value=l.sec;if(l.min)$('fmin').value=l.min;if(l.kmh)$('fkmh').value=l.kmh;if(l.lv)$('flv').value=l.lv;
-    editId=l.id;$('ladd').textContent='この記録を修正する';$('lcancel').classList.remove('hide');calcPv();renderLog();window.scrollTo({top:0,behavior:'smooth'});return}
+  if(!b){const li=e.target.closest('[data-ed]');if(!li)return;startEdit(li.dataset.ed);return}
   if(await ask('この記録を削除しますか？','削除する')){S.logs=S.logs.filter(l=>l.id!==b.dataset.del);if(editId===b.dataset.del)endEdit();save();render()}});
 $('rplist').addEventListener('click',async e=>{const b=e.target.closest('[data-rp]');if(!b)return;
   const from=b.dataset.rp,to=$('ld').value||today(),xs=S.logs.filter(l=>l.d===from);
@@ -1362,6 +1376,10 @@ function renderGain(){
   $('pgchart').innerHTML=gainSvg(pgSel);
 }
 $('pgex').addEventListener('change',()=>{pgSel=$('pgex').value;renderGain()});
+$('pmlmore').addEventListener('click',()=>{pmlN+=7;renderProf()});
+$('pmlog').addEventListener('click',async e=>{const d=e.target.closest('[data-pdel]');
+  if(d){if(!await ask('この記録を削除しますか？\n自己ベストやグラフも計算し直されます。','削除する'))return;S.logs=S.logs.filter(l=>l.id!==d.dataset.pdel);save();render();renderProf();toast('削除しました');return}
+  const li=e.target.closest('[data-ped]');if(li)startEdit(li.dataset.ped,'prof')});
 for(const id of['trd','rgd','pfd'])$(id).addEventListener('toggle',()=>{const o=$('trd').open||$('rgd').open||$('pfd').open;$('trrecent').classList.toggle('hide',o||!$('trrecent').children.length)});
 // ---------- トロフィー ----------
 const TROPHY=[
@@ -1435,6 +1453,9 @@ function checkTrophies(){
   // 機能追加前から使っている人は、初回だけ静かに付与（タイムラインを埋めないため）
   if(!S.trInit){for(const [id,,,fn] of TROPHY){let ok=false;try{ok=fn()}catch(e){}if(ok&&!S.tr[id])S.tr[id]=today()}S.trInit=1;save();return}
   if(!S.trInit2&&STORES){const vp=visitedPrefs();for(const p of vp)S.tr['pf_'+p]=S.tr['pf_'+p]||today();for(const [r,,ps] of REGIONS)if(ps.every(p=>vp.has(p)))S.tr['rg_'+r]=S.tr['rg_'+r]||today();if(S.checkins.some(c=>c.ov))S.tr.abroad=S.tr.abroad||today();S.trInit2=1;save()}
+  // 記録を修正・削除して条件を満たさなくなった記録系トロフィーは外す
+  let chg=false;for(const [id,,,fn] of TROPHY){if(!S.tr[id]||!['bp60','bp80','bp100','sq100','dl140','chin10','log100'].includes(id))continue;let ok=true;try{ok=fn()}catch(e){}if(!ok){delete S.tr[id];chg=true}}
+  if(chg)save();
   const got=[];
   for(const [id,ic,nm,fn] of TROPHY){if(S.tr[id])continue;let ok=false;try{ok=fn()}catch(e){}if(ok){S.tr[id]=today();got.push(nm);addEv('tr',nm)}}
   // 地方・都道府県・海外（店舗データが読めたときだけ判定）
@@ -1735,7 +1756,7 @@ function renderProf(){
   renderProfExtra(r);
 }
 // ---------- マイページ：ランク・制覇マップ・チェックイン履歴 ----------
-let pHistN=30,pmapObj=null,pLayer=null,pMapKey='';
+let pmlN=7,pHistN=30,pmapObj=null,pLayer=null,pMapKey='';
 const DBSVG='<svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="14" fill="#f59e0b" stroke="#fff" stroke-width="2"/><g fill="#fff"><rect x="6" y="10" width="3" height="10" rx="1"/><rect x="9.5" y="12" width="2.5" height="6" rx="1"/><rect x="18" y="12" width="2.5" height="6" rx="1"/><rect x="21" y="10" width="3" height="10" rx="1"/><rect x="12" y="14" width="6" height="2"/></g></svg>';
 function chList(r){
   const a=Array.isArray(r.ch)?r.ch:[];
@@ -1753,6 +1774,11 @@ function renderProfExtra(r){
   $('trrecent').innerHTML=rec.map(t=>trCell(t,true)).join('');
   const anyOpen=$('trd').open||$('rgd').open||$('pfd').open;$('trrecent').classList.toggle('hide',anyOpen||!rec.length);
   if(r.me)renderGain();else $('pgcard').classList.add('hide');
+  // 自分のトレーニング記録（新しい日から）
+  $('pmlcard').classList.toggle('hide',!r.me||!S.logs.length);
+  if(r.me&&S.logs.length){const ds=[...new Set(S.logs.map(l=>l.d))].sort().reverse(),show2=ds.slice(0,pmlN),wd='日月火水木金土';
+    $('pmlog').innerHTML=show2.map(d=>`<li style="display:block;border-bottom:0;padding:10px 0 2px"><b>${d.slice(0,4)}/${d.slice(5).replace('-','/')}（${wd[pd(d).getDay()]}）</b></li>`+S.logs.filter(l=>l.d===d).sort((a,b)=>a.ts-b.ts).map(l=>`<li data-ped="${l.id}" style="cursor:pointer"><div><b>${esc(l.name)}</b><div class="muted">${esc(desc(l))}</div></div><span class="pt">+${fmt(logPts(l))}</span><button class="x" data-pdel="${l.id}" aria-label="削除">×</button></li>`).join('')).join('');
+    $('pmlmore').classList.toggle('hide',ds.length<=pmlN)}
   $('pbwcard').classList.toggle('hide',!r.me||S.bwlog.length<1);if(r.me)$('pbw').innerHTML=bwSvg()||'<p class="muted">体重を記録するとグラフが出ます</p>';
   const pbs=r.me?Object.values(bestMap(S.logs)).sort((a,b)=>(a.u==='kg'?0:1)-(b.u==='kg'?0:1)||b.v-a.v).slice(0,15).map(b=>({n:b.name.replace(/（.*?）/g,''),v:b.v,u:b.u,d:b.d})):(r.pb||[]);
   $('pbcard').classList.toggle('hide',!pbs.length&&!r.me);
