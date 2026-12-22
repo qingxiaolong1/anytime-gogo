@@ -377,7 +377,10 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <div id="pgoals"></div>
   </div>
   <div class="card trbox">
-    <details id="trd"><summary><span class="sh">トロフィー</span><span class="muted" id="trc"></span></summary>
+    <details id="trg2d" open><summary><span class="sh">獲得したトロフィー</span><span class="muted" id="trgc"></span></summary>
+      <div class="trg" id="trgot"></div>
+    </details>
+    <details id="trd"><summary><span class="sh">トロフィー一覧</span><span class="muted" id="trc"></span></summary>
       <div class="trg" id="trg"></div>
     </details>
     <details id="rgd"><summary><span class="sh">地方制覇</span><span class="muted" id="rgc"></span></summary>
@@ -387,7 +390,6 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <details id="pfd"><summary><span class="sh">都道府県</span><span class="muted" id="pfc"></span></summary>
       <div class="pfg" id="pfg"></div>
     </details>
-    <div class="trg" id="trrecent" style="margin-top:4px"></div>
   </div>
   <div class="card hide" id="pbwcard">
     <h2>体重の推移</h2>
@@ -1422,7 +1424,6 @@ $('pmlmore').addEventListener('click',()=>{pmlN+=7;renderProf()});
 $('pmlog').addEventListener('click',async e=>{const d=e.target.closest('[data-pdel]');
   if(d){const dl=S.logs.find(l=>l.id===d.dataset.pdel);if(dl&&!canEditLog(dl)){toast(`${R('editDays')}日より前の記録は削除できません`);return}if(!await ask('この記録を削除しますか？\n自己ベストやグラフも計算し直されます。','削除する'))return;S.logs=S.logs.filter(l=>l.id!==d.dataset.pdel);save();render();renderProf();toast('削除しました');return}
   const li=e.target.closest('[data-ped]');if(li)startEdit(li.dataset.ped,'prof')});
-for(const id of['trd','rgd','pfd'])$(id).addEventListener('toggle',()=>{const o=$('trd').open||$('rgd').open||$('pfd').open;$('trrecent').classList.toggle('hide',o||!$('trrecent').children.length)});
 // ---------- トロフィー ----------
 const TROPHY=[
  ['ci1','door','はじめての来店',()=>S.checkins.length>=1],
@@ -1824,10 +1825,11 @@ function renderProfExtra(r){
   $('rgc').textContent=`${REGIONS.filter(r=>have.includes('rg_'+r[0])).length} / ${REGIONS.length}`;
   $('pfg').innerHTML=PREFS.map(p=>`<span class="${pfs.has(p)?'on':''}">${p.replace(/[都府県]$/,'')}</span>`).join('');
   $('pfc').textContent=`${pfs.size} / 47`;
-  // たたんでいる間は、獲得済みの最新4個だけ見せる
-  const rec=TROPHY.filter(t=>have.includes(t[0])).slice(-4);
-  $('trrecent').innerHTML=rec.map(t=>trCell(t,true)).join('');
-  const anyOpen=$('trd').open||$('rgd').open||$('pfd').open;$('trrecent').classList.toggle('hide',anyOpen||!rec.length);
+  // 獲得したトロフィー（通常＋地方制覇）
+  const gotT=TROPHY.filter(t=>have.includes(t[0])),gotR=REGIONS.filter(r=>have.includes('rg_'+r[0]));
+  $('trgot').innerHTML=gotT.map(t=>trCell(t,true)).join('')+gotR.map(([id,nm,ps])=>`<div class="tr on"><div class="tb">${trIcon(id==='japan'?'jp':'map')}</div>${esc(nm)}</div>`).join('')
+    ||'<p class="muted" style="grid-column:1/-1;margin:4px 0">まだありません。「トロフィー一覧」で取り方を確認できます。</p>';
+  $('trgc').textContent=`${gotT.length+gotR.length}個`;
   if(r.me)renderGain();else $('pgcard').classList.add('hide');
   // 自分のトレーニング記録（新しい日から）
   $('pmlcard').classList.toggle('hide',!r.me||!S.logs.length);
