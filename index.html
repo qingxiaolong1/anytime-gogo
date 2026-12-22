@@ -115,6 +115,10 @@ body:has(#rest:not(.hide)){padding-bottom:calc(130px + env(safe-area-inset-botto
 .pfg{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 .pfg span{font-size:12px;padding:4px 7px;border-radius:12px;background:var(--soft);color:var(--sub);box-shadow:inset 0 0 0 1px var(--line)}
 .pfg span.on{background:linear-gradient(145deg,#8f6cf2,#5b2fc9);color:#fff;box-shadow:none;font-weight:700}
+/* 残業・夜勤 */
+.wdays{display:grid;grid-template-columns:3.2em 1fr 1fr;gap:6px;align-items:center;margin-top:10px;font-size:13px}
+.wdays button{min-height:36px;font-size:13px;padding:0 8px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-weight:600}
+.wdays button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
 /* タイムライン */
 .tl li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
 .tl .av{width:34px;height:34px;border-radius:50%;background:var(--tint);color:var(--pri);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
@@ -209,6 +213,8 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
     <button id="ci">チェックイン</button>
     <div class="muted" id="cis" style="margin-top:8px;text-align:center"></div>
     <div style="text-align:center"><button class="linkbtn" id="cimap">店舗を地図で選ぶ</button></div>
+    <div class="wdays" id="wdays"></div>
+    <p class="muted" id="wdnote" style="margin:4px 0 0;font-size:12px;text-align:center"></p>
     <div class="stats">
       <div><b id="stk">0</b><span>連続日数</span></div>
       <div><b id="tci">0</b><span>累計来店</span></div>
@@ -484,6 +490,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <details><summary>戦闘力とチャート</summary><ul>
       <li>チェックインと記録のポイントの合計が「戦闘力」です。株価のようなチャートで、上がった日は赤、下がった日は青で表示されます。</li>
       <li>2日以上チェックインも記録もないと、2日目から1日ごとに戦闘力が2%ずつ下がります。</li>
+      <li>ホームの「残業した」を押した日は、休んでも戦闘力が下がりません。その日にジムに行けばポイント+10%です。「夜勤だった」日は+5%です。昨日の分も後から押せます。</li>
       <li>種目ごとの係数と計算方法は、記録タブの一番下「ポイントの計算方法と係数一覧」で見られます。</li></ul></details>
     <details><summary>目標・自己ベスト・おすすめ部位</summary><ul>
       <li>ホームの「目標」で、目標体重・種目の目標重量・自由な目標を立てられます。マイページではひとこと目標も書けます。</li>
@@ -746,7 +753,7 @@ try{const j=JSON.parse(localStorage.getItem(KEY));S=j&&j.v?Object.assign(def(),j
 S.pv=Object.assign({chart:true,time:true,detail:true},S.pv);
 const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'').trim();
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
-S.rest=S.rest==null?90:S.rest;S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
+S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('保存できませんでした（プライベートモード等）')}pushSoon()};
 save();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
@@ -881,8 +888,8 @@ function cloudInit(){
 const allEx=()=>{const o=rules().ex||{};return EX.map(a=>{const x=o[a[0]]||{};return{id:a[0],name:a[1],part:a[2],type:a[3],coef:typeof x.c==='number'?x.c:a[4],bwr:typeof x.b==='number'?x.b:(a[5]||0)}}).concat(S.custom)};
 const exById=id=>allEx().find(e=>e.id===id);
 // ---------- ポイントのルール（管理者が編集 → config/admin.rules） ----------
-const RDEF={off:0.5,decay:0.02,ciBase:100,ciStep:10,ciWeek:300,ciExtra:0,bRef:65,bExp:0.67,bMin:0.75,bMax:1.3,bStd:22};
-const RLBL={off:['未チェックイン日の倍率',0.05],decay:['サボり減衰（1日あたり）',0.005],ciBase:['チェックイン基本pt',10],ciStep:['連続ボーナス/日',1],ciWeek:['7日連続ボーナス',10],ciExtra:['同じ日の2店舗目以降pt',10],bRef:['体格の基準体重kg',1],bExp:['体格の効き具合（指数）',0.01],bMin:['体格係数の下限',0.05],bMax:['体格係数の上限',0.05],bStd:['標準体重のBMI',0.5]};
+const RDEF={off:0.5,decay:0.02,otB:0.1,nsB:0.05,ciBase:100,ciStep:10,ciWeek:300,ciExtra:0,bRef:65,bExp:0.67,bMin:0.75,bMax:1.3,bStd:22};
+const RLBL={off:['未チェックイン日の倍率',0.05],decay:['サボり減衰（1日あたり）',0.005],otB:['残業日ボーナス（0.1＝10%）',0.01],nsB:['夜勤日ボーナス（0.05＝5%）',0.01],ciBase:['チェックイン基本pt',10],ciStep:['連続ボーナス/日',1],ciWeek:['7日連続ボーナス',10],ciExtra:['同じ日の2店舗目以降pt',10],bRef:['体格の基準体重kg',1],bExp:['体格の効き具合（指数）',0.01],bMin:['体格係数の下限',0.05],bMax:['体格係数の上限',0.05],bStd:['標準体重のBMI',0.5]};
 const rules=()=>acfg.rules||S.rules||{};
 const R=k=>{const v=rules()[k];return typeof v==='number'&&isFinite(v)?v:RDEF[k]};
 // 体格係数：身長から出す標準体重と実際の体重の平均を「実効体重」とし、基準体重との比で補正（重い人ほど小さく、軽い人ほど大きく）
@@ -910,7 +917,10 @@ function sumFrom(from){
   for(const l of S.logs)if(!from||l.d>=from)p+=logPts(l);
   return p;
 }
-const dayPts=d=>S.checkins.filter(c=>c.d===d).reduce((a,c)=>a+c.pts,0)+S.logs.filter(l=>l.d===d).reduce((a,l)=>a+logPts(l),0);
+// 残業日・夜勤日はその日のポイントにボーナス（残業日はサボり減衰もなし）
+const wdOf=d=>(S.wd&&S.wd[d])||{};
+const dayMul=d=>{const w=wdOf(d);return 1+(w.ot?R('otB'):0)+(w.ns?R('nsB'):0)};
+const dayPts=d=>Math.round((S.checkins.filter(c=>c.d===d).reduce((a,c)=>a+c.pts,0)+S.logs.filter(l=>l.d===d).reduce((a,l)=>a+logPts(l),0))*dayMul(d));
 function streak(){
   const set=ciDays(),d=new Date();
   if(!set.has(ymd(d)))d.setDate(d.getDate()-1);
@@ -922,12 +932,13 @@ function streak(){
 function series(){
   const ci=ciDays(),dp={};
   for(const c of S.checkins)dp[c.d]=(dp[c.d]||0)+c.pts;
-  for(const l of S.logs)dp[l.d]=(dp[l.d]||0)+Math.round(l.raw*(ci.has(l.d)?1:.5));
+  for(const l of S.logs)dp[l.d]=(dp[l.d]||0)+Math.round(l.raw*(ci.has(l.d)?1:R('off')));
+  for(const k in dp)dp[k]=Math.round(dp[k]*dayMul(k));
   const ds=Object.keys(dp).sort();if(!ds.length)return[];
   const out=[],end=today(),d=pd(ds[0]);let c=0,idle=0;
   while(ymd(d)<=end){
     const k=ymd(d),v=dp[k]||0,o=c;
-    if(v>0){c=o+v;idle=0}else{idle++;if(idle>=2)c=Math.round(o*(1-R('decay')))}
+    if(v>0){c=o+v;idle=0}else if(wdOf(k).ot){/* 残業日は休んでも減らない */}else{idle++;if(idle>=2)c=Math.round(o*(1-R('decay')))}
     out.push([k,o,c,v]);d.setDate(d.getDate()+1);
   }
   return out;
@@ -1007,7 +1018,7 @@ $('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)sh
 
 // ---------- ホーム ----------
 function renderHome(){
-  checkTrophies();renderChal();renderGoals();renderBal();
+  renderWd();checkTrophies();renderChal();renderGoals();renderBal();
   const sr=series(),p=power(sr),w=weekChg(sr);
   $('pw').textContent=fmt(p);$('ttl').textContent=title(p);
   $('wk').textContent=`今週 ${sgn(w)}`;
@@ -1147,8 +1158,8 @@ function desc(l){
 function calcPv(){
   const ex=exById($('lex').value);if(!ex)return;
   const raw=rawScore(ex,form()),ci=ciDays().has($('ld').value||today());
-  const cmv=chalMul($('ld').value||today(),ex);$('pvv').textContent='+'+fmt(raw*(ci?1:R('off'))*cmv);
-  $('pvn').textContent=(ci?'チェックイン済み：100%加算':`未チェックインの日：${Math.round(R('off')*100)}%加算`)+(ex.type!=='c'?`・体格係数×${myK().toFixed(2)}`:'')+(cmv!==1?`・チャレンジ×${cmv}`:'');
+  const cmv=chalMul($('ld').value||today(),ex);$('pvv').textContent='+'+fmt(raw*(ci?1:R('off'))*cmv*dayMul($('ld').value||today()));
+  $('pvn').textContent=(ci?'チェックイン済み：100%加算':`未チェックインの日：${Math.round(R('off')*100)}%加算`)+(ex.type!=='c'?`・体格係数×${myK().toFixed(2)}`:'')+(cmv!==1?`・チャレンジ×${cmv}`:'')+(dayMul($('ld').value||today())>1?`・${wdOf($('ld').value||today()).ot?'残業':''}${wdOf($('ld').value||today()).ot&&wdOf($('ld').value||today()).ns?'・':''}${wdOf($('ld').value||today()).ns?'夜勤':''}ボーナス×${dayMul($('ld').value||today()).toFixed(2)}`:'');
 }
 $('lpart').addEventListener('change',fillEx);
 $('lex').addEventListener('change',onEx);
@@ -1628,6 +1639,19 @@ $('fsave').addEventListener('click',()=>{const d=fDate();if(d>today()){toast('�
 $('flist').addEventListener('change',e=>{const id=e.target.dataset.fk;if(!id)return;const f=S.food.find(x=>x.id===id),v=parseFloat(e.target.value);if(!f||!(v>=0)){renderFood();return}f.k=Math.round(v);save();renderFood();toast('カロリーを修正しました')});
 $('flist').addEventListener('click',async e=>{const b=e.target.closest('[data-fdel]');if(!b)return;if(!await ask('この食事を削除しますか？','削除する'))return;S.food=S.food.filter(f=>f.id!==b.dataset.fdel);save();renderFood()});
 $('fsum').addEventListener('click',e=>{if(e.target.id==='fgoset')show('set')});
+
+// ---------- 残業日・夜勤日 ----------
+function renderWd(){
+  const td=today(),yd=addDays(td,-1),row=(lb,d)=>{const w=wdOf(d);return `<span class="muted">${lb}</span><button data-wd="${d}" data-k="ot" class="${w.ot?'on':''}">残業した</button><button data-wd="${d}" data-k="ns" class="${w.ns?'on':''}">夜勤だった</button>`};
+  $('wdays').innerHTML=row('今日',td)+row('昨日',yd);
+  const w=wdOf(td),msg=[];if(w.ot)msg.push(`残業日：今日のポイント+${Math.round(R('otB')*100)}%・休んでも戦闘力は減りません`);if(w.ns)msg.push(`夜勤日：今日のポイント+${Math.round(R('nsB')*100)}%`);
+  $('wdnote').textContent=msg.join('　')||`残業した日は休んでも戦闘力が減らず、ジムに来たら+${Math.round(R('otB')*100)}%。夜勤の日は+${Math.round(R('nsB')*100)}%。`;
+}
+$('wdays').addEventListener('click',e=>{const b=e.target.closest('[data-wd]');if(!b)return;const d=b.dataset.wd,k=b.dataset.k;
+  const w=Object.assign({},wdOf(d));if(w[k])delete w[k];else w[k]=1;if(Object.keys(w).length)S.wd[d]=w;else delete S.wd[d];
+  // 古い記録は90日分だけ残す
+  const lim=addDays(today(),-120);for(const x in S.wd)if(x<lim)delete S.wd[x];
+  save();render();toast(w[k]?(k==='ot'?'残業日にしました（ボーナス＋減衰なし）':'夜勤日にしました（ボーナス）'):'解除しました')});
 
 // ---------- 部位バランスと今日のおすすめ ----------
 const BPARTS=['胸','背中','肩','脚','腕','腹'];
