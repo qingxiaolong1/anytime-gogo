@@ -289,7 +289,8 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
       <div data-t="c" id="flvw"><label for="flv">強度</label><select id="flv"><option value="1">ゆっくり</option><option value="1.3" selected>ふつう</option><option value="1.6">きつい</option></select></div>
     </div>
     <div class="pv"><div><div class="muted">この記録の戦闘力</div><div class="muted" id="pvn"></div></div><b id="pvv">0</b></div>
-    <button id="ladd" style="width:100%;margin-top:12px">記録する</button>
+    <p class="muted" id="locknote" style="margin:10px 0 0;font-size:12px"></p>
+    <button id="ladd" style="width:100%;margin-top:8px">記録する</button>
     <button class="ghost hide" id="lcancel" style="width:100%;margin-top:8px">修正をやめる</button>
   </div>
   <div class="card">
@@ -480,7 +481,8 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
       <li>重量・回数・セットを入れて「記録する」。チェックインしていない日の記録は50%になります。</li>
       <li>記録すると休憩タイマーが自動で始まります（秒数は設定で変更）。</li>
       <li>「前回のメニューをまとめて記録」で、過去の日のメニューを丸ごとコピーできます。</li>
-      <li>記録をタップすると修正、×で削除できます。</li>
+      <li>新しい記録は、チェックインした日にジムの中でだけ付けられます（記録するときに現在地を確認します）。</li>
+      <li>記録をタップすると修正、×で削除できます（1週間以内の記録だけ）。それより前の記録を直したいときは、管理者に制限を解除してもらってください。</li>
       <li>トレッドミルは時速を入れると、速いほどポイントが増えます。</li></ul></details>
     <details><summary>食事とカロリー</summary><ul>
       <li>記録タブの上で「食事」に切り替えます。「牛丼大盛りと味噌汁、コーラ」のように文章で書いて「カロリーを計算」を押すと、おおよそのカロリーが出ます。「2杯」「大盛り」「半分」も読み取ります。</li>
@@ -878,7 +880,7 @@ function cloudInit(){
     if(!u)u=(await au.signInAnonymously()).user;
     uid=u.uid;cloudErr='';renderAcct();au.onAuthStateChanged(()=>renderAcct());
     if(!cfgOn){cfgOn=true;fs.collection('config').doc('admin').onSnapshot(d=>{acfg=Object.assign({blocked:[],names:{},resets:{}},d.exists?d.data():{});if(JSON.stringify(acfg.chal||null)!==JSON.stringify(S.chal||null)){S.chal=acfg.chal||null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}renderHome()}
-  if(JSON.stringify(acfg.rules||null)!==JSON.stringify(S.rules||null)){S.rules=acfg.rules||null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}if(acfg.resets&&acfg.resets[uid]){wipeSelf();return}listen()},()=>{cfgOn=false})}
+  if(JSON.stringify(acfg.rules||null)!==JSON.stringify(S.rules||null)){S.rules=acfg.rules||null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}if(acfg.resets&&acfg.resets[uid]){wipeSelf();return}if(JSON.stringify(acfg.unlock||{})!==JSON.stringify(S.unlockCache||{})){S.unlockCache=acfg.unlock||{};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}listen()},()=>{cfgOn=false})}
     listen();push();
     return true;
   })().catch(e=>{cloudP=null;cloudErr=e.code||e.message;setSync('同期エラー：'+cloudErr);throw e});
@@ -888,8 +890,8 @@ function cloudInit(){
 const allEx=()=>{const o=rules().ex||{};return EX.map(a=>{const x=o[a[0]]||{};return{id:a[0],name:a[1],part:a[2],type:a[3],coef:typeof x.c==='number'?x.c:a[4],bwr:typeof x.b==='number'?x.b:(a[5]||0)}}).concat(S.custom)};
 const exById=id=>allEx().find(e=>e.id===id);
 // ---------- ポイントのルール（管理者が編集 → config/admin.rules） ----------
-const RDEF={off:0.5,decay:0.02,otB:0.1,nsB:0.05,ciBase:100,ciStep:10,ciWeek:300,ciExtra:0,bRef:65,bExp:0.67,bMin:0.75,bMax:1.3,bStd:22};
-const RLBL={off:['未チェックイン日の倍率',0.05],decay:['サボり減衰（1日あたり）',0.005],otB:['残業日ボーナス（0.1＝10%）',0.01],nsB:['夜勤日ボーナス（0.05＝5%）',0.01],ciBase:['チェックイン基本pt',10],ciStep:['連続ボーナス/日',1],ciWeek:['7日連続ボーナス',10],ciExtra:['同じ日の2店舗目以降pt',10],bRef:['体格の基準体重kg',1],bExp:['体格の効き具合（指数）',0.01],bMin:['体格係数の下限',0.05],bMax:['体格係数の上限',0.05],bStd:['標準体重のBMI',0.5]};
+const RDEF={lock:1,editDays:7,off:0.5,decay:0.02,otB:0.1,nsB:0.05,ciBase:100,ciStep:10,ciWeek:300,ciExtra:0,bRef:65,bExp:0.67,bMin:0.75,bMax:1.3,bStd:22};
+const RLBL={lock:['記録の制限（1＝ジム内のみ記録、0＝制限なし）',1],editDays:['記録を修正できる日数',1],off:['未チェックイン日の倍率',0.05],decay:['サボり減衰（1日あたり）',0.005],otB:['残業日ボーナス（0.1＝10%）',0.01],nsB:['夜勤日ボーナス（0.05＝5%）',0.01],ciBase:['チェックイン基本pt',10],ciStep:['連続ボーナス/日',1],ciWeek:['7日連続ボーナス',10],ciExtra:['同じ日の2店舗目以降pt',10],bRef:['体格の基準体重kg',1],bExp:['体格の効き具合（指数）',0.01],bMin:['体格係数の下限',0.05],bMax:['体格係数の上限',0.05],bStd:['標準体重のBMI',0.5]};
 const rules=()=>acfg.rules||S.rules||{};
 const R=k=>{const v=rules()[k];return typeof v==='number'&&isFinite(v)?v:RDEF[k]};
 // 体格係数：身長から出す標準体重と実際の体重の平均を「実効体重」とし、基準体重との比で補正（重い人ほど小さく、軽い人ほど大きく）
@@ -1204,11 +1206,35 @@ $('rm').addEventListener('click',()=>{restEnd-=15000;restTick()});
 $('rp').addEventListener('click',()=>{restEnd+=15000;if(!restIv){$('rest').classList.remove('over');restIv=setInterval(restTick,250)}restTick()});
 $('rx').addEventListener('click',()=>{clearInterval(restIv);restIv=null;$('rest').classList.add('hide')});
 $('rseg').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;S.rest=+b.dataset.s;save();renderSet()});
+// ---------- 記録の制限（ジムにいる時だけ新しく記録できる） ----------
+const unlocked=()=>{const u=(acfg.unlock||S.unlockCache||{})[uid];return !!(u&&u>Date.now())};
+const lockOn=()=>R('lock')>=1&&!unlocked();
+const canEditLog=l=>!lockOn()||(Date.now()-(l.ts||pd(l.d).getTime()))<=R('editDays')*864e5;
+let recOkUntil=0;
+function getPos(){return new Promise((ok,ng)=>{if(!navigator.geolocation){ng(new Error('この端末では位置情報が使えません'));return}
+  navigator.geolocation.getCurrentPosition(p=>ok(p.coords),e=>ng(new Error({1:'位置情報の許可がありません',2:'位置を取得できませんでした',3:'位置の取得がタイムアウトしました'}[e.code]||'位置情報エラー')),{enableHighAccuracy:true,timeout:20000,maximumAge:60000})})}
+// 新しい記録の前に：今日チェックイン済み＋今ジムの範囲内か（確認できたら15分は再確認しない）
+async function recGuard(d){
+  if(!lockOn())return true;
+  if(d!==today()){toast('新しい記録は当日分だけです（過去の日付は管理者の解除が必要です）');return false}
+  const tc=S.checkins.filter(c=>c.d===today());
+  if(!tc.length){toast('先にジムでチェックインしてください');show('home');return false}
+  if(Date.now()<recOkUntil)return true;
+  toast('ジムにいるか確認しています…');
+  let c;try{c=await getPos()}catch(e){toast(e.message+'。ジムの中で記録してください');return false}
+  const slack=Math.min(c.accuracy||0,100),lim=S.radius+slack;
+  if(tc.some(x=>x.ov)&&(c.latitude<20||c.latitude>46||c.longitude<122||c.longitude>154)){recOkUntil=Date.now()+15*6e4;return true}
+  let best=Infinity;try{await loadStores();for(const st of STORES)best=Math.min(best,hav(c.latitude,c.longitude,st.lat,st.lng))}catch(e){}
+  if(S.store)best=Math.min(best,hav(c.latitude,c.longitude,S.store.lat,S.store.lng));
+  if(best>lim){toast(`ジムの範囲外です（一番近い店舗まで約${fmt(Math.round(best))}m）。ジムの中で記録してください`);return false}
+  recOkUntil=Date.now()+15*6e4;return true;
+}
 // ---------- 記録する／修正する ----------
 let editId=null,editFrom='';
 // 記録の修正を始める（記録タブ・マイページの両方から）
 function startEdit(id,from){
   const l=S.logs.find(x=>x.id===id);if(!l||!exById(l.ex)){toast('この種目は修正できません');return}
+  if(!canEditLog(l)){toast(`${R('editDays')}日より前の記録は修正できません（管理者に解除してもらうと修正できます）`);return}
   editFrom=from||'';
   if(from)show('log');
   for(const x of $('lmode').children)x.classList.toggle('on',x.dataset.m==='t');$('lgT').classList.remove('hide');$('lgF').classList.add('hide');
@@ -1219,12 +1245,14 @@ function startEdit(id,from){
 }
 function endEdit(){editId=null;$('ladd').textContent='記録する';$('lcancel').classList.add('hide');if(editFrom==='prof'){editFrom='';profId='me';show('prof')}editFrom=''}
 $('lcancel').addEventListener('click',()=>{endEdit();onEx()});
-$('ladd').addEventListener('click',()=>{
+$('ladd').addEventListener('click',async()=>{
   const ex=exById($('lex').value);if(!ex)return;
   const f=form(),raw=rawScore(ex,f);
   if(raw<=0){toast('回数や重量・時間を入力してください');return}
   const d=$('ld').value||today();
   if(d>today()){toast('未来の日付には記録できません');return}
+  if(editId){const el=S.logs.find(x=>x.id===editId);if(el&&!canEditLog(el)){toast(`${R('editDays')}日より前の記録は修正できません`);return}if(lockOn()&&d!==(el&&el.d)&&d!==today()){toast('日付を過去に動かすことはできません');return}}
+  else if(!await recGuard(d))return;
   const cm=chalMul(d,ex),rec={d,ex:ex.id,name:ex.name,type:ex.type,w:f.w,r:f.r,s:f.s,sec:f.sec,min:f.min,lv:f.lv,kmh:SPD[ex.id]?f.kmh:undefined,raw:Math.round(raw*cm*10)/10,cm:cm>1||cm<1?cm:undefined};
   const mul=(ciDays().has(d)?1:R('off'))*cm;
   if(editId){const l=S.logs.find(x=>x.id===editId);if(l)Object.assign(l,rec);const back=editFrom==='prof';save();endEdit();render();onEx();toast(`修正しました（+${fmt(raw*mul)}pt）${back?'。自己ベストも更新しました':''}`);return}
@@ -1237,6 +1265,7 @@ $('ladd').addEventListener('click',()=>{
 });
 function renderLog(){
   renderFood();
+  $('locknote').textContent=lockOn()?`新しい記録は、チェックインした日にジムの中でだけ付けられます。修正・削除は${R('editDays')}日以内の記録だけです。`:(unlocked()?'管理者が記録の制限を解除中です（チェックインなしで記録・修正できます）':'');
   const d=$('ld').value||today(),ls=S.logs.filter(l=>l.d===d).sort((a,b)=>a.ts-b.ts);
   $('lh').textContent=`${d===today()?'今日':d.slice(5).replace('-','/')}の記録（${fmt(ls.reduce((a,l)=>a+logPts(l),0))}pt）`;
   $('llist').innerHTML=ls.length?ls.map(l=>`<li data-ed="${l.id}" style="cursor:pointer${l.id===editId?';background:var(--tint)':''}"><div><b>${esc(l.name)}</b><div class="muted">${esc(desc(l))}</div></div><span class="pt">+${fmt(logPts(l))}</span><button class="x" data-del="${l.id}" aria-label="削除">×</button></li>`).join(''):'<li class="muted">まだ記録がありません</li>';
@@ -1250,9 +1279,11 @@ function renderLog(){
 }
 $('llist').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');
   if(!b){const li=e.target.closest('[data-ed]');if(!li)return;startEdit(li.dataset.ed);return}
+  {const dl=S.logs.find(l=>l.id===b.dataset.del);if(dl&&!canEditLog(dl)){toast(`${R('editDays')}日より前の記録は削除できません`);return}}
   if(await ask('この記録を削除しますか？','削除する')){S.logs=S.logs.filter(l=>l.id!==b.dataset.del);if(editId===b.dataset.del)endEdit();save();render()}});
 $('rplist').addEventListener('click',async e=>{const b=e.target.closest('[data-rp]');if(!b)return;
   const from=b.dataset.rp,to=$('ld').value||today(),xs=S.logs.filter(l=>l.d===from);
+  if(!await recGuard(to))return;
   if(!await ask(`${from.slice(5).replace('-','/')}のメニュー（${xs.length}種目）を、${to===today()?'今日':to.slice(5).replace('-','/')}の記録としてコピーしますか？`,'記録する'))return;
   let n=0,t=Date.now();
   for(const l of xs){const ex=exById(l.ex);if(!ex)continue;const f={w:+l.w||0,r:+l.r||0,s:+l.s||1,sec:+l.sec||0,min:+l.min||0,lv:+l.lv||1.3,kmh:+l.kmh||0};const raw=rawScore(ex,f);if(raw<=0)continue;
@@ -1389,7 +1420,7 @@ function renderGain(){
 $('pgex').addEventListener('change',()=>{pgSel=$('pgex').value;renderGain()});
 $('pmlmore').addEventListener('click',()=>{pmlN+=7;renderProf()});
 $('pmlog').addEventListener('click',async e=>{const d=e.target.closest('[data-pdel]');
-  if(d){if(!await ask('この記録を削除しますか？\n自己ベストやグラフも計算し直されます。','削除する'))return;S.logs=S.logs.filter(l=>l.id!==d.dataset.pdel);save();render();renderProf();toast('削除しました');return}
+  if(d){const dl=S.logs.find(l=>l.id===d.dataset.pdel);if(dl&&!canEditLog(dl)){toast(`${R('editDays')}日より前の記録は削除できません`);return}if(!await ask('この記録を削除しますか？\n自己ベストやグラフも計算し直されます。','削除する'))return;S.logs=S.logs.filter(l=>l.id!==d.dataset.pdel);save();render();renderProf();toast('削除しました');return}
   const li=e.target.closest('[data-ped]');if(li)startEdit(li.dataset.ped,'prof')});
 for(const id of['trd','rgd','pfd'])$(id).addEventListener('toggle',()=>{const o=$('trd').open||$('rgd').open||$('pfd').open;$('trrecent').classList.toggle('hide',o||!$('trrecent').children.length)});
 // ---------- トロフィー ----------
@@ -1918,8 +1949,8 @@ async function admLoad(){
     $('admsum').textContent=`登録 ${aRows.length}件（合言葉 ${new Set(aRows.map(r=>r.g)).size}種類）`;
     $('admlist').innerHTML=aRows.map((r,i)=>{const t=new Date(+r.x.t||0),nm=cfg.names[r.id];
       return `<li><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(nm||r.x.n||'名無し')}${nm?`（元：${esc(r.x.n)}）`:''}</b><span class="pt">${fmt(+r.x.p||0)}</span></div>
-      <div class="muted">合言葉：${esc(r.g)}・更新 ${t.getMonth()+1}/${t.getDate()} ${hm(+r.x.t||0)}・ID ${esc(r.id.slice(0,6))}${cfg.blocked.includes(r.id)?'・<b>除外中</b>':''}</div>
-      <div class="ar"><button class="ghost" data-a="ren" data-i="${i}">表示名を変更</button><button class="ghost" data-a="wipe" data-i="${i}">削除（再登録OK）</button><button class="ghost" data-a="del" data-i="${i}" style="color:#d33">削除して除外</button></div></li>`}).join('')||'<li class="muted">データはありません</li>';
+      <div class="muted">合言葉：${esc(r.g)}・更新 ${t.getMonth()+1}/${t.getDate()} ${hm(+r.x.t||0)}・ID ${esc(r.id.slice(0,6))}${cfg.blocked.includes(r.id)?'・<b>除外中</b>':''}${(cfg.unlock||{})[r.id]>Date.now()?`・<b style="color:var(--pri)">制限解除中（${new Date(cfg.unlock[r.id]).getMonth()+1}/${new Date(cfg.unlock[r.id]).getDate()} ${hm(cfg.unlock[r.id])}まで）</b>`:''}</div>
+      <div class="ar"><button class="ghost" data-a="ren" data-i="${i}">表示名を変更</button><button class="ghost" data-a="unl" data-i="${i}">${(cfg.unlock||{})[r.id]>Date.now()?'制限の解除を取り消す':'記録の制限を24時間解除'}</button><button class="ghost" data-a="wipe" data-i="${i}">削除（再登録OK）</button><button class="ghost" data-a="del" data-i="${i}" style="color:#d33">削除して除外</button></div></li>`}).join('')||'<li class="muted">データはありません</li>';
     $('admblocked').innerHTML=cfg.blocked.length?cfg.blocked.map(u=>`<li style="display:flex;justify-content:space-between;align-items:center"><span>ID ${esc(u.slice(0,10))}…</span><button class="ghost" data-a="unb" data-u="${esc(u)}" style="min-height:34px;font-size:13px">除外を解除</button></li>`).join(''):'<li class="muted">なし</li>';
   }catch(e){$('admsum').textContent='読み込めませんでした：'+(e.code||e.message)}
 }
@@ -1932,6 +1963,12 @@ $('adm').addEventListener('click',async e=>{
       await r.ref.delete();
       await cfgRef().set({blocked:firebase.firestore.FieldValue.arrayUnion(r.id)},{merge:true});
       toast('削除しました');
+    }else if(a==='unl'){
+      const cfg=await admCfg(),on=(cfg.unlock||{})[r.id]>Date.now();
+      if(on){await cfgRef().set({unlock:{[r.id]:firebase.firestore.FieldValue.delete()}},{merge:true});toast('制限の解除を取り消しました')}
+      else{if(!await ask(`「${r.x.n||'名無し'}」の記録の制限を24時間解除しますか？\nチェックインやジムの範囲に関係なく、記録の追加・過去の日付・古い記録の修正ができるようになります。`,'解除する'))return;
+        await cfgRef().set({unlock:{[r.id]:Date.now()+864e5}},{merge:true});toast('24時間解除しました')}
+      admLoad();return;
     }else if(a==='wipe'){
       if(!await ask(`「${r.x.n||'名無し'}」（合言葉：${r.g}）を削除します。\n本人のスマホのデータとログイン名も次に開いたときに消え、新しく登録し直せるようになります。取り消せません。よろしいですか？`,'削除する','やめる'))return;
       for(const x of aRows.filter(x=>x.id===r.id))await x.ref.delete();
