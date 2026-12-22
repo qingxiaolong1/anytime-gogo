@@ -971,7 +971,9 @@ function drawChart(el,info,data){
   if(Math.abs(ly-14)>16)g+=`<text x="${W}" y="14" text-anchor="end" font-size="10" style="fill:var(--ax)">${fmt(hi)}</text>`;
   if(Math.abs(ly-(H-4))>16)g+=`<text x="${W}" y="${H-4}" text-anchor="end" font-size="10" style="fill:var(--ax)">${fmt(lo)}</text>`;
   g+=`<line x1="0" x2="${W}" y1="${H+1}" y2="${H+1}" style="stroke:var(--grid)"/>`;
-  g+=`<text x="0" y="${H+VH+14}" font-size="10" style="fill:var(--ax)">${md(data[0][0])}</text><text x="${Math.min(cx(n-1),W-R)}" y="${H+VH+14}" text-anchor="end" font-size="10" style="fill:var(--ax)">${md(data[n-1][0])}</text>`;
+  // 日付ラベル：重ならないよう、右端のラベルは最低70px離す（1日分だけなら1つ）
+  g+=`<text x="0" y="${H+VH+14}" font-size="10" style="fill:var(--ax)">${md(data[0][0])}</text>`;
+  if(n>1)g+=`<text x="${Math.min(Math.max(cx(n-1)+bw/2,72),W-R)}" y="${H+VH+14}" text-anchor="end" font-size="10" style="fill:var(--ax)">${md(data[n-1][0])}</text>`;
   g+=`<rect id="${el.id}-sel" x="0" y="0" width="${slot}" height="${H+VH}" fill="#5b2fc9" opacity="0" />`;
   el.innerHTML=`<svg viewBox="0 0 ${W} ${H+VH+18}" height="${H+VH+18}" role="img" aria-label="戦闘力のローソク足チャート">${g}</svg>`;
   el._slot=slot;pick(el,n-1);
