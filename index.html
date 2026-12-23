@@ -310,7 +310,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 details summary{cursor:pointer;font-weight:700;font-size:15px}
 </style>
 <section id="log" class="hide">
-  <div class="seg" id="lmode" style="display:flex;margin:12px 0 0"><button data-m="t" class="on" style="flex:1">トレーニング</button><button data-m="f" style="flex:1">食事</button></div>
+  <div class="seg" id="lmode" style="display:flex;margin:12px 0 0"><button data-m="t" class="on" style="flex:1">トレーニング</button><button data-m="w" style="flex:1">体重</button><button data-m="f" style="flex:1">食事</button></div>
   <div id="lgT">
   <div class="card">
     <h2>トレーニングを記録</h2>
@@ -373,6 +373,13 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
       <div id="coeflist"></div>
     </details>
   </div>
+  </div>
+  <div id="lgW" class="hide">
+    <div class="row" style="margin-top:12px"><div><label for="wbd">日付</label><input type="date" id="wbd"></div><div><label for="wbv">体重(kg)</label><input type="number" id="wbv" inputmode="decimal" step="0.1" min="20" max="250"></div></div>
+    <button id="wbsave" style="width:100%;margin-top:10px">体重を記録</button>
+    <p class="muted" style="font-size:12px;margin:6px 0 0">いちばん新しい日付の体重は、設定のプロフィールの体重（戦闘力の体格係数）にも反映されます。</p>
+    <div id="wbchart" style="margin-top:14px"></div>
+    <ul class="logs" id="wblist" style="margin-top:8px"></ul>
   </div>
   <div id="lgF" class="hide">
   <div class="card">
@@ -822,7 +829,7 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.1.0';
+const BUILD='2.2.0';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 setTimeout(checkUpdate,1500);try{document.getElementById('appver').textContent=BUILD}catch(e){}document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
@@ -1865,7 +1872,21 @@ function drawPend(){
   if(fPend.length)$('fsave').textContent=`${fMeal}ごはんとして記録（合計 ${fmt(fPend.reduce((a,x)=>a+pendK(x),0))}kcal）`.replace('間食ごはん','間食');
 }
 $('lmode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;for(const x of $('lmode').children)x.classList.toggle('on',x===b);
-  $('lgT').classList.toggle('hide',b.dataset.m!=='t');$('lgF').classList.toggle('hide',b.dataset.m!=='f');if(b.dataset.m==='f'){if(!$('fdd').value)$('fdd').value=today();loadFoods().then(renderFood).catch(()=>toast('料理データを読み込めませんでした'));renderFood()}});
+  $('lgT').classList.toggle('hide',b.dataset.m!=='t');$('lgW').classList.toggle('hide',b.dataset.m!=='w');$('lgF').classList.toggle('hide',b.dataset.m!=='f');if(b.dataset.m==='w')renderBw();if(b.dataset.m==='f'){if(!$('fdd').value)$('fdd').value=today();loadFoods().then(renderFood).catch(()=>toast('料理データを読み込めませんでした'));renderFood()}});
+// ---------- 体重の記録（記録タブ） ----------
+function setBw(d,v){S.bwlog=S.bwlog.filter(x=>x.d!==d);S.bwlog.push({d,kg:v});S.bwlog.sort((a,b)=>a.d<b.d?-1:1);
+  const latest=S.bwlog[S.bwlog.length-1];if(latest)S.bw=latest.kg;try{$('sbw').value=S.bw}catch(e){}}
+function renderBw(){if(!$('wbd').value)$('wbd').value=today();if(!$('wbv').value)$('wbv').value=S.bw||'';
+  $('wbchart').innerHTML=bwSvg()||'<p class="muted">2日分以上記録するとグラフが出ます</p>';
+  const a=S.bwlog.slice().sort((x,y)=>x.d<y.d?1:-1).slice(0,30),wd='日月火水木金土';
+  $('wblist').innerHTML=a.length?a.map((x,i)=>{const prev=a[i+1],df=prev?Math.round((x.kg-prev.kg)*10)/10:null;
+    return `<li><div><b>${x.d.slice(5).replace('-','/')}（${wd[pd(x.d).getDay()]}）</b>${df!=null?`<div class="muted">${df>0?'+':''}${df}kg</div>`:''}</div><span class="pt" style="font-size:18px">${x.kg}kg</span><button class="ghost" data-wbdel="${esc(x.d)}" aria-label="${esc(x.d)}の体重を削除" style="min-height:34px;padding:2px 10px;margin-left:8px">×</button></li>`}).join(''):'<li class="muted">まだ記録がありません</li>'}
+$('wbsave').addEventListener('click',()=>{const d=$('wbd').value||today(),v=Math.round(parseFloat($('wbv').value)*10)/10;
+  if(!(v>=20&&v<=250)){toast('体重を正しく入れてください');return}if(d>today()){toast('未来の日付には記録できません');return}
+  setBw(d,v);save();render();renderBw();toast(`${d.slice(5).replace('-','/')} ${v}kg を記録しました`+(S.bw===v?'（プロフィールにも反映）':''))});
+$('wblist').addEventListener('click',async e=>{const b=e.target.closest('[data-wbdel]');if(!b)return;const d=b.dataset.wbdel;
+  if(!await ask(`${d.slice(5).replace('-','/')} の体重記録を削除しますか？`,'削除する'))return;
+  S.bwlog=S.bwlog.filter(x=>x.d!==d);const l=S.bwlog.slice().sort((a,b)=>a.d<b.d?-1:1).pop();if(l)S.bw=l.kg;try{$('sbw').value=S.bw}catch(e){}save();render();renderBw()});
 $('fdd').addEventListener('change',renderFood);
 $('fmeal').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;fMeal=b.dataset.m;renderFood()});
 $('fparse').addEventListener('click',async()=>{const t=$('ftxt').value.trim();if(!t){toast('食べたものを書いてください');return}
@@ -1981,7 +2002,7 @@ $('gsave').addEventListener('click',()=>{
 $('glist').addEventListener('click',async e=>{const d=e.target.closest('[data-gd]');if(d){const g=S.goals[+d.dataset.gd];g.done=today();addEv('goal',g.txt||'');save();renderGoals();toast('目標達成！ '+(g.txt||''));return}
   const b=e.target.closest('[data-gi]');if(!b)return;if(!await ask('この目標を削除しますか？','削除する'))return;S.goals.splice(+b.dataset.gi,1);save();renderGoals()});
 $('gbwsave').addEventListener('click',()=>{const v=parseFloat($('gbwin').value);if(!(v>=20&&v<=250)){toast('体重を正しく入れてください');return}
-  S.bw=v;S.bwlog=S.bwlog.filter(x=>x.d!==today());S.bwlog.push({d:today(),kg:v});save();render();toast('体重を記録しました')});
+  setBw(today(),v);save();render();toast('体重を記録しました')});
 $('spsave').addEventListener('click',()=>{S.name=$('sn').value.trim().slice(0,16);S.bw=Math.min(250,Math.max(20,parseFloat($('sbw').value)||70));S.ht=Math.min(230,Math.max(120,parseFloat($('sht').value)||170));S.sex=$('ssex').value;S.age=Math.min(100,Math.max(10,parseInt($('sage').value)||0))||'';S.act=parseFloat($('sact').value)||1.55;S.bwlog=S.bwlog.filter(x=>x.d!==today());S.bwlog.push({d:today(),kg:S.bw});save();render();toast('保存しました')});
 $('sgsave').addEventListener('click',()=>{S.group=normG($('sg').value).slice(0,30);$('sg').value=S.group;save();listen();push();toast(S.group?'合言葉を保存しました。ランキングが同期されます':'合言葉を解除しました')});
 $('sthere').addEventListener('click',()=>locate(c=>{$('stll').value=`${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)}`;toast(`現在地を入力しました（誤差 約${Math.round(c.accuracy)}m）。保存を押してください`)}));
