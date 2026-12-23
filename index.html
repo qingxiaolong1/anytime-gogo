@@ -119,6 +119,15 @@ body:has(#rest:not(.hide)){padding-bottom:calc(130px + env(safe-area-inset-botto
 .wdays{display:flex;justify-content:center;gap:18px;margin-top:10px;font-size:14px}
 .wdays label{display:flex;align-items:center;gap:6px;margin:0;font-weight:600;color:var(--ink);cursor:pointer}
 .wdays input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--pri)}
+/* プレート計算機 */
+.plate{margin-top:10px;background:var(--soft);border-radius:10px;padding:10px 12px}
+.plate .ph{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--sub)}
+.plate .ph select{width:auto;min-height:30px;padding:2px 6px;font-size:13px}
+.plate .bar{display:flex;align-items:center;margin-top:8px;height:64px}
+.plate .rod{height:8px;flex:1;max-width:120px;background:#9a9aa3;border-radius:2px}
+.plate .sl{width:10px;height:22px;background:#7a7a83;border-radius:2px}
+.plate .pl{border-radius:3px;margin-right:2px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:#fff;writing-mode:vertical-rl}
+.plate .txt{font-size:15px;font-weight:700;margin-top:6px}
 /* タイムライン */
 .tl li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
 .tl .av{width:34px;height:34px;border-radius:50%;background:var(--tint);color:var(--pri);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
@@ -288,6 +297,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
       <div id="fkmhw" class="hide"><label for="fkmh">時速(km/h)</label><input type="number" id="fkmh" inputmode="decimal" min="0" max="30" step="0.1"></div>
       <div data-t="c" id="flvw"><label for="flv">強度</label><select id="flv"><option value="1">ゆっくり</option><option value="1.3" selected>ふつう</option><option value="1.6">きつい</option></select></div>
     </div>
+    <div id="plate" class="plate hide"></div>
     <div class="pv"><div><div class="muted">この記録の戦闘力</div><div class="muted" id="pvn"></div></div><b id="pvv">0</b></div>
     <p class="muted" id="locknote" style="margin:10px 0 0;font-size:12px"></p>
     <button id="ladd" style="width:100%;margin-top:8px">記録する</button>
@@ -1141,6 +1151,7 @@ function fillEx(){
 function onEx(){
   const ex=exById($('lex').value);if(!ex)return;
   $('lexi').outerHTML=exIcon(ex).replace('<span class="exi">','<span class="exi" id="lexi">');$('lexn').textContent=ex.name;
+  setTimeout(renderPlate,0);
   for(const el of document.querySelectorAll('#log [data-t]'))el.classList.toggle('hide',!el.dataset.t.includes(ex.type));
   $('fwl').textContent=ex.type==='b'?'追加重量(kg)':'重量(kg)';
   $('fkmhw').classList.toggle('hide',!SPD[ex.id]);$('flvw').classList.toggle('hide',ex.type!=='c'||!!SPD[ex.id]);
@@ -1426,6 +1437,27 @@ $('pmlmore').addEventListener('click',()=>{pmlN+=7;renderProf()});
 $('pmlog').addEventListener('click',async e=>{const d=e.target.closest('[data-pdel]');
   if(d){const dl=S.logs.find(l=>l.id===d.dataset.pdel);if(dl&&!canEditLog(dl)){toast(`${R('editDays')}日より前の記録は削除できません`);return}if(!await ask('この記録を削除しますか？\n自己ベストやグラフも計算し直されます。','削除する'))return;S.logs=S.logs.filter(l=>l.id!==d.dataset.pdel);save();render();renderProf();toast('削除しました');return}
   const li=e.target.closest('[data-ped]');if(li)startEdit(li.dataset.ped,'prof')});
+// ---------- プレート計算機（バーベル種目：片側に付けるプレート） ----------
+const PLATES=[[25,'#d7263d',64],[20,'#1e5bd6',60],[15,'#e8b500',54],[10,'#1f9d55',48],[5,'#e9e9ee',38],[2.5,'#d7263d',30],[1.25,'#9a9aa3',24]];
+const isBar=ex=>ex&&ex.type==='w'&&['bench','barbell'].includes(EXI[ex.id]);
+function renderPlate(){
+  const ex=exById($('lex').value),box=$('plate');
+  if(!isBar(ex)){box.classList.add('hide');return}
+  box.classList.remove('hide');
+  const bar=S.barKg||20,w=parseFloat($('fw').value)||0,use=S.use25?PLATES:PLATES.slice(1);
+  let side=(w-bar)/2,list=[];
+  const head=`<div class="ph"><span>プレート計算（片側）</span><span><select id="pbar" aria-label="バーの重さ">${[20,15,10,7].map(v=>`<option value="${v}"${v===bar?' selected':''}>バー${v}kg</option>`).join('')}</select> <label style="display:inline-flex;align-items:center;gap:4px;margin:0;font-size:12px"><input type="checkbox" id="p25" style="width:16px;height:16px;min-height:0"${S.use25?' checked':''}>25kgあり</label></span></div>`;
+  if(!(w>0)){box.innerHTML=head+'<div class="txt muted" style="font-weight:400;font-size:13px">重量を入れると、片側に付けるプレートが出ます</div>';return}
+  if(side<0){box.innerHTML=head+`<div class="txt">バー（${bar}kg）だけより軽い重量です</div>`;return}
+  for(const [kg] of use){while(side>=kg-1e-9){list.push(kg);side-=kg}}
+  const rest=Math.round(side*2*100)/100;
+  const vis=list.map(kg=>{const p=PLATES.find(x=>x[0]===kg);return `<div class="pl" style="height:${p[2]}px;width:${kg>=10?14:10}px;background:${p[1]};${kg===5?'color:#555;':''}">${kg}</div>`}).join('');
+  box.innerHTML=head+`<div class="bar"><div class="rod"></div><div class="sl"></div>${vis}<div class="rod" style="max-width:16px"></div></div>`
+    +`<div class="txt">${list.length?list.join(' ＋ ')+' kg':'プレートなし（バーだけ）'}</div>`
+    +(rest>0?`<div class="muted" style="font-size:12px">あと${rest}kgはプレートの組み合わせで作れません（両側で${(w-rest)}kgになります）</div>`:'');
+}
+$('plate').addEventListener('change',e=>{if(e.target.id==='pbar'){S.barKg=+e.target.value;save()}if(e.target.id==='p25'){S.use25=e.target.checked;save()}renderPlate()});
+$('fw').addEventListener('input',renderPlate);
 // ---------- トロフィー ----------
 const TROPHY=[
  ['ci1','door','はじめての来店',()=>S.checkins.length>=1],
