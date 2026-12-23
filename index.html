@@ -839,11 +839,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.5.1';
+const BUILD='2.5.2';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.5.2','12/23',['隠しトロフィー「車上生活者」を「ポイ活勢」に改名','隠しトロフィー「高速バックラー」（何もせず帰った日10回）「幻影騎士」（20回）を追加']],
  ['2.5.1','12/23',['称号の上がり方を調整（来店約300回で最高位「ジムに選ばれし者」）']],
  ['2.5.0','12/23',['称号を27段階に変更（ビギナー〜ジムに選ばれし者。来店約300回で最高位）','隠しトロフィー「車上生活者」「旅行車中泊ガチ勢」を追加']],
  ['2.4.1','12/23',['休憩タイマーの終了音が鳴らない・小さすぎる不具合を修正（スマホのスピーカーで聞こえやすい高さと音量に）']],
@@ -1740,7 +1741,7 @@ function checkTrophies(){
   let chg=false;for(const [id,,,fn] of TROPHY){if(!S.tr[id]||!['bp60','bp80','bp100','sq100','dl140','chin10','log100'].includes(id))continue;let ok=true;try{ok=fn()}catch(e){}if(!ok){delete S.tr[id];chg=true}}
   if(chg)save();
   const got=[];
-  {const ev=emptyVisits();for(const [id,nm] of HIDDEN){if(S.tr[id])continue;const ok=id==='h_car'?ev.length>0:ev.some(x=>x.away);if(ok){S.tr[id]=today();got.push('隠しトロフィー「'+nm+'」');addEv('tr','隠しトロフィー「'+nm+'」')}}}
+  {const ev=emptyVisits();for(const [id,nm] of HIDDEN){if(S.tr[id])continue;const nd=new Set(ev.map(x=>x.d)).size,ok=id==='h_car'?nd>=1:id==='h_van'?ev.some(x=>x.away):id==='h_back10'?nd>=10:id==='h_ghost20'?nd>=20:false;if(ok){S.tr[id]=today();got.push('隠しトロフィー「'+nm+'」');addEv('tr','隠しトロフィー「'+nm+'」')}}}
   if(!S.tr.ghost10&&idleDays(null)>=10){S.tr.ghost10=today();got.push('サボり王トロフィー（幽霊部員状態）');addEv('tr','サボり王トロフィー（幽霊部員状態）')}
   for(const [id,ic,nm,fn] of TROPHY){if(S.tr[id])continue;let ok=false;try{ok=fn()}catch(e){}if(ok){S.tr[id]=today();got.push(nm);addEv('tr',nm)}}
   // 地方・都道府県・海外（店舗データが読めたときだけ判定）
@@ -1754,12 +1755,14 @@ function checkTrophies(){
 const GHOST_TR='<svg viewBox="0 0 110 120" aria-hidden="true"><path d="M30 30h50v22a25 25 0 0 1-50 0z" fill="#7F77DD" fill-opacity=".35" stroke="#7F77DD" stroke-width="2" stroke-dasharray="4 3"/><path d="M30 36H18a12 12 0 0 0 14 16M80 36h12a12 12 0 0 1-14 16" fill="none" stroke="#7F77DD" stroke-opacity=".5" stroke-width="3" stroke-dasharray="4 3"/><rect x="51" y="74" width="8" height="10" fill="#7F77DD" fill-opacity=".4"/><path d="M38 86h34l-3 12H41z" fill="#7F77DD" fill-opacity=".4"/><path d="M64 4c-9 0-14 7-14 15v16l4-3 4 3 4-3 4 3 4-3 4 3V19c0-8-5-15-14-15z" fill="#fff" stroke="#AFA9EC" stroke-width="1.5"/><circle cx="59" cy="18" r="2" fill="#26215C"/><circle cx="68" cy="18" r="2" fill="#26215C"/><ellipse cx="63.5" cy="25" rx="2.5" ry="3" fill="#26215C"/><text x="55" y="115" text-anchor="middle" font-size="12" font-weight="800" fill="#534AB7">幽霊部員状態</text></svg>';
 // 隠しトロフィー（取るまで一覧に出ない）：チェックインだけして記録なしで帰った日（その日が終わってから判定）
 const HIDDEN=[
- ['h_car','車上生活者','チェックインだけして何もせず帰った','<path d="M3 15.5V12l2-4.5h11l3 4.5h2v3.5"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/><path d="M9.3 16.5h5.4M6 12h13"/><path d="M8 4.5h3M9.5 3v3"/>'],
- ['h_van','旅行車中泊ガチ勢','いつもの店舗以外に遠征して、チェックインだけして帰った','<path d="M2.5 16V9.5a2 2 0 0 1 2-2h9l4 4h2a2 2 0 0 1 2 2V16"/><circle cx="7" cy="16.5" r="1.8"/><circle cx="17" cy="16.5" r="1.8"/><path d="M8.8 16.5h6.4M4.5 11.5h12"/><path d="M15 3.5a2.5 2.5 0 1 0 3 3 3 3 0 0 1-3-3z"/>']
+ ['h_car','ポイ活勢','ジムにチェックインしたのに何もしないで帰った','<path d="M3 15.5V12l2-4.5h11l3 4.5h2v3.5"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/><path d="M9.3 16.5h5.4M6 12h13"/><path d="M8 4.5h3M9.5 3v3"/>'],
+ ['h_van','旅行車中泊ガチ勢','いつもの店舗以外に遠征して、チェックインだけして帰った','<path d="M2.5 16V9.5a2 2 0 0 1 2-2h9l4 4h2a2 2 0 0 1 2 2V16"/><circle cx="7" cy="16.5" r="1.8"/><circle cx="17" cy="16.5" r="1.8"/><path d="M8.8 16.5h6.4M4.5 11.5h12"/><path d="M15 3.5a2.5 2.5 0 1 0 3 3 3 3 0 0 1-3-3z"/>'],
+ ['h_back10','高速バックラー','チェックインしたのに何もせず帰った日が10回','<path d="M20 12H6M11 7l-5 5 5 5"/><path d="M3 5v14"/><path d="M15 8h4M14 16h5"/>'],
+ ['h_ghost20','幻影騎士','チェックインしたのに何もせず帰った日が20回','<path d="M12 3c-3.6 0-6 2.7-6 6.3V20l2-1.6 2 1.6 2-1.6 2 1.6 2-1.6 2 1.6V9.3C18 5.7 15.6 3 12 3z"/><path d="M8.5 10.5l2 1M15.5 10.5l-2 1M12 6v2.5"/><path d="M4 8l2 1.5M20 8l-2 1.5"/>']
 ];
 function emptyVisits(){const ld=new Set(S.logs.map(l=>l.d)),home=S.store?shortSt(S.store.name):'';
   return S.checkins.filter(c=>c.d<today()&&!c.adj&&!ld.has(c.d)).map(c=>({d:c.d,away:!!(home&&c.st&&shortSt(c.st)!==home)}))}
-const hiddenCell=([id,nm,ds,ic])=>`<div class="tr on hid" title="${esc(ds)}"><div class="tb" style="background:linear-gradient(145deg,#6b6b78,#3d3d48 60%,#26262e)">${trIcon('_'+id)}<span class="num" style="background:#f5b301;color:#3b1a99">隠し</span></div>${esc(nm)}</div>`;
+const hiddenCell=([id,nm,ds,ic])=>`<div class="tr on hid" title="${esc(ds)}"><div class="tb" style="background:linear-gradient(145deg,#6b6b78,#3d3d48 60%,#26262e)">${trIcon('_'+id)}<span class="num" style="background:#f5b301;color:#3b1a99;white-space:nowrap;bottom:-6px">隠し</span></div>${esc(nm)}</div>`;
 for(const h of HIDDEN)TRI['_'+h[0]]=h[3];
 const ghostCell=()=>`<div class="tr ghost"><div class="tb">${GHOST_TR}</div>サボり王</div>`;
 const hasGhostTr=r=>r&&r.me?!!S.tr.ghost10:((r&&r.tr||[]).includes('ghost10')||idleDays(r)>=10);
