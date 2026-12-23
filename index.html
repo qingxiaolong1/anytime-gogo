@@ -610,6 +610,9 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <textarea id="bki" rows="3"></textarea>
     <input type="file" id="bkf" accept=".json,application/json,text/plain" style="margin-top:6px">
     <button id="bkres" style="width:100%;margin-top:8px">復元する</button>
+    <label style="margin-top:14px">スマホ内の自動バックアップ（毎日1回・7日分）</label>
+    <ul class="logs" id="bksnap" style="margin-top:4px"></ul>
+    <p class="muted" style="margin:6px 0 0;font-size:12px">サーバーにも毎日1回、全員分のバックアップを保存しています（直近3日分）。消えてしまったときは管理者に連絡してください。</p>
     <button id="reset" class="ghost" style="width:100%;margin-top:16px;color:#d33">全データを削除</button>
   </div>
   <div class="card">
@@ -779,7 +782,7 @@ S.pv=Object.assign({chart:true,time:true,detail:true},S.pv);
 const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'').trim();
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('保存できませんでした（プライベートモード等）')}pushSoon()};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('保存できませんでした（プライベートモード等）')}dailyLocal();pushSoon()};
 save();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
@@ -797,9 +800,39 @@ function pushSoon(){clearTimeout(pt);pt=setTimeout(()=>{push();backupCloud()},12
 const authUser=()=>window.firebase&&firebase.apps.length?firebase.auth().currentUser:null;
 const isReg=()=>{const u=authUser();return !!(u&&!u.isAnonymous)};
 async function acEmail(n){const t=String(n).normalize('NFKC').trim().toLowerCase();const h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('agogo:'+t)));return 'u'+[...h.slice(0,16)].map(x=>x.toString(16).padStart(2,'0')).join('')+'@user.anytime-go.app'}
+// サーバーのバックアップ：全員（未登録も）最新の状態＋1日1回のスナップショット（直近3日分）
+let bkDay={};
 function backupCloud(){
-  if(!fs||!uid||!isReg())return Promise.resolve();
-  return fs.collection('users').doc(uid).set({s:JSON.stringify(S),t:Date.now()}).catch(e=>console.warn('backup',e));
+  if(!fs||!uid)return Promise.resolve();
+  if(!S.name&&!S.logs.length&&!S.checkins.length)return Promise.resolve();
+  const js=JSON.stringify(S),td=today(),data={s:js,t:Date.now(),n:S.name||'',g:normG(S.group)||'',reg:isReg()};
+  if(!bkDay[uid]||bkDay[uid]!==td){
+    return fs.collection('users').doc(uid).get().then(d=>{
+      const day=Object.assign({},(d.exists&&d.data().day)||{});
+      if(!day[td]){day[td]=js;Object.keys(day).sort().slice(0,-3).forEach(k=>delete day[k])}
+      data.day=day;bkDay[uid]=td;return fs.collection('users').doc(uid).set(data);
+    }).catch(e=>console.warn('backup',e));
+  }
+  return fs.collection('users').doc(uid).set(data,{merge:true}).catch(e=>console.warn('backup',e));
+}
+// スマホ内のバックアップ：1日1回、直近7日分を別の場所に保存
+const DKEY=KEY+'_daily';
+function dailyLocal(){
+  try{if(!S.logs.length&&!S.checkins.length)return;
+    const td=today(),all=JSON.parse(localStorage.getItem(DKEY)||'{}');
+    all[td]=JSON.stringify(S);Object.keys(all).sort().slice(0,-7).forEach(k=>delete all[k]);
+    localStorage.setItem(DKEY,JSON.stringify(all));
+  }catch(e){}
+}
+function localSnaps(){const out=[];try{const all=JSON.parse(localStorage.getItem(DKEY)||'{}');for(const k of Object.keys(all).sort().reverse())out.push({k:'d:'+k,label:`${k.slice(5).replace('-','/')} の自動保存`,js:all[k]})}catch(e){}
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(KEY+'_wiped_')){const t=new Date(+k.split('_').pop());out.push({k,label:`${t.getMonth()+1}/${t.getDate()} リセット直前の控え`,js:localStorage.getItem(k)})}}}catch(e){}
+  return out}
+function renderSnaps(){
+  const el=$('bksnap');if(!el)return;const xs=localSnaps();
+  el.innerHTML=xs.length?xs.map((x,i)=>{let n=0,c=0;try{const o=JSON.parse(x.js);n=(o.logs||[]).length;c=(o.checkins||[]).length}catch(e){}
+    return `<li style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(x.label)}<br><span class="muted" style="font-size:12px">記録${n}件・チェックイン${c}回</span></span><button class="ghost" data-snap="${i}" style="min-height:34px;padding:4px 12px">戻す</button></li>`}).join('')
+    :'<li class="muted">まだありません（記録すると毎日自動で保存されます）</li>';
+  el._xs=xs;
 }
 function renderAcct(){
   if(!$('acstat'))return;const r=isReg();
@@ -882,7 +915,6 @@ async function wipeSelf(){
   if(wiping)return;wiping=true;
   const g=gid(),u=authUser();
   try{if(g)await fs.collection('groups').doc(g).collection('players').doc(uid).delete()}catch(e){}
-  try{await fs.collection('users').doc(uid).delete()}catch(e){}
   try{if(u)await u.delete()}catch(e){}
   try{await firebase.auth().signOut()}catch(e){}
   try{localStorage.setItem(KEY+'_wiped_'+Date.now(),JSON.stringify(S))}catch(e){}
@@ -1392,7 +1424,11 @@ $('copy').addEventListener('click',async()=>{
 });
 $('syncnow').addEventListener('click',()=>{cloudInit().then(()=>{push(true);listen()}).catch(e=>toast('サーバーに接続できません：'+(e.code||e.message)))});
 // ---------- 設定 ----------
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-snap]');if(!b)return;const x=($('bksnap')._xs||[])[+b.dataset.snap];if(!x)return;
+  if(!await ask(`「${x.label}」の状態に戻しますか？今のデータは置き換わります（戻す前の状態も自動保存に残ります）。`,'戻す'))return;
+  try{const o=JSON.parse(x.js);dailyLocal();S=Object.assign(def(),o);S.pv=Object.assign({chart:true,time:true,detail:true},S.pv);localStorage.setItem(KEY,JSON.stringify(S));pushSoon();render();renderSet();toast('戻しました')}catch(err){toast('戻せませんでした')}});
 function renderSet(){
+  try{renderSnaps()}catch(e){}
   $('sg').value=S.group||'';for(const k of['chart','time','detail'])$('pv'+k).checked=!!S.pv[k];$('sn').value=S.name;$('sbw').value=S.bw;$('srad').value=S.radius;
   if(S.store){$('stn').value=S.store.name||'';$('stll').value=`${S.store.lat}, ${S.store.lng}`;$('ststat').textContent=`登録済み：${S.store.name||'店舗'}`}
   $('sht').value=S.ht||170;$('ssex').value=S.sex||'';$('sage').value=S.age||'';$('sact').value=String(S.act||1.55);
