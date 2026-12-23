@@ -65,6 +65,10 @@ label{display:block;font-size:13px;color:var(--sub);margin:8px 0 4px}
 #rest button{min-height:36px;padding:0 10px;font-size:13px;background:transparent;color:var(--bg);border:1px solid color-mix(in srgb,var(--bg) 40%,transparent)}
 #rest .rl{font-size:12px;opacity:.8;flex:1}
 #rest.over{background:#16a34a}
+#rest{position:fixed}
+#rest.flash{animation:rflash .55s steps(2) 6}
+@keyframes rflash{50%{background:#dc2626}}
+#rest b.low{color:#fca5a5}
 body:has(#rest:not(.hide)) #toast{bottom:calc(140px + env(safe-area-inset-bottom))}
 body:has(#rest:not(.hide)){padding-bottom:calc(130px + env(safe-area-inset-bottom))}
 /* 自己ベスト */
@@ -558,7 +562,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <p class="muted" style="margin:0">「自動」はスマホのダークモード設定に合わせます。</p>
   </div>
   <div class="card">
-    <div class="chd"><h2>休憩タイマー</h2><div class="seg" id="rseg"><button data-s="0">なし</button><button data-s="60">60秒</button><button data-s="90">90秒</button><button data-s="120">2分</button></div></div>
+    <div class="chd"><h2>休憩タイマー</h2><div class="seg" id="rseg"><button data-s="0">なし</button><button data-s="60">60秒</button><button data-s="90">90秒</button><button data-s="120">2分</button><button data-s="180">3分</button></div></div>
     <p class="muted" style="margin:0">筋トレを記録すると自動でカウントダウンが始まり、終わると音と振動で知らせます。</p>
   </div>
   <div class="card">
@@ -743,7 +747,7 @@ nav button.on{color:var(--pri)}
   </div>
 </div>
 <div id="toast"></div>
-<div id="rest" class="hide" role="timer" aria-live="polite"><b id="rt">1:30</b><span class="rl" id="rl">休憩中</span><button id="rm">−15</button><button id="rp">＋15</button><button id="rx">終了</button></div>
+<div id="rest" class="hide" role="timer" aria-live="polite"><b id="rtime">1:30</b><label id="hapl" aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0"><input type="checkbox" switch id="hap"></label><span class="rl" id="rl">休憩中</span><button id="rm">−15</button><button id="rp">＋15</button><button id="rx">終了</button></div>
 <div id="pr" class="hide"><div class="box"><div class="big">新高値更新！</div><div class="val" id="prv"></div><div class="muted" id="prs"></div></div></div>
 <div id="tut" class="hide" role="dialog" aria-label="チュートリアル"><div class="tc">
   <div class="ti" id="tuti"></div><h3 id="tutt"></h3><p id="tutp"></p>
@@ -818,7 +822,7 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.0.0';
+const BUILD='2.1.0';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 setTimeout(checkUpdate,1500);try{document.getElementById('appver').textContent=BUILD}catch(e){}document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
@@ -1336,10 +1340,19 @@ function showPR(name,v,u,prev){
 // ---------- 休憩タイマー ----------
 let restEnd=0,restIv=null,actx=null;
 function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime;for(const [i,f] of [[0,880],[.25,880],[.5,1320]]){const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.25,t+i);g.gain.exponentialRampToValueAtTime(.001,t+i+.2);o.start(t+i);o.stop(t+i+.22)}}catch(e){}}
+// 「ぶー・ぶー・ぶー」：低めのブザー音を3回×2。iPhoneはバイブをWebから鳴らせないため、音と画面の点滅＋iOS18の触覚フィードバックで代わりに知らせる
+function buzz(){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume();const t=actx.currentTime;
+    for(let k=0;k<6;k++){const st=t+k*.55+(k>=3?.6:0),o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=180;o.connect(g);g.connect(actx.destination);
+      g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(.35,st+.02);g.gain.setValueAtTime(.35,st+.38);g.gain.exponentialRampToValueAtTime(.0001,st+.42);o.start(st);o.stop(st+.45)}}catch(e){}
+  try{const l=$('hapl');let n=0;const iv=setInterval(()=>{l.click();if(++n>=6)clearInterval(iv)},550)}catch(e){}
+  $('rest').classList.add('flash');setTimeout(()=>$('rest').classList.remove('flash'),3500);
+}
 function restTick(){
   const left=Math.round((restEnd-Date.now())/1000);
-  if(left<=0){$('rt').textContent='0:00';$('rl').textContent='休憩終了！次のセットへ';$('rest').classList.add('over');clearInterval(restIv);restIv=null;beep();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}setTimeout(()=>{if(!restIv)$('rest').classList.add('hide')},8000);return}
-  $('rt').textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
+  if(left<=0){$('rtime').textContent='0:00';$('rtime').classList.remove('low');$('rl').textContent='休憩終了！次のセットへ';$('rest').classList.add('over');clearInterval(restIv);restIv=null;buzz();try{navigator.vibrate&&navigator.vibrate([700,250,700,250,700,600,700,250,700,250,700])}catch(e){}setTimeout(()=>{if(!restIv)$('rest').classList.add('hide')},8000);return}
+  $('rtime').textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;$('rtime').classList.toggle('low',left<=10);
 }
 function startRest(sec){
   if(!(sec>0))return;
