@@ -791,7 +791,7 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='b20261223c';
+const BUILD='b20261223d';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
@@ -966,7 +966,7 @@ function cloudInit(){
     if(!u)u=(await au.signInAnonymously()).user;
     uid=u.uid;cloudErr='';renderAcct();au.onAuthStateChanged(()=>renderAcct());
     if(!cfgOn){cfgOn=true;fs.collection('config').doc('admin').onSnapshot(d=>{acfg=Object.assign({blocked:[],names:{},resets:{}},d.exists?d.data():{});if(JSON.stringify(acfg.chal||null)!==JSON.stringify(S.chal||null)){S.chal=acfg.chal||null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}renderHome()}
-  if(JSON.stringify(acfg.rules||null)!==JSON.stringify(S.rules||null)){S.rules=acfg.rules||null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}if(acfg.resets&&shouldWipe(+acfg.resets[uid]||0)){wipeSelf();return}if(JSON.stringify(acfg.unlock||{})!==JSON.stringify(S.unlockCache||{})||JSON.stringify(acfg.free||{})!==JSON.stringify(S.freeCache||{})){S.unlockCache=acfg.unlock||{};S.freeCache=acfg.free||{};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}listen()},()=>{cfgOn=false})}
+  if(JSON.stringify(acfg.rules||null)!==JSON.stringify(S.rules||null)){S.rules=acfg.rules||null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}if(acfg.resets&&shouldWipe(+acfg.resets[uid]||0)){wipeSelf();return}try{applyGrant()}catch(e){console.warn(e)}if(JSON.stringify(acfg.unlock||{})!==JSON.stringify(S.unlockCache||{})||JSON.stringify(acfg.free||{})!==JSON.stringify(S.freeCache||{})){S.unlockCache=acfg.unlock||{};S.freeCache=acfg.free||{};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}listen()},()=>{cfgOn=false})}
     listen();push();
     return true;
   })().catch(e=>{cloudP=null;cloudErr=e.code||e.message;setSync('同期エラー：'+cloudErr);throw e});
@@ -1078,6 +1078,7 @@ function pub(){
     const a={d,pt:dayPts(d),ci:!!c,n:ls.length};
     if(c&&S.pv.time)a.ct=hm(c.ts);
     if(S.pv.detail)a.ex=ls.map(l=>({n:l.name,x:desc(l)}));
+    const adj=S.checkins.filter(x=>x.d===d&&x.note);if(adj.length){a.ex=(a.ex||[]).concat(adj.map(x=>({n:x.note,x:`${x.pts>=0?'+':''}${x.pts}pt`})))}
     return a;
   });
   // チェックイン履歴（保存期間なし）："日付|時刻|店舗名"（時刻非公開なら空）
@@ -1087,7 +1088,7 @@ function pub(){
   o.ev=S.ev.slice(-40).map(e=>({id:e.id,ts:e.ts,k:e.k,x:e.k==='ci'&&!S.pv.time?e.x:e.x}));
   o.lk=S.likes.slice(-300);
   o.tr=Object.keys(S.tr);
-  o.ch=S.checkins.slice().sort((a,b)=>a.ts-b.ts).map(c=>`${c.d}|${S.pv.time?hm(c.ts):''}|${shortSt(c.st||'')}`);
+  o.ch=S.checkins.slice().sort((a,b)=>a.ts-b.ts).map(c=>`${c.d}|${S.pv.time?hm(c.ts):''}|${shortSt(c.st||'')}${c.note?`（${c.note}）`:''}`);
   return o;
 }
 const TITLES=[[0,'ルーキー'],[1000,'ジム通い見習い'],[5000,'鉄の常連'],[15000,'バーベル戦士'],[40000,'マッスル隊長'],[100000,'筋肉将軍'],[250000,'伝説の24時間戦士']];
@@ -1257,6 +1258,16 @@ $('lpart').addEventListener('change',fillEx);
 $('lex').addEventListener('change',onEx);
 for(const i of['fw','fr','fs','fsec','fmin','flv','fkmh','ld'])$(i).addEventListener('input',()=>{calcPv();if(i==='ld')renderLog()});
 // ---------- 出来事（タイムライン用） ----------
+// 管理者のポイント調整：目標の戦闘力になるよう、指定店舗のチェックイン（理由つき）としてポイントを1回だけ付与
+function applyGrant(){
+  const g=(acfg.grants||{})[uid];if(!g||!g.id)return;S.grDone=S.grDone||{};if(S.grDone[g.id])return;
+  const td=today(),note=String(g.note||'調整').slice(0,40),st=String(g.st||'').slice(0,40),target=Math.round(+g.target||0);
+  const c={d:td,pts:0,ts:Date.now(),dist:0,st,note,adj:1};S.checkins.push(c);
+  for(let i=0;i<12;i++){const diff=target-power(series());if(diff===0)break;const step=Math.round(diff/dayMul(td));c.pts+=step!==0?step:(diff>0?1:-1)}
+  S.grDone[g.id]=Date.now();
+  addEv('ci',`${shortSt(st)}（${note} ${c.pts>=0?'+':''}${c.pts}pt）`);
+  save();render();toast(`${note}：${c.pts>=0?'+':''}${fmt(c.pts)}ポイント（戦闘力 ${fmt(power(series()))}）`);
+}
 function addEv(k,x){S.ev.push({id:rid(),ts:Date.now(),k,x:String(x).slice(0,80)});if(S.ev.length>200)S.ev=S.ev.slice(-200)}
 // ---------- 自己ベスト ----------
 // 種目ごとの「比べる値」：重量系=重量、自重=追加重量があればその重量・なければ回数、秒数系=秒、トレッドミル=時速
@@ -2134,7 +2145,7 @@ async function admLoad(){
       return `<li><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(nm||r.x.n||'名無し')}${nm?`（元：${esc(r.x.n)}）`:''}</b><span class="pt">${fmt(+r.x.p||0)}</span></div>
       <div class="muted">合言葉：${esc(r.g)}・更新 ${t.getMonth()+1}/${t.getDate()} ${hm(+r.x.t||0)}・ID ${esc(r.id.slice(0,6))}${cfg.blocked.includes(r.id)?'・<b>除外中</b>':''}${(cfg.free||{})[r.id]?'・<b style="color:var(--pri)">位置判定なし</b>':''}${(cfg.unlock||{})[r.id]>Date.now()?`・<b style="color:var(--pri)">制限解除中（${new Date(cfg.unlock[r.id]).getMonth()+1}/${new Date(cfg.unlock[r.id]).getDate()} ${hm(cfg.unlock[r.id])}まで）</b>`:''}</div>
       <label class="ck" style="margin-top:6px;font-size:14px"><input type="checkbox" data-free="${i}"${(cfg.free||{})[r.id]?' checked':''}>位置情報の判定なしで記録・修正を許可</label>
-      <div class="ar"><button class="ghost" data-a="ren" data-i="${i}">表示名を変更</button><button class="ghost" data-a="unl" data-i="${i}">${(cfg.unlock||{})[r.id]>Date.now()?'制限の解除を取り消す':'記録の制限を24時間解除'}</button><button class="ghost" data-a="wipe" data-i="${i}">削除（再登録OK）</button><button class="ghost" data-a="del" data-i="${i}" style="color:#d33">削除して除外</button></div></li>`}).join('')||'<li class="muted">データはありません</li>';
+      <div class="ar"><button class="ghost" data-a="ren" data-i="${i}">表示名を変更</button><button class="ghost" data-a="adj" data-i="${i}">ポイント調整</button><button class="ghost" data-a="unl" data-i="${i}">${(cfg.unlock||{})[r.id]>Date.now()?'制限の解除を取り消す':'記録の制限を24時間解除'}</button><button class="ghost" data-a="wipe" data-i="${i}">削除（再登録OK）</button><button class="ghost" data-a="del" data-i="${i}" style="color:#d33">削除して除外</button></div></li>`}).join('')||'<li class="muted">データはありません</li>';
     $('admblocked').innerHTML=cfg.blocked.length?cfg.blocked.map(u=>`<li style="display:flex;justify-content:space-between;align-items:center"><span>ID ${esc(u.slice(0,10))}…</span><button class="ghost" data-a="unb" data-u="${esc(u)}" style="min-height:34px;font-size:13px">除外を解除</button></li>`).join(''):'<li class="muted">なし</li>';
   }catch(e){$('admsum').textContent='読み込めませんでした：'+(e.code||e.message)}
 }
@@ -2166,6 +2177,21 @@ $('adm').addEventListener('click',async e=>{
       for(const x of aRows.filter(x=>x.id===r.id))await x.ref.delete();
       await cfgRef().set({resets:{[r.id]:Date.now()},blocked:firebase.firestore.FieldValue.arrayRemove(r.id)},{merge:true});
       toast('削除しました。本人が次にアプリを開くとリセットされます');
+    }else if(a==='adj'){
+      const li=b.closest('li');if(li.querySelector('.adjbox'))return;
+      const box=document.createElement('div');box.className='adjbox';box.style.cssText='margin-top:8px;background:var(--soft);border-radius:10px;padding:10px';
+      const g=((await admCfg()).grants||{})[r.id];
+      box.innerHTML=`<label style="margin-top:0">調整後の戦闘力（今 ${fmt(+r.x.p||0)}）</label><input type="number" inputmode="numeric" class="aj-t" value="${+r.x.p||0}">
+        <label>履歴に付ける理由</label><input class="aj-n" maxlength="40" value="不具合調整のため付与">
+        <label>チェックイン済みにする店舗</label><input class="aj-s" maxlength="40" value="豊田猿投店">
+        <button class="aj-go" style="width:100%;margin-top:8px">反映する</button>
+        <p class="muted" style="font-size:12px;margin:6px 0 0">本人のアプリが次に開いたとき（開いていればすぐ）に1回だけ反映されます。${g&&g.id?`<br>前回の調整：目標${fmt(+g.target||0)}・${esc(g.note||'')}`:''}</p>`;
+      li.appendChild(box);
+      box.querySelector('.aj-go').onclick=async()=>{const t=Math.round(+box.querySelector('.aj-t').value),n=box.querySelector('.aj-n').value.trim(),st=box.querySelector('.aj-s').value.trim();
+        if(!(t>=0)||!n){toast('戦闘力と理由を入れてください');return}
+        if(!await ask(`「${r.x.n||'名無し'}」の戦闘力を ${fmt(+r.x.p||0)} → ${fmt(t)} にします。\n履歴：${n}\n店舗：${st||'なし'} にチェックイン済み`,'反映する'))return;
+        await cfgRef().set({grants:{[r.id]:{id:rid(),target:t,note:n,st,t:Date.now()}}},{merge:true});toast('反映を送りました。本人のアプリで自動的に適用されます');box.remove()};
+      return;
     }else if(a==='ren'){
       const li=b.closest('li');if(li.querySelector('input'))return;
       const box=document.createElement('div');box.className='ar';
