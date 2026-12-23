@@ -378,6 +378,9 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <div class="row" style="margin-top:12px"><div><label for="wbd">日付</label><input type="date" id="wbd"></div><div><label for="wbv">体重(kg)</label><input type="number" id="wbv" inputmode="decimal" step="0.1" min="20" max="250"></div></div>
     <button id="wbsave" style="width:100%;margin-top:10px">体重を記録</button>
     <p class="muted" style="font-size:12px;margin:6px 0 0">いちばん新しい日付の体重は、設定のプロフィールの体重（戦闘力の体格係数）にも反映されます。</p>
+    <div id="wbmi" style="margin-top:14px"></div>
+    <label class="ck" style="margin-top:12px"><input type="checkbox" id="wdiet">ダイエット中（1ヶ月後の目標体重を出す）</label>
+    <div id="wdietbox" class="hide"></div>
     <div id="wbchart" style="margin-top:14px"></div>
     <ul class="logs" id="wblist" style="margin-top:8px"></ul>
   </div>
@@ -612,6 +615,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <label class="ck"><input type="checkbox" id="pvchart">チャートを公開</label>
     <label class="ck"><input type="checkbox" id="pvtime">チェックイン時刻を公開</label>
     <label class="ck"><input type="checkbox" id="pvdetail">トレーニング内容（種目・重量・回数）を公開</label>
+    <label class="ck"><input type="checkbox" id="pvbw">体重（体重グラフ）を公開</label>
   </div>
   <div class="card">
     <h2>通っている店舗（GPS判定）</h2>
@@ -829,7 +833,7 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.2.0';
+const BUILD='2.3.0';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 setTimeout(checkUpdate,1500);try{document.getElementById('appver').textContent=BUILD}catch(e){}document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
@@ -961,7 +965,7 @@ function listen(){
   setSync('同期：接続中…');
   unsub=fs.collection('groups').doc(g).collection('players').onSnapshot(qs=>{
     cloud={};
-    qs.forEach(d=>{if(d.id===uid||(acfg.blocked||[]).includes(d.id))return;const x=d.data()||{};cloud[d.id]={i:d.id,n:String((acfg.names||{})[d.id]||x.n||'名無し').slice(0,16),p:+x.p||0,w:+x.w||0,ws:String(x.ws||''),c:+x.c||0,s:+x.s||0,t:+x.t||0,cl:1,cd:Array.isArray(x.cd)?x.cd:null,act:Array.isArray(x.act)?x.act:[],ch:Array.isArray(x.ch)?x.ch:[],gl:Array.isArray(x.gl)?x.gl:[],pb:Array.isArray(x.pb)?x.pb:[],ev:Array.isArray(x.ev)?x.ev:[],lk:Array.isArray(x.lk)?x.lk:[],tr:Array.isArray(x.tr)?x.tr:[],mo:String(x.mo||'').slice(0,60),pv:x.pv||{},sd:/^\d{4}-\d\d-\d\d$/.test(x.sd||'')?x.sd:'',mh:x.mh&&typeof x.mh==='object'?x.mh:null,ms:String(x.ms||''),m:+x.m||0}});
+    qs.forEach(d=>{if(d.id===uid||(acfg.blocked||[]).includes(d.id))return;const x=d.data()||{};cloud[d.id]={i:d.id,n:String((acfg.names||{})[d.id]||x.n||'名無し').slice(0,16),p:+x.p||0,w:+x.w||0,ws:String(x.ws||''),c:+x.c||0,s:+x.s||0,t:+x.t||0,cl:1,cd:Array.isArray(x.cd)?x.cd:null,act:Array.isArray(x.act)?x.act:[],ch:Array.isArray(x.ch)?x.ch:[],gl:Array.isArray(x.gl)?x.gl:[],pb:Array.isArray(x.pb)?x.pb:[],ev:Array.isArray(x.ev)?x.ev:[],lk:Array.isArray(x.lk)?x.lk:[],tr:Array.isArray(x.tr)?x.tr:[],mo:String(x.mo||'').slice(0,60),pv:x.pv||{},bwl:Array.isArray(x.bwl)?x.bwl.slice(-60):[],sd:/^\d{4}-\d\d-\d\d$/.test(x.sd||'')?x.sd:'',mh:x.mh&&typeof x.mh==='object'?x.mh:null,ms:String(x.ms||''),m:+x.m||0}});
     setSync(`同期中：グループ「${normG(S.group)}」${Object.keys(cloud).length+1}人`);renderRank();if(!$('prof').classList.contains('hide'))renderProf();
   },e=>setSync('同期エラー：'+(e.code||e.message)));
 }
@@ -1125,6 +1129,7 @@ function pub(){
   if(S.pv.detail)o.pb=Object.values(bestMap(S.logs)).filter(b=>b.u!=='回'||b.v>0).sort((a,b)=>(a.u==='kg'?0:1)-(b.u==='kg'?0:1)||b.v-a.v).slice(0,15).map(b=>({n:b.name.replace(/（.*?）/g,''),v:b.v,u:b.u,d:b.d}));
   o.ev=S.ev.slice(-40).map(e=>({id:e.id,ts:e.ts,k:e.k,x:e.k==='ci'&&!S.pv.time?e.x:e.x}));
   o.lk=S.likes.slice(-300);
+  o.bwl=S.pv.bw?S.bwlog.slice().sort((a,b)=>a.d<b.d?-1:1).slice(-60).map(x=>`${x.d}|${x.kg}`):[];
   o.tr=Object.keys(S.tr);
   o.ch=S.checkins.slice().sort((a,b)=>a.ts-b.ts).map(c=>`${c.d}|${S.pv.time?hm(c.ts):''}|${shortSt(c.st||'')}${c.note?`（${c.note}）`:''}`);
   return o;
@@ -1527,7 +1532,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-snap
   if(!await ask(`「${x.label}」の状態に戻しますか？今のデータは置き換わります（戻す前の状態も自動保存に残ります）。`,'戻す'))return;
   try{const o=JSON.parse(x.js);dailyLocal();S=Object.assign(def(),o);S.pv=Object.assign({chart:true,time:true,detail:true},S.pv);localStorage.setItem(KEY,JSON.stringify(S));pushSoon();render();renderSet();toast('戻しました')}catch(err){toast('戻せませんでした')}});
 function renderSet(){
-  $('sg').value=S.group||'';for(const k of['chart','time','detail'])$('pv'+k).checked=!!S.pv[k];$('sn').value=S.name;$('sbw').value=S.bw;$('srad').value=S.radius;
+  $('sg').value=S.group||'';for(const k of['chart','time','detail','bw'])$('pv'+k).checked=!!S.pv[k];$('sn').value=S.name;$('sbw').value=S.bw;$('srad').value=S.radius;
   if(S.store){$('stn').value=S.store.name||'';$('stll').value=`${S.store.lat}, ${S.store.lng}`;$('ststat').textContent=`登録済み：${S.store.name||'店舗'}`}
   $('sht').value=S.ht||170;$('ssex').value=S.sex||'';$('sage').value=S.age||'';$('sact').value=String(S.act||1.55);
   $('bkinfo').textContent=`体格係数 ×${myK().toFixed(2)}（身長と体重から計算。体格差でポイントが不公平にならないよう、筋トレのポイントに掛けます）`;
@@ -1571,10 +1576,10 @@ $('tutagain').addEventListener('click',tutOpen);
 setTimeout(()=>{loadStores().then(()=>{checkTrophies();if(!$('prof').classList.contains('hide'))renderProf()}).catch(()=>{});if(!S.tut&&!S.logs.length&&!S.checkins.length)tutOpen();else if(!S.tut){S.tut=1;save()}},400);
 
 // ---------- 体重グラフ ----------
-function bwSvg(){
-  const a=S.bwlog.slice().sort((x,y)=>x.d<y.d?-1:1).slice(-90);
+function bwSvg(src){
+  const a=(src||S.bwlog).slice().sort((x,y)=>x.d<y.d?-1:1).slice(-90);
   if(a.length<2)return a.length?'<p class="muted" style="margin:8px 0 0;font-size:13px">2日以上記録するとグラフが出ます</p>':'';
-  const W=340,H=150,pl=34,pr=8,pt=10,pb=22,ws=a.map(x=>x.kg),gw=S.goals.filter(g=>g.t==='wdown'||g.t==='wup').map(g=>g.v);
+  const W=340,H=150,pl=34,pr=8,pt=10,pb=22,ws=a.map(x=>x.kg),gw=src?[]:S.goals.filter(g=>g.t==='wdown'||g.t==='wup').map(g=>g.v);
   let mn=Math.min(...ws,...gw),mx=Math.max(...ws,...gw);if(mx-mn<2){mn-=1;mx+=1}
   const t0=pd(a[0].d).getTime(),t1=Math.max(pd(a[a.length-1].d).getTime(),t0+864e5);
   const X=d=>pl+(pd(d).getTime()-t0)/(t1-t0)*(W-pl-pr),Y=v=>pt+(mx-v)/(mx-mn)*(H-pt-pb);
@@ -1876,7 +1881,46 @@ $('lmode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(
 // ---------- 体重の記録（記録タブ） ----------
 function setBw(d,v){S.bwlog=S.bwlog.filter(x=>x.d!==d);S.bwlog.push({d,kg:v});S.bwlog.sort((a,b)=>a.d<b.d?-1:1);
   const latest=S.bwlog[S.bwlog.length-1];if(latest)S.bw=latest.kg;try{$('sbw').value=S.bw}catch(e){}}
-function renderBw(){if(!$('wbd').value)$('wbd').value=today();if(!$('wbv').value)$('wbv').value=S.bw||'';
+// BMIと体重の目安（身長から）：理想＝BMI20、標準＝BMI22、アスリート＝BMI24
+const BMI_CAT=b=>b<18.5?['低体重','#1f5fbf']:b<25?['普通体重','#16a34a']:b<30?['肥満（1度）','#d97706']:b<35?['肥満（2度）','#dc2626']:['肥満（3度以上）','#b91c1c'];
+function curBw(){const l=S.bwlog.slice().sort((a,b)=>a.d<b.d?-1:1).pop();return l?l.kg:S.bw}
+function renderBmi(){const h=(S.ht||170)/100,w=curBw(),b=w/(h*h),c=BMI_CAT(b),kg=x=>(Math.round(x*h*h*10)/10).toFixed(1);
+  $('wbmi').innerHTML=`<div style="background:var(--soft);border-radius:12px;padding:12px">
+    <div style="display:flex;align-items:baseline;gap:10px"><span class="muted" style="font-size:13px">BMI</span><b style="font-size:30px">${b.toFixed(1)}</b><span style="font-weight:800;color:${c[1]}">${c[0]}</span><span class="muted" style="font-size:12px;margin-left:auto">身長${S.ht||170}cm・${w}kg</span></div>
+    <div class="grid3" style="margin-top:8px;text-align:center">
+      <div><div class="muted" style="font-size:12px">理想体重</div><b style="font-size:20px">${kg(20)}</b><div class="muted" style="font-size:11px">BMI20</div></div>
+      <div><div class="muted" style="font-size:12px">標準体重</div><b style="font-size:20px">${kg(22)}</b><div class="muted" style="font-size:11px">BMI22</div></div>
+      <div><div class="muted" style="font-size:12px">アスリート体重</div><b style="font-size:20px">${kg(24)}</b><div class="muted" style="font-size:11px">BMI24</div></div></div>
+    <p class="muted" style="font-size:11px;margin:6px 0 0">標準＝いちばん病気になりにくいとされる体重／アスリート＝筋肉量が多い人の目安</p>
+    ${S.ht?'':'<p class="muted" style="font-size:12px;margin:6px 0 0">身長が未設定のため170cmで計算しています（設定のプロフィールで変更）</p>'}</div>`}
+// ダイエット：リバウンドしにくいペース＝1ヶ月で体重の4%まで（標準体重より下は目指さない）
+const DIET_RATE=.04;
+function dietPlan(){const d=S.diet;if(!d||!d.on)return null;const h=(S.ht||170)/100,std=Math.round(22*h*h*10)/10;
+  const goal=Math.max(Math.round(d.kg*(1-DIET_RATE)*10)/10,Math.min(d.kg,std));return{start:d.d,end:addDays(d.d,30),kg:d.kg,goal,std}}
+function dietSvg(p){const W=340,H=170,pl=36,pr=10,pt=14,pb=24,a=S.bwlog.filter(x=>x.d>=p.start&&x.d<=p.end).sort((x,y)=>x.d<y.d?-1:1);
+  const vs=[p.kg,p.goal,...a.map(x=>x.kg)];let mn=Math.min(...vs)-.5,mx=Math.max(...vs)+.5;
+  const X=d=>pl+(pd(d)-pd(p.start))/(30*864e5)*(W-pl-pr),Y=v=>pt+(mx-v)/(mx-mn)*(H-pt-pb);
+  const td=today()>p.end?p.end:today(),ideal=p.kg-(p.kg-p.goal)*Math.min(30,Math.max(0,(pd(td)-pd(p.start))/864e5))/30;
+  const ticks=[mx,(mx+mn)/2,mn].map(v=>`<text x="${pl-4}" y="${Y(v)+3}" text-anchor="end" font-size="10" style="fill:var(--ax)">${v.toFixed(1)}</text><line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--grid)"/>`).join('');
+  const line=a.map((x,i)=>`${i?'L':'M'}${X(x.d).toFixed(1)} ${Y(x.kg).toFixed(1)}`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="30日間のダイエット計画と体重の推移">${ticks}
+    <line x1="${X(p.start)}" y1="${Y(p.kg)}" x2="${X(p.end)}" y2="${Y(p.goal)}" style="stroke:#16a34a" stroke-width="2" stroke-dasharray="5 4"/>
+    <circle cx="${X(p.end)}" cy="${Y(p.goal)}" r="4" style="fill:#16a34a"/><text x="${X(p.end)}" y="${Y(p.goal)-8}" text-anchor="end" font-size="11" font-weight="700" style="fill:#16a34a">目標 ${p.goal}kg</text>
+    <line x1="${X(td)}" x2="${X(td)}" y1="${pt}" y2="${H-pb}" style="stroke:var(--grid)" stroke-dasharray="2 3"/>
+    ${line?`<path d="${line}" fill="none" style="stroke:var(--pri)" stroke-width="2.5" stroke-linejoin="round"/>`:''}${a.map(x=>`<circle cx="${X(x.d)}" cy="${Y(x.kg)}" r="3" style="fill:var(--pri)"/>`).join('')}
+    <text x="${pl}" y="${H-6}" font-size="10" style="fill:var(--ax)">${p.start.slice(5).replace('-','/')}</text><text x="${W-pr}" y="${H-6}" text-anchor="end" font-size="10" style="fill:var(--ax)">${p.end.slice(5).replace('-','/')}</text></svg>
+    <p class="muted" style="font-size:12px;margin:2px 0 0">緑の点線＝無理のないペースの目安（今日の目安 ${ideal.toFixed(1)}kg）／紫＝実際の体重</p>`}
+function renderDiet(){$('wdiet').checked=!!(S.diet&&S.diet.on);const p=dietPlan(),box=$('wdietbox');box.classList.toggle('hide',!p);if(!p)return;
+  const left=Math.max(0,Math.round((pd(p.end)-pd(today()))/864e5)),now=curBw(),loss=Math.round((p.kg-p.goal)*10)/10;
+  box.innerHTML=`<div style="background:var(--soft);border-radius:12px;padding:12px;margin-top:8px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="muted" style="font-size:13px">1ヶ月後（${p.end.slice(5).replace('-','/')}）の目標</span><span class="muted" style="font-size:12px">${left>0?`あと${left}日`:'期間終了'}</span></div>
+    <div style="display:flex;align-items:baseline;gap:8px;margin-top:2px"><b style="font-size:30px;color:#16a34a">${p.goal}kg</b><span class="muted">開始 ${p.kg}kg → −${loss}kg／今 ${now}kg</span></div>
+    <p class="muted" style="font-size:12px;margin:4px 0 0">${loss>0?`リバウンドしにくいよう、1ヶ月で体重の4%（約${loss}kg）までのゆるやかなペースにしています。`:'すでに標準体重以下なので、今の体重を保つのが目標です。'}急に落とすと筋肉が減って代謝が下がり、戻りやすくなります。</p>
+    <div style="margin-top:8px">${dietSvg(p)}</div>
+    ${left<=0?'<button id="wdnext" style="width:100%;margin-top:8px">次の1ヶ月の目標をつくる</button>':'<button id="wdreset" class="ghost" style="width:100%;margin-top:8px;min-height:36px">今日の体重から目標を作り直す</button>'}</div>`}
+$('wdiet').addEventListener('change',()=>{S.diet=$('wdiet').checked?{on:1,d:today(),kg:curBw()}:{on:0};save();renderBw()});
+$('wdietbox').addEventListener('click',async e=>{if(e.target.id==='wdnext'||e.target.id==='wdreset'){if(e.target.id==='wdreset'&&!await ask('今日の体重から、新しく1ヶ月の目標を作りますか？','作り直す'))return;S.diet={on:1,d:today(),kg:curBw()};save();renderBw()}});
+function renderBw(){try{renderBmi();renderDiet()}catch(e){console.warn(e)}if(!$('wbd').value)$('wbd').value=today();if(!$('wbv').value)$('wbv').value=S.bw||'';
   $('wbchart').innerHTML=bwSvg()||'<p class="muted">2日分以上記録するとグラフが出ます</p>';
   const a=S.bwlog.slice().sort((x,y)=>x.d<y.d?1:-1).slice(0,30),wd='日月火水木金土';
   $('wblist').innerHTML=a.length?a.map((x,i)=>{const prev=a[i+1],df=prev?Math.round((x.kg-prev.kg)*10)/10:null;
@@ -2089,7 +2133,9 @@ function renderProfExtra(r){
   if(r.me&&S.logs.length){const ds=[...new Set(S.logs.map(l=>l.d))].sort().reverse(),show2=ds.slice(0,pmlN),wd='日月火水木金土';
     $('pmlog').innerHTML=show2.map(d=>`<li style="display:block;border-bottom:0;padding:10px 0 2px"><b>${d.slice(0,4)}/${d.slice(5).replace('-','/')}（${wd[pd(d).getDay()]}）</b></li>`+S.logs.filter(l=>l.d===d).sort((a,b)=>a.ts-b.ts).map(l=>`<li data-ped="${l.id}" style="cursor:pointer"><div><b>${esc(l.name)}</b><div class="muted">${esc(desc(l))}</div></div><span class="pt">+${fmt(logPts(l))}</span><button class="x" data-pdel="${l.id}" aria-label="削除">×</button></li>`).join('')).join('');
     $('pmlmore').classList.toggle('hide',ds.length<=pmlN)}
-  $('pbwcard').classList.toggle('hide',!r.me||S.bwlog.length<1);if(r.me)$('pbw').innerHTML=bwSvg()||'<p class="muted">体重を記録するとグラフが出ます</p>';
+  const obw=r.me?null:(r.bwl||[]).map(x=>{const [d,k]=String(x).split('|');return{d,kg:+k}}).filter(x=>x.d&&x.kg>0);
+  $('pbwcard').classList.toggle('hide',r.me?S.bwlog.length<1:!(obw&&obw.length));
+  if(r.me)$('pbw').innerHTML=bwSvg()||'<p class="muted">体重を記録するとグラフが出ます</p>';else if(obw&&obw.length)$('pbw').innerHTML=bwSvg(obw)||`<p class="muted">${obw[obw.length-1].kg}kg</p>`;
   const pbs=r.me?Object.values(bestMap(S.logs)).sort((a,b)=>(a.u==='kg'?0:1)-(b.u==='kg'?0:1)||b.v-a.v).slice(0,15).map(b=>({n:b.name.replace(/（.*?）/g,''),v:b.v,u:b.u,d:b.d})):(r.pb||[]);
   $('pbcard').classList.toggle('hide',!pbs.length&&!r.me);
   $('pblist').innerHTML=pbs.length?pbs.map(b=>`<li><div><b>${esc(b.n)}</b><div class="muted">${esc(String(b.d||'').slice(5).replace('-','/'))} 更新</div></div><span class="pt" style="font-size:18px">${b.v}${esc(b.u)}</span></li>`).join(''):'<li class="muted">記録すると種目ごとの最高記録が並びます</li>';
@@ -2163,7 +2209,7 @@ $('mypage').addEventListener('click',()=>openProf('me','home'));
 const seg=(id,set)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of $(id).children)x.classList.toggle('on',x===b);set(+b.dataset.n)});
 seg('crng',n=>{cN=n;renderHome()});seg('prng',n=>{pN=n;renderProf()});
 bindChart($('chart'));bindChart($('pchart'));
-for(const k of['chart','time','detail'])$('pv'+k).addEventListener('change',e=>{S.pv[k]=e.target.checked;save();toast(e.target.checked?'公開にしました':'非公開にしました')});
+for(const k of['chart','time','detail','bw'])$('pv'+k).addEventListener('change',e=>{S.pv[k]=e.target.checked;save();toast(e.target.checked?'公開にしました':'非公開にしました')});
 try{new ResizeObserver(()=>{if(!$('home').classList.contains('hide'))renderHome();if(!$('prof').classList.contains('hide'))renderProf()}).observe(document.querySelector('main'))}catch(e){}
 // ---------- 管理者メニュー ----------
 // パスワードはこのファイルには書かず、Firebaseのメール/パスワード認証で確認する
