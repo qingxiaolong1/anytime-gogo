@@ -156,6 +156,13 @@ header span{font-size:13px;color:var(--sub)}
 
 <!-- ===== ホーム ===== -->
 <style>
+.power{position:relative}
+.sbadge{position:absolute;top:14px;right:14px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--sub);text-align:center;line-height:1.2;cursor:pointer}
+.sbadge .rk{font-size:13px;color:var(--tx,inherit)}
+.sbadge.low .rk{color:var(--pri)}
+.hof{display:flex;flex-wrap:wrap;gap:10px}
+.hof div{display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:700;color:var(--sub);min-width:62px}
+.rkcup{display:inline-flex;vertical-align:middle;margin-left:4px}
 .power .lbl{font-size:13px;color:var(--sub)}
 .power .num{font-size:56px;font-weight:800;line-height:1.1;letter-spacing:-1px;font-variant-numeric:tabular-nums}
 .power .ttl{font-size:14px;font-weight:700;color:var(--pri)}
@@ -213,6 +220,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
   <div class="card hide" id="chalc" style="border:0;padding-bottom:0"><div class="chal"><b id="chalt"></b><span id="chals"></span></div></div>
   <div class="card power">
     <div class="lbl">あなたの戦闘力</div>
+    <div class="sbadge hide" id="sbadge" role="button" tabindex="0" aria-label="今月のシーズン順位"></div>
     <div class="num" id="pw">0</div>
     <div class="ttl" id="ttl">ルーキー</div>
     <div class="wk" id="wk"></div>
@@ -370,6 +378,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <button class="ghost" id="pback" style="min-height:38px">戻る</button>
     <div class="power" style="margin-top:14px">
       <div class="lbl" id="pname"></div>
+      <div class="sbadge hide" id="psbadge" style="top:0;right:0"></div>
       <div class="num" id="ppw">0</div>
       <div class="ttl" id="pttl"></div>
       <div class="wk" id="pwk"></div>
@@ -380,6 +389,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
       <div><b id="pupd">-</b><span>最終更新</span></div>
     </div>
   </div>
+  <div class="card hide" id="hofcard"><h2>シーズンの表彰</h2><p class="muted" style="margin:0 0 10px">月ごとのランキングで3位以内に入った記録です。</p><div class="hof" id="hof"></div></div>
   <div class="card">
     <div class="chd"><h2>目標</h2><button class="ghost hide" id="pgedit" style="min-height:34px;padding:0 12px;font-size:13px">目標を編集</button></div>
     <p id="pmotto" style="margin:0 0 6px;font-size:17px;font-weight:700"></p>
@@ -462,7 +472,8 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <div style="display:flex;gap:8px;align-items:center;margin:0 0 8px"><p class="muted" id="sync" style="margin:0;flex:1">同期：準備中…</p><button class="ghost" id="syncnow" style="min-height:36px;font-size:13px;padding:0 10px;flex:none">今すぐ同期</button></div>
     <div class="seg" id="rview" style="display:flex;margin-bottom:10px"><button data-v="r" class="on" style="flex:1">ランキング</button><button data-v="t" style="flex:1">タイムライン</button></div>
     <div id="rkbox">
-    <div class="tabs" id="rt"><button data-k="p" class="on">総合戦闘力</button><button data-k="w">今週</button></div>
+    <div class="tabs" id="rt"><button data-k="p" class="on">総合戦闘力</button><button data-k="m">今月</button><button data-k="w">今週</button></div>
+    <p class="muted hide" id="sznote" style="margin:8px 0 0"></p>
     <ul class="logs rk" id="rlist" style="margin-top:8px"></ul>
     </div>
     <ul class="logs tl hide" id="tlist" style="list-style:none;padding:0;margin:0"></ul>
@@ -1046,6 +1057,7 @@ function renderHome(){
   if(!$('cis').dataset.busy)$('cis').textContent=tci.length?`今日：${tci.join('・')} にチェックイン済み（旅行先など別の店舗でもチェックインできます）`:S.store?`いつもの店舗：${S.store.name||'登録済み'}（全国どのエニタイムでもチェックインできます）`:'全国どのエニタイムでも、店内でチェックインできます';
   $('stk').textContent=streak();$('tci').textContent=S.checkins.length;$('tdp').textContent=fmt(dayPts(today()));
   if(!$('home').classList.contains('hide'))drawChart($('chart'),$('cinfo'),sr.slice(-cN));
+  try{renderSeason()}catch(e){}
 }
 const hav=(a,b,c,d)=>{const R=6371000,r=x=>x*Math.PI/180,x=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 function locate(ok){
@@ -1319,7 +1331,26 @@ $('cadd').addEventListener('click',()=>{
 const b64e=s=>{let x='';new TextEncoder().encode(s).forEach(c=>x+=String.fromCharCode(c));return btoa(x).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const b64d=s=>{const x=atob(s.replace(/-/g,'+').replace(/_/g,'/'));return new TextDecoder().decode(Uint8Array.from(x,c=>c.charCodeAt(0)))};
 const hash=s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
-function myCard(){const sr=series();return{i:S.id,n:S.name||'名無し',p:power(sr),w:weekChg(sr),ws:weekStart(),c:S.checkins.length,s:streak(),t:Date.now()}}
+function monthHist(sr){const h={},keep=new Set();const d=new Date();for(let i=0;i<13;i++){keep.add(ymd(new Date(d.getFullYear(),d.getMonth()-i,1)).slice(0,7))}
+  for(const x of sr){const m=x[0].slice(0,7);if(keep.has(m)&&x[3]>0)h[m]=(h[m]||0)+x[3]}return h}
+const curM=()=>today().slice(0,7);
+const prevM=()=>{const d=new Date();return ymd(new Date(d.getFullYear(),d.getMonth()-1,1)).slice(0,7)};
+function myCard(){const sr=series(),mh=monthHist(sr);return{i:S.id,n:S.name||'名無し',p:power(sr),w:weekChg(sr),ws:weekStart(),c:S.checkins.length,s:streak(),t:Date.now(),mh,m:mh[curM()]||0,ms:curM()}}
+// ---------- 月間シーズン ----------
+const CUP={1:['#E8B500','#9A7400'],2:['#C4C8D0','#7D838E'],3:['#CD8A52','#86522A']};
+const cupSVG=(n,sz=44)=>{const c=CUP[n];if(!c)return'';return `<svg width="${sz}" height="${Math.round(sz*42/40)}" viewBox="0 0 40 42" aria-hidden="true"><path d="M10 4h20v10a10 10 0 0 1-20 0z" fill="${c[0]}" stroke="${c[1]}" stroke-width="1.5"/><path d="M10 7H4a6 6 0 0 0 7 8M30 7h6a6 6 0 0 1-7 8" fill="none" stroke="${c[1]}" stroke-width="2"/><rect x="18" y="24" width="4" height="7" fill="${c[1]}"/><rect x="11" y="31" width="18" height="6" rx="2" fill="${c[1]}"/><text x="20" y="19" text-anchor="middle" font-size="11" font-weight="800" fill="${c[1]}">${n}</text></svg>`};
+const mPts=(r,m)=>{const h=r.mh&&typeof r.mh==='object'?r.mh:null;if(h)return +h[m]||0;return r.ms===m?(+r.m||0):0};
+function allRows(){const seen=new Set(),out=[];for(const r of [{...myCard(),me:1},...Object.values(cloud),...Object.values(S.friends)]){const k=r.me?'me':r.i;if(r.i&&seen.has(r.i))continue;if(r.i)seen.add(r.i);out.push(r)}return out}
+function seasonRank(m){return allRows().map(r=>({r,v:mPts(r,m)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v)}
+const mLabel=m=>`${+m.slice(5)}月`;
+function badgeHTML(rank,m){if(!rank)return '';return rank<=3?`${cupSVG(rank)}<span class="rk">${mLabel(m)} ${rank}位</span>`:`<span class="rk" style="font-size:18px">${rank}位</span><span>${mLabel(m)}シーズン</span>`}
+const goSeason=()=>{rk='m';for(const x of $('rt').children)x.classList.toggle('on',x.dataset.k==='m');show('rank')};
+$('sbadge').addEventListener('click',goSeason);$('sbadge').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goSeason()}});
+function renderSeason(){
+  const m=curM(),list=seasonRank(m),i=list.findIndex(x=>x.r.me),b=$('sbadge');
+  if(i<0){b.innerHTML=`<span class="rk" style="font-size:12px">${mLabel(m)}<br>シーズン</span><span>未参戦</span>`;b.className='sbadge low'}
+  else{b.innerHTML=badgeHTML(i+1,m);b.className='sbadge'+(i>=3?' low':'')}
+}
 const APPURL=/^https?:/.test(location.protocol)&&!/claude|claudeusercontent/.test(location.host)?location.origin+location.pathname:'https://qingxiaolong1.github.io/anytime-gogo/';
 function shareMsg(){
   const c=myCard(),g=normG(S.group);
@@ -1330,12 +1361,16 @@ $('rt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)re
 function renderRank(){
   renderTL();
   const ws=weekStart();
-  const rows=[{...myCard(),me:1},...Object.values(cloud),...Object.values(S.friends)].map(r=>({...r,wv:r.ws===ws?r.w:0}));
-  rows.sort((a,b)=>(rk==='p'?b.p-a.p:b.wv-a.wv));
+ const cm=curM();
+  const rows=[{...myCard(),me:1},...Object.values(cloud),...Object.values(S.friends)].map(r=>({...r,wv:r.ws===ws?r.w:0,mv:mPts(r,cm)}));
+  rows.sort((a,b)=>(rk==='p'?b.p-a.p:rk==='m'?b.mv-a.mv:b.wv-a.wv));
+  const pm=prevM(),pl=seasonRank(pm).slice(0,3);
+  $('sznote').classList.toggle('hide',rk!=='m');
+  $('sznote').innerHTML=`${mLabel(cm)}1日から今日までに稼いだポイントの順位です。毎月1日にリセットされ、3位以内はマイページに表彰が残ります。`+(pl.length?`<br>${mLabel(pm)}の結果：`+pl.map((x,i)=>`${cupSVG(i+1,16)}${esc(x.r.n)}`).join('　'):'');
   
   $('rlist').innerHTML=rows.map((r,i)=>{
     const dt=new Date(r.t);
-    return `<li class="${r.me?'me':''}" data-pid="${r.me?'me':esc(r.i)}" style="cursor:pointer"><span class="no">${i+1}</span><div><b>${esc(r.n)}${r.me?'（あなた）':''}</b><div class="muted">${esc(title(r.p))}・${Number(r.s)||0}日連続${r.me?'':`・${dt.getMonth()+1}/${dt.getDate()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}更新`}</div></div><span class="v">${fmt(rk==='p'?r.p:r.wv)}</span>${r.me||r.cl?'':`<button class="x" data-fdel="${esc(r.i)}" aria-label="削除">×</button>`}</li>`;
+    return `<li class="${r.me?'me':''}" data-pid="${r.me?'me':esc(r.i)}" style="cursor:pointer"><span class="no">${rk==='m'&&i<3&&r.mv>0?cupSVG(i+1,24):i+1}</span><div><b>${esc(r.n)}${r.me?'（あなた）':''}</b><div class="muted">${esc(title(r.p))}・${Number(r.s)||0}日連続${r.me?'':`・${dt.getMonth()+1}/${dt.getDate()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}更新`}</div></div><span class="v">${fmt(rk==='p'?r.p:rk==='m'?r.mv:r.wv)}</span>${r.me||r.cl?'':`<button class="x" data-fdel="${esc(r.i)}" aria-label="削除">×</button>`}</li>`;
   }).join('')+(rows.length<2?'<li class="muted">同じ合言葉の同僚がアプリを開くと、ここに並びます</li>':'');
   $('share').href='https://line.me/R/share?text='+encodeURIComponent(shareMsg());
 }
@@ -1844,6 +1879,16 @@ function renderProf(){
     return `<li><div style="display:flex;justify-content:space-between;gap:8px"><b>${dd}</b><span class="pt">+${fmt(+a.pt||0)}pt</span></div><div class="ex">${ci}</div>${ex?`<div class="ex">${ex}</div>`:''}</li>`;
   }).join(''):'<li class="muted">最近の活動はありません</li>';
   renderProfExtra(r);
+  try{renderHof(r)}catch(e){}
+}
+function renderHof(r){
+  const key=x=>x.me?'me':x.i,me=key(r),cm=curM();
+  const ci=seasonRank(cm).findIndex(x=>key(x.r)===me),pb=$('psbadge');
+  if(ci>=0){pb.innerHTML=badgeHTML(ci+1,cm);pb.className='sbadge'+(ci>=3?' low':'')}else pb.className='sbadge hide';
+  const ms=Object.keys(r.mh||{}).filter(m=>m<cm).sort().reverse(),got=[];
+  for(const m of ms){const k=seasonRank(m).findIndex(x=>key(x.r)===me);if(k>=0&&k<3)got.push([m,k+1])}
+  $('hofcard').classList.toggle('hide',!got.length);
+  $('hof').innerHTML=got.map(([m,n])=>`<div>${cupSVG(n,40)}${m.slice(0,4)}年${mLabel(m)}<span>${n===1?'王者':n+'位'}</span></div>`).join('');
 }
 // ---------- マイページ：ランク・制覇マップ・チェックイン履歴 ----------
 let pmlN=7,pHistN=30,pmapObj=null,pLayer=null,pMapKey='';
