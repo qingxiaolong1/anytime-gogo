@@ -607,7 +607,6 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <p class="muted" style="margin:0 0 8px">データはこのスマホのブラウザに自動保存されます。機種変更やブラウザのデータ削除に備えて、ときどきバックアップしてください。</p>
     <div class="row"><button class="ghost" id="bkcopy">コピー</button><button class="ghost" id="bkdl">ファイル保存</button></div>
     <p class="muted" style="margin:10px 0 0;font-size:12px">操作するたびに、Googleドライブにも時刻つきで自動保存しています。データを前の状態に戻したいときは、管理者に連絡してください（復元は管理者メニューから行います）。</p>
-    <button id="reset" class="ghost" style="width:100%;margin-top:16px;color:#d33">全データを削除</button>
   </div>
   <div class="card">
     <button class="linkbtn" id="admopen">管理者メニュー</button>
@@ -696,6 +695,9 @@ nav button.on{color:var(--pri)}
         <textarea id="bki" rows="3" aria-label="バックアップの貼り付け"></textarea>
         <input type="file" id="bkf" accept=".json,application/json,text/plain" style="margin-top:6px">
         <button id="bkres" style="width:100%;margin-top:8px">復元する</button>
+        <h2 style="margin-top:18px">この端末のデータを削除</h2>
+        <p class="muted" style="margin:0;font-size:12px">このスマホの記録・チェックイン・設定をすべて消して、最初の状態にします。ほかの人のデータは消えません。消す直前の状態はドライブとスマホ内の自動バックアップに残るので、上から戻せます。</p>
+        <button id="reset" class="ghost" style="width:100%;margin-top:8px;color:#d33">この端末の全データを削除</button>
       </div>
       <div id="admS" class="hide" style="margin-top:12px">
         <p class="muted" style="margin:0">「ポイント設定」で入力中の値（未保存でもOK）で計算します。</p>
@@ -791,7 +793,7 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='b20261223d';
+const BUILD='b20261223e';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
@@ -1928,7 +1930,7 @@ $('bkres').addEventListener('click',async()=>{
   let j;try{j=JSON.parse($('bki').value);if(!j.v||!Array.isArray(j.logs))throw 0}catch(e){toast('バックアップの形式が正しくありません');return}
   if(await ask('今のデータをバックアップの内容で置き換えます。よろしいですか？')){S=Object.assign(def(),j);save();fillEx();render();$('bki').value='';toast('復元しました')}
 });
-$('reset').addEventListener('click',async()=>{if(await ask('全データを削除します。元に戻せません。本当に削除しますか？')){S=def();save();fillEx();render();toast('削除しました')}});
+$('reset').addEventListener('click',async()=>{if(await ask('この端末の全データを削除します。（消す直前の状態は自動バックアップから戻せます）本当に削除しますか？')){dailyLocal();try{localStorage.setItem(KEY+'_wiped_'+Date.now(),JSON.stringify(S))}catch(e){}await driveSave();const id=S.id;S=def();S.id=id;save();fillEx();render();try{renderSnaps()}catch(e){}toast('削除しました')}});
 
 // ---------- マイページ ----------
 let profId='me',cN=30,pN=30;
