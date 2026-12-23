@@ -527,7 +527,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
 <!-- ===== 設定 ===== -->
 <section id="set" class="hide">
   <div class="card man">
-    <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>使い方</h2><span class="muted" style="font-size:13px">バージョン <b id="appver"></b></span></div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>使い方</h2><span class="muted" style="font-size:13px">バージョン <b id="appver"></b> <button class="linkbtn" id="chlog" style="font-size:13px;padding:0 0 0 6px;min-height:0">更新履歴</button></span></div>
     <button class="ghost" id="tutagain" style="width:100%;margin-bottom:8px">チュートリアルをもう一度見る</button>
     <details><summary>はじめに設定すること</summary><ul>
       <li>設定の「プロフィール」で、ニックネーム・体重・身長を入れて保存します。身長と体重から体格係数が決まり、体格差でポイントが不公平にならないよう調整されます。</li>
@@ -765,6 +765,12 @@ nav button.on{color:var(--pri)}
   <div class="dots" id="tutd"></div>
   <div class="row"><button class="ghost" id="tutb">スキップ</button><button id="tutn">次へ</button></div>
 </div></div>
+<div id="chdlg" class="hide" role="dialog" aria-modal="true" aria-labelledby="chttl" style="position:fixed;inset:0;z-index:46;background:#0008;display:flex;align-items:flex-end;justify-content:center">
+  <div style="background:var(--bg);width:100%;max-width:560px;max-height:82vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)"><b id="chttl" style="font-size:17px">更新履歴</b><button class="ghost" id="chclose" style="min-height:34px;padding:2px 12px">閉じる</button></div>
+    <div id="chbody" style="overflow:auto;padding:4px 16px 24px"></div>
+  </div>
+</div>
 <div id="wkdlg" class="hide" style="position:fixed;inset:0;z-index:45;background:#000c;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px">
   <img id="wkimg" alt="週報カード" style="max-width:100%;max-height:70vh;border-radius:12px">
   <p style="color:#fff;font-size:13px;margin:10px 0">画像を長押しで保存もできます</p>
@@ -833,9 +839,21 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.3.2';
+const BUILD='2.4.0';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
+// 更新履歴（新しい順）
+const CHANGELOG=[
+ ['2.4.0','12/23',['設定のバージョンの横から「更新履歴」を見られるように']],
+ ['2.3.2','12/23',['休憩タイマーの終了音をiPhoneの「ガラガラ」風（木琴の6音）に']],
+ ['2.3.1','12/23',['休憩タイマーの終了音をやさしい音に変更','点滅をアプリの紫色に']],
+ ['2.3.0','12/23',['体重タブにBMI・理想／標準／アスリート体重を表示','「ダイエット中」で1ヶ月後の目標体重と30日グラフ（リバウンドしにくいペース）','マイページの体重グラフの公開設定を追加（最初は非公開）']],
+ ['2.2.0','12/23',['記録を「トレーニング／体重／食事」の3つに','体重を日付つきで記録・削除、最新の体重はプロフィールにも反映']],
+ ['2.1.0','12/23',['休憩タイマーのカウントダウンが表示されない不具合を修正','休憩タイマーに3分を追加','残り10秒で数字が赤く、終了時は音と点滅で知らせる']],
+ ['2.0.0','12/23',['バージョン表示を追加（ここから番号で管理）','開くだけで最新版に自動で切り替わる','連続来店でマイページと週報カードの色が変わる（シルバー／ゴールド／プラチナ／ブラックゴールド部員）','サボり称号（4日で幽霊部員〜14日で永久名誉幽霊部員）とサボり王トロフィー','月間ランキング（金銀銅トロフィー・表彰）','プレート計算機','操作のたびにGoogleドライブへ時刻つきで自動バックアップ','管理者メニューに復元・ポイント調整・アカウント一覧の書き出し']]
+];
+$('chlog').addEventListener('click',()=>{$('chbody').innerHTML=CHANGELOG.map(([v,d,xs],i)=>`<div style="padding:12px 0;border-bottom:1px solid var(--line)"><div style="display:flex;align-items:baseline;gap:8px"><b style="font-size:16px">${v}</b>${i===0?'<span class="tiertag" style="--tagbg:var(--tint);--tagc:var(--pri);margin:0">最新</span>':''}<span class="muted" style="font-size:12px;margin-left:auto">${d}</span></div><ul style="margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.6">${xs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');$('chdlg').classList.remove('hide')});
+$('chclose').addEventListener('click',()=>$('chdlg').classList.add('hide'));$('chdlg').addEventListener('click',e=>{if(e.target.id==='chdlg')$('chdlg').classList.add('hide')});
 setTimeout(checkUpdate,1500);try{document.getElementById('appver').textContent=BUILD}catch(e){}document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('保存できませんでした（プライベートモード等）')}dailyLocal();pushSoon();driveSoon()};
 // ---------- Googleドライブへの自動保存（日付ごと・1人1ファイル） ----------
