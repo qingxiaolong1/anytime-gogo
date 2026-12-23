@@ -872,6 +872,12 @@ function listen(){
 }
 var cloudErr='',cloudP=null,cfgOn=false,wiping=false;
 // 管理者が「削除（新規登録OK）」にしたユーザーは、この端末のデータとアカウントを消して最初からやり直す
+// 削除命令は「命令から24時間以内」かつ「命令のあとに本人の記録がない」ときだけ実行（古い命令が後から効かないように）
+function shouldWipe(ts){
+  if(!ts||Date.now()-ts>864e5)return false;
+  const last=Math.max(0,...S.checkins.map(c=>+c.ts||0),...S.logs.map(l=>+l.ts||0));
+  return last<ts;
+}
 async function wipeSelf(){
   if(wiping)return;wiping=true;
   const g=gid(),u=authUser();
@@ -879,6 +885,7 @@ async function wipeSelf(){
   try{await fs.collection('users').doc(uid).delete()}catch(e){}
   try{if(u)await u.delete()}catch(e){}
   try{await firebase.auth().signOut()}catch(e){}
+  try{localStorage.setItem(KEY+'_wiped_'+Date.now(),JSON.stringify(S))}catch(e){}
   try{localStorage.removeItem(KEY)}catch(e){}
   alert('管理者によってデータがリセットされました。新しく登録し直してください。');
   location.reload();
@@ -903,7 +910,7 @@ function cloudInit(){
     if(!u)u=(await au.signInAnonymously()).user;
     uid=u.uid;cloudErr='';renderAcct();au.onAuthStateChanged(()=>renderAcct());
     if(!cfgOn){cfgOn=true;fs.collection('config').doc('admin').onSnapshot(d=>{acfg=Object.assign({blocked:[],names:{},resets:{}},d.exists?d.data():{});if(JSON.stringify(acfg.chal||null)!==JSON.stringify(S.chal||null)){S.chal=acfg.chal||null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}renderHome()}
-  if(JSON.stringify(acfg.rules||null)!==JSON.stringify(S.rules||null)){S.rules=acfg.rules||null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}if(acfg.resets&&acfg.resets[uid]){wipeSelf();return}if(JSON.stringify(acfg.unlock||{})!==JSON.stringify(S.unlockCache||{})||JSON.stringify(acfg.free||{})!==JSON.stringify(S.freeCache||{})){S.unlockCache=acfg.unlock||{};S.freeCache=acfg.free||{};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}listen()},()=>{cfgOn=false})}
+  if(JSON.stringify(acfg.rules||null)!==JSON.stringify(S.rules||null)){S.rules=acfg.rules||null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}if(acfg.resets&&shouldWipe(+acfg.resets[uid]||0)){wipeSelf();return}if(JSON.stringify(acfg.unlock||{})!==JSON.stringify(S.unlockCache||{})||JSON.stringify(acfg.free||{})!==JSON.stringify(S.freeCache||{})){S.unlockCache=acfg.unlock||{};S.freeCache=acfg.free||{};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}listen()},()=>{cfgOn=false})}
     listen();push();
     return true;
   })().catch(e=>{cloudP=null;cloudErr=e.code||e.message;setSync('同期エラー：'+cloudErr);throw e});
@@ -2061,7 +2068,7 @@ $('adm').addEventListener('click',async e=>{
         await cfgRef().set({unlock:{[r.id]:Date.now()+864e5}},{merge:true});toast('24時間解除しました')}
       admLoad();return;
     }else if(a==='wipe'){
-      if(!await ask(`「${r.x.n||'名無し'}」（合言葉：${r.g}）を削除します。\n本人のスマホのデータとログイン名も次に開いたときに消え、新しく登録し直せるようになります。取り消せません。よろしいですか？`,'削除する','やめる'))return;
+      if(!await ask(`「${r.x.n||'名無し'}」（合言葉：${r.g}）を削除します。\n本人のスマホのデータとログイン名も24時間以内に開いたときに消え、新しく登録し直せるようになります。取り消せません。よろしいですか？`,'削除する','やめる'))return;
       for(const x of aRows.filter(x=>x.id===r.id))await x.ref.delete();
       await cfgRef().set({resets:{[r.id]:Date.now()},blocked:firebase.firestore.FieldValue.arrayRemove(r.id)},{merge:true});
       toast('削除しました。本人が次にアプリを開くとリセットされます');
