@@ -160,6 +160,25 @@ header span{font-size:13px;color:var(--sub)}
 <!-- ===== ホーム ===== -->
 <style>
 .power{position:relative}
+/* マイページの演出：連続来店ランク（シルバー/ゴールド/プラチナ/ブラックゴールド部員）とサボり（幽霊・モノクロ） */
+#prof>.card:first-child{position:relative;overflow:hidden;transition:background .3s}
+#prof[data-tier]>.card:first-child .lbl,#prof[data-tier]>.card:first-child .ttl,#prof[data-tier]>.card:first-child .muted{color:var(--tsub)}
+#prof[data-tier]>.card:first-child{padding:14px 16px 16px;border-radius:18px;margin-left:-6px;margin-right:-6px;color:var(--tink);background:var(--tbg);box-shadow:0 6px 20px var(--tsh),inset 0 0 0 1.5px rgba(255,255,255,.5)}
+#prof[data-tier=silver]{--tbg:linear-gradient(135deg,#fbfcfd 0%,#d9dee5 40%,#f4f6f8 58%,#b9c0ca 100%);--tink:#1f2730;--tsub:#5b6570;--tsh:rgba(120,130,145,.35);--tagbg:#e6eaef;--tagc:#3c4652}
+#prof[data-tier=gold]{--tbg:linear-gradient(135deg,#fbf1dc 0%,#e9cf98 38%,#f8e8c4 55%,#d9b773 100%);--tink:#3d2e12;--tsub:#6b5320;--tsh:rgba(170,130,50,.35);--tagbg:#f0d9a6;--tagc:#5a4214}
+#prof[data-tier=platinum]{--tbg:linear-gradient(120deg,#ffffff 0%,#e7e5f2 25%,#f6e9f2 45%,#e3f1f4 65%,#d8d6e6 100%);--tink:#25213a;--tsub:#5d5877;--tsh:rgba(110,100,160,.3);--tagbg:#e9e6f5;--tagc:#3c3489}
+#prof[data-tier=blackgold]{--tbg:linear-gradient(135deg,#151515 0%,#2a2620 50%,#121212 100%);--tink:#e9cf8e;--tsub:#b99d5c;--tsh:rgba(0,0,0,.45);--tagbg:#3a3020;--tagc:#f3dca8}
+#prof[data-tier=ghost]{--tbg:linear-gradient(180deg,rgba(236,234,246,.9),rgba(220,217,238,.75));--tink:#6d6a86;--tsub:#8e8ba6;--tsh:rgba(127,119,221,.15);--tagbg:#e6e3f7;--tagc:#534ab7}
+#prof[data-tier=mono]{--tbg:#eeeeee;--tink:#555;--tsub:#888;--tsh:rgba(0,0,0,.1);--tagbg:#e2e2e2;--tagc:#444}
+#prof[data-tier=mono]{filter:grayscale(1)}
+#prof[data-tier=ghost]>.card:first-child .num,#prof[data-tier=mono]>.card:first-child .num{opacity:.6}
+#prof[data-tier=silver]>.card:first-child::after,#prof[data-tier=gold]>.card:first-child::after,#prof[data-tier=platinum]>.card:first-child::after,#prof[data-tier=blackgold]>.card:first-child::after{content:"";position:absolute;top:-60%;left:-40%;width:35%;height:220%;transform:rotate(20deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:shine 3.2s ease-in-out infinite;pointer-events:none}
+#prof[data-tier=blackgold]>.card:first-child::after{background:linear-gradient(90deg,transparent,rgba(243,220,168,.28),transparent)}
+@keyframes shine{0%{left:-40%}60%,100%{left:120%}}
+.tiertag{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;background:var(--tagbg);color:var(--tagc)}
+.pghost{position:absolute;right:16px;top:64px;width:46px;height:50px;opacity:.85;animation:gfl 3s ease-in-out infinite;pointer-events:none}
+@keyframes gfl{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){#prof>.card:first-child::after,.pghost{animation:none!important}}
 .sbadge{position:absolute;top:14px;right:14px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--sub);text-align:center;line-height:1.2;cursor:pointer}
 .sbadge .rk{font-size:13px;color:var(--tx,inherit)}
 .sbadge.low .rk{color:var(--pri)}
@@ -384,6 +403,8 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
       <div class="sbadge hide" id="psbadge" style="top:0;right:0"></div>
       <div class="num" id="ppw">0</div>
       <div class="ttl" id="pttl"></div>
+      <div class="tiertag hide" id="ptier"></div>
+      <div class="pghost hide" id="pghost" aria-hidden="true"><svg width="46" height="50" viewBox="0 0 44 48"><path d="M22 2C12 2 6 10 6 19v24l5-4 5 4 6-4 6 4 5-4 5 4V19C38 10 32 2 22 2z" fill="#fff" stroke="#AFA9EC" stroke-width="2"/><circle cx="16" cy="18" r="2.6" fill="#26215C"/><circle cx="28" cy="18" r="2.6" fill="#26215C"/><ellipse cx="22" cy="27" rx="3" ry="4" fill="#26215C"/></svg></div>
       <div class="wk" id="pwk"></div>
     </div>
     <div class="stats">
@@ -797,7 +818,7 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='b20261223h';
+const BUILD='b20261223i';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
@@ -1110,6 +1131,12 @@ function idleDays(r){
 }
 const ghostOf=r=>{const n=idleDays(r);const g=GHOST.find(x=>n>=x[0]);return g?g[1]:''};
 const titleR=(r,p)=>ghostOf(r)||title(p);
+// 連続来店ランクとサボり状態
+const TIERS=[[20,'blackgold','ブラックゴールド部員'],[10,'platinum','プラチナ部員'],[5,'gold','ゴールド部員'],[3,'silver','シルバー部員']];
+function tierOf(r){const idle=idleDays(r),stk=r&&!r.me?(Number(r.s)||0):streak();
+  if(idle>=14)return{k:'mono',label:`最後の来店から${idle}日`};
+  if(idle>=4)return{k:'ghost',label:`最後の来店から${idle}日`};
+  const t=TIERS.find(x=>stk>=x[0]);return t?{k:t[1],label:`${stk}日連続・${t[2]}`}:null}
 
 // ---------- UI共通 ----------
 let tt;
@@ -1726,16 +1753,25 @@ async function makeWeekCard(){
   const pbs=S.ev.filter(e=>e.k==='pb'&&e.ts>=pd(ws).getTime()).map(e=>e.x).slice(-3);
   const parts={};for(const l of lg){const p=(exById(l.ex)||{}).part;if(p)parts[p]=(parts[p]||0)+logPts(l)}
   const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
-  const g=x.createLinearGradient(0,0,1080,1350);g.addColorStop(0,'#3b1a99');g.addColorStop(1,'#7a52ee');x.fillStyle=g;x.fillRect(0,0,1080,1350);
+  const tr=tierOf(null),PAL={silver:[['#fbfcfd','#d9dee5','#f4f6f8','#b9c0ca'],'#1f2730',0],gold:[['#fbf1dc','#e9cf98','#f8e8c4','#d9b773'],'#3d2e12',0],platinum:[['#ffffff','#e7e5f2','#f6e9f2','#e3f1f4','#d8d6e6'],'#25213a',0],blackgold:[['#151515','#2a2620','#121212'],'#e9cf8e',1],ghost:[['#eceaf6','#dcd9ee'],'#6d6a86',0],mono:[['#f0f0f0','#d6d6d6'],'#555555',0]};
+  const pal=tr&&PAL[tr.k],dark=!pal||pal[2],INK=pal?pal[1]:'#fff';
+  const g=x.createLinearGradient(0,0,1080,1350);const cs=pal?pal[0]:['#3b1a99','#7a52ee'];cs.forEach((c2,i)=>g.addColorStop(i/(cs.length-1),c2));x.fillStyle=g;x.fillRect(0,0,1080,1350);
+  if(tr&&['silver','gold','platinum','blackgold'].includes(tr.k)){const sh=x.createLinearGradient(250,0,650,1350);sh.addColorStop(0,'rgba(255,255,255,0)');sh.addColorStop(.5,tr.k==='blackgold'?'rgba(243,220,168,.18)':'rgba(255,255,255,.45)');sh.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=sh;x.fillRect(0,0,1080,1350)}
   const F='"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif';
-  x.fillStyle='#fff';x.font=`italic 900 64px ${F}`;x.fillText('Anytime GO',70,120);
+  x.fillStyle=INK;x.font=`italic 900 64px ${F}`;x.fillText('Anytime GO',70,120);
   x.font=`600 36px ${F}`;x.globalAlpha=.85;x.fillText(`週報　${ws.slice(5).replace('-','/')}〜${we.slice(5).replace('-','/')}`,70,180);x.globalAlpha=1;
   x.font=`800 56px ${F}`;x.fillText((S.name||'名無し')+' さん',70,290);
   x.font=`600 34px ${F}`;x.globalAlpha=.85;x.fillText('戦闘力',70,380);x.globalAlpha=1;
   x.font=`900 150px ${F}`;x.fillText(fmt(pw),70,530);
-  x.font=`800 54px ${F}`;x.fillStyle=wc>=0?'#ffd1d1':'#cfe0ff';x.fillText(`今週 ${wc>=0?'+':''}${fmt(wc)}`,70,610);x.fillStyle='#fff';
-  x.font=`700 34px ${F}`;x.fillText(titleR(null,pw),70,665);
-  const box=(bx,by,lb,v)=>{x.fillStyle='rgba(255,255,255,.14)';x.beginPath();x.roundRect(bx,by,300,170,24);x.fill();x.fillStyle='#fff';x.font=`600 30px ${F}`;x.globalAlpha=.85;x.fillText(lb,bx+28,by+52);x.globalAlpha=1;x.font=`900 64px ${F}`;x.fillText(v,bx+28,by+135)};
+  x.font=`800 54px ${F}`;x.fillStyle=dark?(wc>=0?'#ffd1d1':'#cfe0ff'):(wc>=0?'#b03a2e':'#1f5fbf');x.fillText(`今週 ${wc>=0?'+':''}${fmt(wc)}`,70,610);x.fillStyle=INK;
+  x.font=`700 34px ${F}`;const tt=titleR(null,pw);x.fillText(tt,70,665);const ttw=x.measureText(tt).width;
+  if(tr){const TC={silver:['#e6eaef','#3c4652'],gold:['#f0d9a6','#5a4214'],platinum:['#e9e6f5','#3c3489'],blackgold:['#3a3020','#f3dca8'],ghost:['#e6e3f7','#534ab7'],mono:['#e2e2e2','#444']}[tr.k];
+    x.font=`800 28px ${F}`;const tw=x.measureText(tr.label).width,px=70+ttw+24;
+    const bx=Math.min(px,1010-tw-36);x.fillStyle=TC[0];x.beginPath();x.roundRect(bx,632,tw+36,46,23);x.fill();x.fillStyle=TC[1];x.fillText(tr.label,bx+18,665);x.fillStyle=INK}
+  if(tr&&(tr.k==='ghost'||tr.k==='mono')){x.save();x.translate(800,300);x.scale(4.2,4.2);x.globalAlpha=.85;
+    x.fillStyle='#fff';x.strokeStyle='#AFA9EC';x.lineWidth=1.2;x.fill(new Path2D('M22 2C12 2 6 10 6 19v24l5-4 5 4 6-4 6 4 5-4 5 4V19C38 10 32 2 22 2z'));x.stroke(new Path2D('M22 2C12 2 6 10 6 19v24l5-4 5 4 6-4 6 4 5-4 5 4V19C38 10 32 2 22 2z'));
+    x.fillStyle='#26215C';x.beginPath();x.arc(16,18,2.6,0,7);x.arc(28,18,2.6,0,7);x.fill();x.beginPath();x.ellipse(22,27,3,4,0,0,7);x.fill();x.restore();x.globalAlpha=1}
+  const box=(bx,by,lb,v)=>{x.fillStyle=dark?'rgba(255,255,255,.14)':'rgba(0,0,0,.06)';x.beginPath();x.roundRect(bx,by,300,170,24);x.fill();x.fillStyle=INK;x.font=`600 30px ${F}`;x.globalAlpha=.85;x.fillText(lb,bx+28,by+52);x.globalAlpha=1;x.font=`900 64px ${F}`;x.fillText(v,bx+28,by+135)};
   box(70,720,'来店',days+'日');box(390,720,'記録',lg.length+'件');box(710,720,'獲得pt',fmt(pts));
   x.font=`800 38px ${F}`;x.fillText('今週のハイライト',70,980);
   x.font=`600 34px ${F}`;let y=1040;
@@ -1743,6 +1779,7 @@ async function makeWeekCard(){
   for(const t of [...hl,...top].slice(0,5)){x.fillText(t,70,y);y+=56}
   if(!hl.length&&!top.length)x.fillText('今週はこれから！',70,y);
   x.globalAlpha=.7;x.font=`600 28px ${F}`;x.fillText('qingxiaolong1.github.io/anytime-gogo',70,1300);x.globalAlpha=1;
+  if(tr&&tr.k==='mono'){const im=x.getImageData(0,0,1080,1350),d=im.data;for(let i=0;i<d.length;i+=4){const v=d[i]*.3+d[i+1]*.59+d[i+2]*.11;d[i]=d[i+1]=d[i+2]=v}x.putImageData(im,0,0)}
   const blob=await new Promise(r=>c.toBlob(r,'image/png'));
   window.__wk=new File([blob],`anytime-go-weekly-${ws}.png`,{type:'image/png'});
   $('wkimg').src=URL.createObjectURL(blob);$('wkdlg').classList.remove('hide');
@@ -1967,6 +2004,8 @@ function renderProf(){
   $('ppw').textContent=fmt(r.p);$('pttl').textContent=titleR(r,r.p);
   $('pwk').textContent=r.ws===weekStart()?`今週 ${sgn(r.w)}`:'今週 ±0';
   $('pstk').textContent=Number(r.s)||0;$('pci').textContent=Number(r.c)||0;
+  const tr=tierOf(r);if(tr)$('prof').dataset.tier=tr.k;else delete $('prof').dataset.tier;
+  $('ptier').classList.toggle('hide',!tr);$('ptier').textContent=tr?tr.label:'';$('pghost').classList.toggle('hide',!tr||(tr.k!=='ghost'&&tr.k!=='mono'));
   const t=new Date(r.t||Date.now());$('pupd').textContent=r.me?'今':`${t.getMonth()+1}/${t.getDate()} ${hm(r.t)}`;
   const cd=(r.cd||[]).map(x=>String(x).split(',')).filter(a=>a.length===4).map(a=>[a[0],+a[1]||0,+a[2]||0,+a[3]||0]);
   if(r.cd)drawChart($('pchart'),$('pcinfo'),cd.slice(-pN));
