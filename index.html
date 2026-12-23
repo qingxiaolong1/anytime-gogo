@@ -513,7 +513,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
 <!-- ===== 設定 ===== -->
 <section id="set" class="hide">
   <div class="card man">
-    <h2>使い方</h2>
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>使い方</h2><span class="muted" style="font-size:13px">バージョン <b id="appver"></b></span></div>
     <button class="ghost" id="tutagain" style="width:100%;margin-bottom:8px">チュートリアルをもう一度見る</button>
     <details><summary>はじめに設定すること</summary><ul>
       <li>設定の「プロフィール」で、ニックネーム・体重・身長を入れて保存します。身長と体重から体格係数が決まり、体格差でポイントが不公平にならないよう調整されます。</li>
@@ -818,10 +818,10 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='b20261223i';
+const BUILD='2.0.0';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
-setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+setTimeout(checkUpdate,1500);try{document.getElementById('appver').textContent=BUILD}catch(e){}document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('保存できませんでした（プライベートモード等）')}dailyLocal();pushSoon();driveSoon()};
 // ---------- Googleドライブへの自動保存（日付ごと・1人1ファイル） ----------
 const GAS='https://script.google.com/macros/s/AKfycbwUQobMsUGL0w3uGUvR3E3DVIZ0Ml43w3jwBzJrJMMGN3PhkYKTEM4RfUIq8hf0PisXzA/exec',GK='agkb7f5341b9ae174fe2f34284e';
