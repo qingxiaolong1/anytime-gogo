@@ -839,14 +839,14 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.5.2';
+const BUILD='2.5.3';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
- ['2.5.2','12/23',['隠しトロフィー「車上生活者」を「ポイ活勢」に改名','隠しトロフィー「高速バックラー」（何もせず帰った日10回）「幻影騎士」（20回）を追加']],
+ ['2.5.3','12/23',['細かな表示の調整']],
  ['2.5.1','12/23',['称号の上がり方を調整（来店約300回で最高位「ジムに選ばれし者」）']],
- ['2.5.0','12/23',['称号を27段階に変更（ビギナー〜ジムに選ばれし者。来店約300回で最高位）','隠しトロフィー「車上生活者」「旅行車中泊ガチ勢」を追加']],
+ ['2.5.0','12/23',['称号を27段階に変更（ビギナー〜ジムに選ばれし者。来店約300回で最高位）']],
  ['2.4.1','12/23',['休憩タイマーの終了音が鳴らない・小さすぎる不具合を修正（スマホのスピーカーで聞こえやすい高さと音量に）']],
  ['2.4.0','12/23',['設定のバージョンの横から「更新履歴」を見られるように']],
  ['2.3.2','12/23',['休憩タイマーの終了音をiPhoneの「ガラガラ」風（木琴の6音）に']],
