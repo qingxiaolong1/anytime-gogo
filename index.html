@@ -606,18 +606,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <h2>バックアップ</h2>
     <p class="muted" style="margin:0 0 8px">データはこのスマホのブラウザに自動保存されます。機種変更やブラウザのデータ削除に備えて、ときどきバックアップしてください。</p>
     <div class="row"><button class="ghost" id="bkcopy">コピー</button><button class="ghost" id="bkdl">ファイル保存</button></div>
-    <label for="bki">バックアップから復元（貼り付け or ファイル）</label>
-    <textarea id="bki" rows="3"></textarea>
-    <input type="file" id="bkf" accept=".json,application/json,text/plain" style="margin-top:6px">
-    <button id="bkres" style="width:100%;margin-top:8px">復元する</button>
-    <label style="margin-top:14px">Googleドライブの保存から戻す（日付を選べます）</label>
-    <p class="muted" style="margin:2px 0 6px;font-size:12px">操作するたびに自動でドライブへ保存しています。日付ごとに、その日の最後の状態に戻せます。<br>あなたの保存ID：<b id="gdrvid"></b></p>
-    <button class="ghost" id="gdrvlist" style="width:100%">保存されている日付を表示</button>
-    <p class="muted" style="margin:4px 0 0;font-size:12px">見られるのは自分のデータだけです。スマホのデータが消えて別のIDになった場合は、管理者に保存IDを伝えて取り出してもらってください。</p>
-    <ul class="logs" id="gdrvdays" style="margin-top:6px"></ul>
-    <label style="margin-top:14px">スマホ内の自動バックアップ（毎日1回・7日分）</label>
-    <ul class="logs" id="bksnap" style="margin-top:4px"></ul>
-    <p class="muted" style="margin:6px 0 0;font-size:12px">サーバーにも毎日1回、全員分のバックアップを保存しています（直近3日分）。消えてしまったときは管理者に連絡してください。</p>
+    <p class="muted" style="margin:10px 0 0;font-size:12px">操作するたびに、Googleドライブにも時刻つきで自動保存しています。データを前の状態に戻したいときは、管理者に連絡してください（復元は管理者メニューから行います）。</p>
     <button id="reset" class="ghost" style="width:100%;margin-top:16px;color:#d33">全データを削除</button>
   </div>
   <div class="card">
@@ -678,7 +667,7 @@ nav button.on{color:var(--pri)}
     </div>
     <div id="admpanel" class="hide" style="margin-top:14px">
       <div class="row"><button class="ghost" id="admreload">再読み込み</button><button class="ghost" id="admout">ログアウト</button></div>
-      <div class="seg" id="admtab" style="margin-top:12px"><button data-t="u" class="on" style="flex:1">ユーザー</button><button data-t="r" style="flex:1">ポイント設定</button><button data-t="s" style="flex:1">試算</button></div>
+      <div class="seg" id="admtab" style="margin-top:12px"><button data-t="u" class="on" style="flex:1">ユーザー</button><button data-t="r" style="flex:1">ポイント設定</button><button data-t="s" style="flex:1">試算</button><button data-t="b" style="flex:1">復元</button></div>
       <div id="admR" class="hide">
         <p class="muted" style="margin:10px 0 0">ここで変えた値は全員のアプリに反映されます。保存済みの記録のポイントは変わらず、これからの記録に効きます（未チェックイン倍率と減衰は過去分にも効きます）。</p>
         <h2 style="margin-top:14px">月替わりチャレンジ</h2>
@@ -695,6 +684,19 @@ nav button.on{color:var(--pri)}
         <div id="admE"></div>
         <div class="row" style="position:sticky;bottom:0;background:var(--bg);padding:10px 0"><button class="ghost" id="admRreset">初期値に戻す</button><button id="admRsave">保存して反映</button></div>
       </div>
+      <div id="admB" class="hide" style="margin-top:12px">
+        <p class="muted" style="margin:0">ここでの「戻す」は、<b>今このメニューを開いているスマホ</b>のデータを置き換えます。本人のスマホで管理者メニューを開いて操作してください。</p>
+        <h2 style="margin-top:14px">Googleドライブの保存から戻す</h2>
+        <p class="muted" style="margin:0;font-size:12px">この端末の保存ID：<b id="gdrvid"></b><br>別の人・消えたデータを戻すときは、ドライブの一覧シート（AnytimeGO_DB_一覧）で保存IDを確認して入力。</p>
+        <div class="row" style="margin-top:6px"><input id="admgid" placeholder="空欄ならこの端末の保存ID" autocapitalize="off" style="flex:1"><button class="ghost" id="admglist" style="flex:0 0 auto">日付を表示</button></div>
+        <ul class="logs" id="admgdays" style="margin-top:6px"></ul>
+        <h2 style="margin-top:16px">スマホ内の自動バックアップ（毎日1回・7日分）</h2>
+        <ul class="logs" id="bksnap" style="margin-top:4px"></ul>
+        <h2 style="margin-top:16px">ファイル・貼り付けから復元</h2>
+        <textarea id="bki" rows="3" aria-label="バックアップの貼り付け"></textarea>
+        <input type="file" id="bkf" accept=".json,application/json,text/plain" style="margin-top:6px">
+        <button id="bkres" style="width:100%;margin-top:8px">復元する</button>
+      </div>
       <div id="admS" class="hide" style="margin-top:12px">
         <p class="muted" style="margin:0">「ポイント設定」で入力中の値（未保存でもOK）で計算します。</p>
         <label for="smex">種目</label><select id="smex"></select>
@@ -706,9 +708,6 @@ nav button.on{color:var(--pri)}
       <div id="admU">
       <p class="muted" id="admsum" style="margin:10px 0 0"></p>
       <div class="row" style="margin-top:8px"><button class="ghost" id="admcsv">アカウント一覧をCSVで保存</button><button class="ghost" id="admjson">全データをJSONで保存</button></div>
-      <label style="margin-top:10px">ドライブの保存を取り出す（保存IDはドライブの一覧シートで確認）</label>
-      <div class="row"><input id="admgid" placeholder="保存ID" autocapitalize="off" style="flex:1"><button class="ghost" id="admglist" style="flex:0 0 auto">日付を表示</button></div>
-      <ul class="logs" id="admgdays" style="margin-top:6px"></ul>
       <ul class="logs" id="admlist"></ul>
       <h2 style="margin-top:18px">除外中のユーザー</h2>
       <p class="muted" style="margin:0">削除したユーザーはここに入り、そのスマホから再送信されてもランキングに出ません。</p>
@@ -792,7 +791,7 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='b20261223b';
+const BUILD='b20261223c';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
@@ -1452,21 +1451,7 @@ $('syncnow').addEventListener('click',()=>{cloudInit().then(()=>{push(true);list
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-snap]');if(!b)return;const x=($('bksnap')._xs||[])[+b.dataset.snap];if(!x)return;
   if(!await ask(`「${x.label}」の状態に戻しますか？今のデータは置き換わります（戻す前の状態も自動保存に残ります）。`,'戻す'))return;
   try{const o=JSON.parse(x.js);dailyLocal();S=Object.assign(def(),o);S.pv=Object.assign({chart:true,time:true,detail:true},S.pv);localStorage.setItem(KEY,JSON.stringify(S));pushSoon();render();renderSet();toast('戻しました')}catch(err){toast('戻せませんでした')}});
-$('gdrvlist').addEventListener('click',async()=>{const id=S.id;const tk=await gToken(true);if(!tk){toast('サーバーに接続できません。電波の良い所でもう一度押してください');return}
-  $('gdrvdays').innerHTML='<li class="muted">読み込み中…</li>';
-  try{const r=await fetch(`${GAS}?k=${GK}&id=${encodeURIComponent(id)}&tk=${encodeURIComponent(tk)}`).then(r=>r.json());if(!r.ok)throw 0;
-    const wd='日月火水木金土';$('gdrvdays').innerHTML=r.list.length?r.list.map(x=>`<li style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${x.d.slice(5).replace('-','/')}（${wd[pd(x.d).getDay()]}）<br><span class="muted" style="font-size:12px">最終保存 ${hm(x.t)}</span></span><button class="ghost" data-gday="${esc(x.d)}" data-gid="${esc(id)}" style="min-height:34px;padding:4px 12px">この日に戻す</button></li>`).join(''):'<li class="muted">この保存IDのデータはまだありません</li>';
-  }catch(e){$('gdrvdays').innerHTML='<li class="muted">読み込めませんでした。電波の良い所でもう一度押してください</li>'}});
-$('gdrvdays').addEventListener('click',async e=>{const b=e.target.closest('[data-gday]');if(!b)return;const d=b.dataset.gday,id=b.dataset.gid;
-  if(!await ask(`${d.slice(5).replace('-','/')} の最後の状態に戻しますか？\n今のデータは置き換わります（今の状態もドライブに保存してから戻します）。`,'戻す'))return;
-  try{toast('読み込んでいます…');const tk=await gToken();const r=await fetch(`${GAS}?k=${GK}&id=${encodeURIComponent(id)}&a=get&d=${d}&tk=${encodeURIComponent(tk)}`).then(r=>r.json());if(!r.ok)throw 0;
-    const o=JSON.parse(r.s);if(!Array.isArray(o.logs))throw 0;
-    await driveSave();dailyLocal();
-    const myId=S.id;S=Object.assign(def(),o);S.id=myId;S.pv=Object.assign({chart:true,time:true,detail:true},S.pv);localStorage.setItem(KEY,JSON.stringify(S));
-    pushSoon();driveSoon();render();renderSet();toast(`${d.slice(5).replace('-','/')} の状態に戻しました`)}
-  catch(err){toast('戻せませんでした')}});
 function renderSet(){
-  try{renderSnaps();$('gdrvid').textContent=S.id}catch(e){}
   $('sg').value=S.group||'';for(const k of['chart','time','detail'])$('pv'+k).checked=!!S.pv[k];$('sn').value=S.name;$('sbw').value=S.bw;$('srad').value=S.radius;
   if(S.store){$('stn').value=S.store.name||'';$('stll').value=`${S.store.lat}, ${S.store.lng}`;$('ststat').textContent=`登録済み：${S.store.name||'店舗'}`}
   $('sht').value=S.ht||170;$('ssex').value=S.sex||'';$('sage').value=S.age||'';$('sact').value=String(S.act||1.55);
@@ -2114,14 +2099,31 @@ $('admcsv').addEventListener('click',async()=>{if(!aRows.length){toast('先に�
 $('admjson').addEventListener('click',async()=>{if(!aRows.length){toast('先に一覧を読み込んでください');return}const cfg=await admCfg();
   admDl(`AnytimeGO_all_${admTs()}.json`,JSON.stringify({saved:new Date().toISOString(),config:cfg,players:aRows.map(r=>({uid:r.id,group:r.g,data:r.x}))},null,1),'application/json');toast('JSONを保存しました')});
 async function admTok(){try{return await aApp.auth().currentUser.getIdToken()}catch(e){return ''}}
-$('admglist').addEventListener('click',async()=>{const id=$('admgid').value.trim();if(!/^[A-Za-z0-9_-]{6,40}$/.test(id)){toast('保存IDを入れてください');return}
+const admGid=()=>$('admgid').value.trim()||S.id;
+const gUrl=(id,tk,q)=>`${GAS}?k=${GK}&id=${encodeURIComponent(id)}&tk=${encodeURIComponent(tk)}${q||''}`;
+const wdj='日月火水木金土';
+$('admglist').addEventListener('click',async()=>{const id=admGid();if(!/^[A-Za-z0-9_-]{6,40}$/.test(id)){toast('保存IDの形が正しくありません');return}
   const tk=await admTok();if(!tk){toast('管理者としてログインしてください');return}$('admgdays').innerHTML='<li class="muted">読み込み中…</li>';
-  try{const r=await fetch(`${GAS}?k=${GK}&id=${encodeURIComponent(id)}&tk=${encodeURIComponent(tk)}`).then(r=>r.json());if(!r.ok)throw 0;
-    $('admgdays').innerHTML=r.list.length?r.list.map(x=>`<li style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(x.d)}<span class="muted" style="font-size:12px">　最終保存 ${hm(x.t)}</span></span><button class="ghost" data-admg="${esc(x.d)}" style="min-height:34px;padding:4px 12px">ファイルで保存</button></li>`).join(''):'<li class="muted">この保存IDのデータはありません</li>';
+  try{const r=await fetch(gUrl(id,tk)).then(r=>r.json());if(!r.ok)throw 0;
+    $('admgdays').innerHTML=r.list.length?r.list.map(x=>`<li><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${x.d.slice(5).replace('-','/')}（${wdj[pd(x.d).getDay()]}）</b><button class="ghost" data-admd="${esc(x.d)}" style="min-height:34px;padding:4px 12px">時刻を見る</button></div><ul class="logs" data-admtl="${esc(x.d)}" style="margin:6px 0 0"></ul></li>`).join(''):'<li class="muted">この保存IDのデータはありません</li>';
   }catch(e){$('admgdays').innerHTML='<li class="muted">読み込めませんでした</li>'}});
-$('admgdays').addEventListener('click',async e=>{const b=e.target.closest('[data-admg]');if(!b)return;const id=$('admgid').value.trim(),d=b.dataset.admg;
-  try{const tk=await admTok();const r=await fetch(`${GAS}?k=${GK}&id=${encodeURIComponent(id)}&a=get&d=${d}&tk=${encodeURIComponent(tk)}`).then(r=>r.json());if(!r.ok)throw 0;
-    admDl(`anytime-gogo-backup-${id}-${d}.json`,r.s,'application/json');toast('保存しました。本人の「バックアップから復元」で戻せます')}catch(err){toast('取り出せませんでした')}});
+$('admgdays').addEventListener('click',async e=>{
+  const bd=e.target.closest('[data-admd]');
+  if(bd){const d=bd.dataset.admd,ul=$('admgdays').querySelector(`[data-admtl="${d}"]`),id=admGid(),tk=await admTok();ul.innerHTML='<li class="muted">読み込み中…</li>';
+    try{const r=await fetch(gUrl(id,tk,`&a=times&d=${d}`)).then(r=>r.json());if(!r.ok)throw 0;
+      const row=(t,label,sub)=>`<li style="display:flex;justify-content:space-between;align-items:center;gap:6px"><span>${label}${sub?`<br><span class="muted" style="font-size:12px">${sub}</span>`:''}</span><span style="display:flex;gap:4px"><button class="ghost" data-admt="${d}|${t}" data-act="apply" style="min-height:34px;padding:4px 10px">この端末に戻す</button><button class="ghost" data-admt="${d}|${t}" data-act="dl" style="min-height:34px;padding:4px 10px">ファイル</button></span></li>`;
+      ul.innerHTML=r.list.map(x=>row(x.t,`${x.t.slice(0,2)}:${x.t.slice(2,4)}:${x.t.slice(4,6)}`,x.l==null?'':`記録${x.l}件・来店${x.c}回`)).join('')+row('last','その日の最後の状態','');
+    }catch(err){ul.innerHTML='<li class="muted">読み込めませんでした</li>'}return}
+  const b=e.target.closest('[data-admt]');if(!b)return;
+  const [d,t]=b.dataset.admt.split('|'),id=admGid(),label=t==='last'?`${d} の最後の状態`:`${d} ${t.slice(0,2)}:${t.slice(2,4)}:${t.slice(4,6)} の状態`;
+  try{const tk=await admTok();const r=await fetch(gUrl(id,tk,`&a=get&d=${d}${t==='last'?'':`&t=${t}`}`)).then(r=>r.json());if(!r.ok)throw 0;
+    if(b.dataset.act==='dl'){admDl(`anytime-gogo-backup-${id}-${d}${t==='last'?'':'-'+t}.json`,r.s,'application/json');toast('保存しました');return}
+    const o=JSON.parse(r.s);if(!Array.isArray(o.logs))throw 0;
+    if(!await ask(`この端末のデータを「${label}」に戻しますか？\n記録${o.logs.length}件・来店${(o.checkins||[]).length}回の状態になります。今の状態もドライブに保存してから戻します。`,'戻す'))return;
+    await driveSave();dailyLocal();
+    const myId=S.id;S=Object.assign(def(),o);S.id=myId;S.pv=Object.assign({chart:true,time:true,detail:true},S.pv);localStorage.setItem(KEY,JSON.stringify(S));
+    pushSoon();driveSoon();fillEx();render();toast(`${label}に戻しました`)}
+  catch(err){toast('取り出せませんでした')}});
 async function admLoad(){
   $('admsum').textContent='読み込み中…';
   try{
@@ -2182,8 +2184,8 @@ $('adm').addEventListener('click',async e=>{
 // ---------- 管理者：ポイント設定とシミュレーション ----------
 $('admtab').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;
   for(const x of $('admtab').children)x.classList.toggle('on',x===b);
-  $('admU').classList.toggle('hide',b.dataset.t!=='u');$('admR').classList.toggle('hide',b.dataset.t!=='r');$('admS').classList.toggle('hide',b.dataset.t!=='s');
-  if(b.dataset.t!=='u'&&!$('admG').children.length)admRules();if(b.dataset.t==='r')admChalFill();if(b.dataset.t==='s')simRun()});
+  $('admU').classList.toggle('hide',b.dataset.t!=='u');$('admR').classList.toggle('hide',b.dataset.t!=='r');$('admS').classList.toggle('hide',b.dataset.t!=='s');$('admB').classList.toggle('hide',b.dataset.t!=='b');if(b.dataset.t==='b'){try{renderSnaps();$('gdrvid').textContent=S.id}catch(e){}}
+  if((b.dataset.t==='r'||b.dataset.t==='s')&&!$('admG').children.length)admRules();if(b.dataset.t==='r')admChalFill();if(b.dataset.t==='s')simRun()});
 function admRules(){
   const r=rules();
   $('admG').innerHTML=Object.keys(RDEF).map(k=>`<div><label for="rg_${k}">${RLBL[k][0]}</label><input type="number" id="rg_${k}" data-g="${k}" step="${RLBL[k][1]}" value="${R(k)}" inputmode="decimal"></div>`).join('');
