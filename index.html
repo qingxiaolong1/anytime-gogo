@@ -96,6 +96,9 @@ body:has(#rest:not(.hide)){padding-bottom:calc(130px + env(safe-area-inset-botto
 .tr{text-align:center;font-size:11px;line-height:1.3;color:var(--sub)}
 .tr .tb{position:relative;width:56px;height:56px;margin:0 auto 6px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--soft);color:var(--sub);box-shadow:inset 0 0 0 1.5px var(--line)}
 .tr .tb svg{width:28px;height:28px}
+.tr.ghost .tb{background:var(--soft);box-shadow:inset 0 0 0 1.5px #afa9ec;border-radius:16px;width:64px;height:70px}
+.tr.ghost .tb svg{width:60px;height:66px}
+.tr.ghost{color:#534ab7;font-weight:700}
 .tr .tb .num{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:800;padding:1px 6px;border-radius:8px;background:var(--line);color:var(--sub);line-height:1.4}
 .tr .tb .lock{position:absolute;right:-2px;top:-2px;width:18px;height:18px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1px var(--line)}
 .tr .tb .lock svg{width:11px;height:11px}
@@ -794,7 +797,7 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='b20261223g';
+const BUILD='b20261223h';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
@@ -1661,6 +1664,7 @@ function checkTrophies(){
   let chg=false;for(const [id,,,fn] of TROPHY){if(!S.tr[id]||!['bp60','bp80','bp100','sq100','dl140','chin10','log100'].includes(id))continue;let ok=true;try{ok=fn()}catch(e){}if(!ok){delete S.tr[id];chg=true}}
   if(chg)save();
   const got=[];
+  if(!S.tr.ghost10&&idleDays(null)>=10){S.tr.ghost10=today();got.push('サボり王トロフィー（幽霊部員状態）');addEv('tr','サボり王トロフィー（幽霊部員状態）')}
   for(const [id,ic,nm,fn] of TROPHY){if(S.tr[id])continue;let ok=false;try{ok=fn()}catch(e){}if(ok){S.tr[id]=today();got.push(nm);addEv('tr',nm)}}
   // 地方・都道府県・海外（店舗データが読めたときだけ判定）
   const vp=visitedPrefs();
@@ -1669,6 +1673,10 @@ function checkTrophies(){
   if(!S.tr.abroad&&S.checkins.some(c=>c.ov)){S.tr.abroad=today();got.push('海外の店舗に来店');addEv('tr','海外の店舗に来店')}
   if(got.length){save();setTimeout(()=>{$('prv').textContent=got[0];$('prs').textContent=got.length>1?`ほか${got.length-1}個`:'';$('pr').querySelector('.big').textContent='トロフィー獲得！';$('pr').classList.remove('hide');clearTimeout(prTimer);prTimer=setTimeout(()=>{$('pr').classList.add('hide');$('pr').querySelector('.big').textContent='新高値更新！'},2800)},300)}
 }
+// 不名誉トロフィー（最後の来店から10日で付与）：透けたトロフィー＋幽霊
+const GHOST_TR='<svg viewBox="0 0 110 120" aria-hidden="true"><path d="M30 30h50v22a25 25 0 0 1-50 0z" fill="#7F77DD" fill-opacity=".35" stroke="#7F77DD" stroke-width="2" stroke-dasharray="4 3"/><path d="M30 36H18a12 12 0 0 0 14 16M80 36h12a12 12 0 0 1-14 16" fill="none" stroke="#7F77DD" stroke-opacity=".5" stroke-width="3" stroke-dasharray="4 3"/><rect x="51" y="74" width="8" height="10" fill="#7F77DD" fill-opacity=".4"/><path d="M38 86h34l-3 12H41z" fill="#7F77DD" fill-opacity=".4"/><path d="M64 4c-9 0-14 7-14 15v16l4-3 4 3 4-3 4 3 4-3 4 3V19c0-8-5-15-14-15z" fill="#fff" stroke="#AFA9EC" stroke-width="1.5"/><circle cx="59" cy="18" r="2" fill="#26215C"/><circle cx="68" cy="18" r="2" fill="#26215C"/><ellipse cx="63.5" cy="25" rx="2.5" ry="3" fill="#26215C"/><text x="55" y="115" text-anchor="middle" font-size="12" font-weight="800" fill="#534AB7">幽霊部員状態</text></svg>';
+const ghostCell=()=>`<div class="tr ghost"><div class="tb">${GHOST_TR}</div>サボり王</div>`;
+const hasGhostTr=r=>r&&r.me?!!S.tr.ghost10:((r&&r.tr||[]).includes('ghost10')||idleDays(r)>=10);
 function trCell([id,ic,nm,,num],on){return `<div class="tr${on?' on':''}"><div class="tb">${trIcon(ic)}${num?`<span class="num">${num}</span>`:''}${on?'':`<span class="lock">${LOCK}</span>`}</div>${esc(nm)}</div>`}
 function trHTML(have){return TROPHY.map(t=>trCell(t,have.includes(t[0]))).join('')}
 // ---------- 月替わりチャレンジ ----------
@@ -1998,9 +2006,10 @@ function renderProfExtra(r){
   $('pfc').textContent=`${pfs.size} / 47`;
   // 獲得したトロフィー（通常＋地方制覇）
   const gotT=TROPHY.filter(t=>have.includes(t[0])),gotR=REGIONS.filter(r=>have.includes('rg_'+r[0]));
-  $('trgot').innerHTML=gotT.map(t=>trCell(t,true)).join('')+gotR.map(([id,nm,ps])=>`<div class="tr on"><div class="tb">${trIcon(id==='japan'?'jp':'map')}</div>${esc(nm)}</div>`).join('')
+  const gh=hasGhostTr(r);
+  $('trgot').innerHTML=(gh?ghostCell():'')+gotT.map(t=>trCell(t,true)).join('')+gotR.map(([id,nm,ps])=>`<div class="tr on"><div class="tb">${trIcon(id==='japan'?'jp':'map')}</div>${esc(nm)}</div>`).join('')
     ||'<p class="muted" style="grid-column:1/-1;margin:4px 0">まだありません。「トロフィー一覧」で取り方を確認できます。</p>';
-  $('trgc').textContent=`${gotT.length+gotR.length}個`;
+  $('trgc').textContent=`${gotT.length+gotR.length+(gh?1:0)}個`;
   if(r.me)renderGain();else $('pgcard').classList.add('hide');
   // 自分のトレーニング記録（新しい日から）
   $('pmlcard').classList.toggle('hide',!r.me||!S.logs.length);
