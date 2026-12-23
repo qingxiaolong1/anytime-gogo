@@ -66,8 +66,8 @@ label{display:block;font-size:13px;color:var(--sub);margin:8px 0 4px}
 #rest .rl{font-size:12px;opacity:.8;flex:1}
 #rest.over{background:#16a34a}
 #rest{position:fixed}
-#rest.flash{animation:rflash .55s steps(2) 6}
-@keyframes rflash{50%{background:#dc2626}}
+#rest.flash{animation:rflash .7s steps(2) 3}
+@keyframes rflash{50%{background:#7a52ee}}
 #rest b.low{color:#fca5a5}
 body:has(#rest:not(.hide)) #toast{bottom:calc(140px + env(safe-area-inset-bottom))}
 body:has(#rest:not(.hide)){padding-bottom:calc(130px + env(safe-area-inset-bottom))}
@@ -833,7 +833,7 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.3.0';
+const BUILD='2.3.1';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 setTimeout(checkUpdate,1500);try{document.getElementById('appver').textContent=BUILD}catch(e){}document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
@@ -1355,15 +1355,17 @@ function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioConte
 // 「ぶー・ぶー・ぶー」：低めのブザー音を3回×2。iPhoneはバイブをWebから鳴らせないため、音と画面の点滅＋iOS18の触覚フィードバックで代わりに知らせる
 function buzz(){
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
-  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume();const t=actx.currentTime;
-    for(let k=0;k<6;k++){const st=t+k*.55+(k>=3?.6:0),o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=180;o.connect(g);g.connect(actx.destination);
-      g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(.35,st+.02);g.gain.setValueAtTime(.35,st+.38);g.gain.exponentialRampToValueAtTime(.0001,st+.42);o.start(st);o.stop(st+.45)}}catch(e){}
-  try{const l=$('hapl');let n=0;const iv=setInterval(()=>{l.click();if(++n>=6)clearInterval(iv)},550)}catch(e){}
-  $('rest').classList.add('flash');setTimeout(()=>$('rest').classList.remove('flash'),3500);
+  // 「ガラガラ」：iPhoneの通知オンのような軽い連続クリック音を3回（やさしめの音量）
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume();const t0=actx.currentTime,sr=actx.sampleRate;
+    const len=Math.floor(sr*.03),buf=actx.createBuffer(1,len,sr),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,6);
+    for(let r=0;r<3;r++)for(let k=0;k<7;k++){const st=t0+r*.7+k*.045,src=actx.createBufferSource(),bp=actx.createBiquadFilter(),g=actx.createGain();
+      src.buffer=buf;bp.type='bandpass';bp.frequency.value=2600+k*120;bp.Q.value=2.5;g.gain.value=.55*(1-k*.08);src.connect(bp);bp.connect(g);g.connect(actx.destination);src.start(st)}}catch(e){}
+  try{const l=$('hapl');let n=0;const iv=setInterval(()=>{l.click();if(++n>=3)clearInterval(iv)},700)}catch(e){}
+  $('rest').classList.add('flash');setTimeout(()=>$('rest').classList.remove('flash'),2500);
 }
 function restTick(){
   const left=Math.round((restEnd-Date.now())/1000);
-  if(left<=0){$('rtime').textContent='0:00';$('rtime').classList.remove('low');$('rl').textContent='休憩終了！次のセットへ';$('rest').classList.add('over');clearInterval(restIv);restIv=null;buzz();try{navigator.vibrate&&navigator.vibrate([700,250,700,250,700,600,700,250,700,250,700])}catch(e){}setTimeout(()=>{if(!restIv)$('rest').classList.add('hide')},8000);return}
+  if(left<=0){$('rtime').textContent='0:00';$('rtime').classList.remove('low');$('rl').textContent='休憩終了！次のセットへ';$('rest').classList.add('over');clearInterval(restIv);restIv=null;buzz();try{navigator.vibrate&&navigator.vibrate([40,30,40,30,40,30,40,400,40,30,40,30,40,30,40,400,40,30,40,30,40,30,40])}catch(e){}setTimeout(()=>{if(!restIv)$('rest').classList.add('hide')},8000);return}
   $('rtime').textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;$('rtime').classList.toggle('low',left<=10);
 }
 function startRest(sec){
