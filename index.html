@@ -1339,7 +1339,8 @@ function myCard(){const sr=series(),mh=monthHist(sr);return{i:S.id,n:S.name||'�
 // ---------- 月間シーズン ----------
 const CUP={1:['#E8B500','#9A7400'],2:['#C4C8D0','#7D838E'],3:['#CD8A52','#86522A']};
 const cupSVG=(n,sz=44)=>{const c=CUP[n];if(!c)return'';return `<svg width="${sz}" height="${Math.round(sz*42/40)}" viewBox="0 0 40 42" aria-hidden="true"><path d="M10 4h20v10a10 10 0 0 1-20 0z" fill="${c[0]}" stroke="${c[1]}" stroke-width="1.5"/><path d="M10 7H4a6 6 0 0 0 7 8M30 7h6a6 6 0 0 1-7 8" fill="none" stroke="${c[1]}" stroke-width="2"/><rect x="18" y="24" width="4" height="7" fill="${c[1]}"/><rect x="11" y="31" width="18" height="6" rx="2" fill="${c[1]}"/><text x="20" y="19" text-anchor="middle" font-size="11" font-weight="800" fill="${c[1]}">${n}</text></svg>`};
-const mPts=(r,m)=>{const h=r.mh&&typeof r.mh==='object'?r.mh:null;if(h)return +h[m]||0;return r.ms===m?(+r.m||0):0};
+const mPts=(r,m)=>{const h=r.mh&&typeof r.mh==='object'?r.mh:null;if(h)return +h[m]||0;if(r.ms===m)return +r.m||0;
+  if(Array.isArray(r.cd)){let t=0;for(const x of r.cd){const a=String(x).split(',');if(a[0]&&a[0].startsWith(m))t+=+a[3]||0}return t}return 0};
 function allRows(){const seen=new Set(),out=[];for(const r of [{...myCard(),me:1},...Object.values(cloud),...Object.values(S.friends)]){const k=r.me?'me':r.i;if(r.i&&seen.has(r.i))continue;if(r.i)seen.add(r.i);out.push(r)}return out}
 function seasonRank(m){return allRows().map(r=>({r,v:mPts(r,m)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v)}
 const mLabel=m=>`${+m.slice(5)}月`;
