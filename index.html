@@ -783,6 +783,11 @@ S.pv=Object.assign({chart:true,time:true,detail:true},S.pv);
 const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'').trim();
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
+// ---------- 新しい版があれば自動で切り替える ----------
+const BUILD='b20261223a';
+async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
+  if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
+setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('保存できませんでした（プライベートモード等）')}dailyLocal();pushSoon()};
 save();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
