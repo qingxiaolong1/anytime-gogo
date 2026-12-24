@@ -913,11 +913,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.9.2';
+const BUILD='2.9.3';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.9.3','12/24',['軽微な修正の実施']],
  ['2.9.2','12/24',['軽微な修正の実施']],
  ['2.9.1','12/24',['軽微な修正の実施']],
  ['2.9.0','12/24',['種目に「ロータリートルソー（マシン）」を追加（腹）']],
@@ -1158,6 +1159,9 @@ function sumFrom(from){
 // 残業日・夜勤日はその日のポイントにボーナス（残業日はサボり減衰もなし）
 const wdOf=d=>(S.wd&&S.wd[d])||{};
 const dayMul=d=>{const w=wdOf(d);return 1+(w.ot?R('otB'):0)+(w.ns?R('nsB'):0)};
+// 画面に出すポイント（残業・夜勤ボーナス込み）。あとからチェックを付け外ししても、その日の記録すべてに反映される
+const logShow=l=>Math.round(l.raw*(ciDays().has(l.d)?1:R('off'))*dayMul(l.d));
+const logsShow=ls=>{const m={};for(const l of ls)m[l.d]=(m[l.d]||0)+logPts(l);return Object.keys(m).reduce((a,d)=>a+Math.round(m[d]*dayMul(d)),0)};
 const dayPts=d=>Math.round((S.checkins.filter(c=>c.d===d).reduce((a,c)=>a+c.pts,0)+S.logs.filter(l=>l.d===d).reduce((a,l)=>a+logPts(l),0))*dayMul(d));
 function streak(){
   const set=ciDays(),d=new Date();
@@ -1588,7 +1592,7 @@ $('ladd').addEventListener('click',async()=>{
   if(editId){const el=S.logs.find(x=>x.id===editId);if(el&&!canEditLog(el)){toast(`${R('editDays')}日より前の記録は修正できません`);return}if(lockOn()&&d!==(el&&el.d)&&d!==today()){toast('日付を過去に動かすことはできません');return}}
   else if(!await recGuard(d))return;
   const cm=chalMul(d,ex),rec={d,ex:ex.id,name:ex.name,type:ex.type,w:f.w,r:f.r,s:f.s,sec:f.sec,min:f.min,lv:f.lv,kmh:SPD[ex.id]?f.kmh:undefined,raw:Math.round(raw*cm*10)/10,cm:cm>1||cm<1?cm:undefined};
-  const mul=(ciDays().has(d)?1:R('off'))*cm;
+  const mul=(ciDays().has(d)?1:R('off'))*cm*dayMul(d);
   if(editId){const l=S.logs.find(x=>x.id===editId);if(l)Object.assign(l,rec);const back=editFrom==='prof';save();endEdit();render();onEx();toast(`修正しました（+${fmt(raw*mul)}pt）${back?'。自己ベストも更新しました':''}`);return}
   const before=bestMap(S.logs.filter(l=>l.ex===ex.id));
   const nl=Object.assign({id:rid(),ts:Date.now()},rec);S.logs.push(nl);
@@ -1601,8 +1605,8 @@ function renderLog(){
   renderFood();
   $('locknote').textContent=lockOn()?`新しい記録は、チェックインした日にジムの中でだけ付けられます。修正・削除は${R('editDays')}日以内の記録だけです。`:(unlocked()?'管理者の許可により、位置情報の判定なしで記録・修正できます':'');
   const d=$('ld').value||today(),ls=S.logs.filter(l=>l.d===d).sort((a,b)=>a.ts-b.ts);
-  $('lh').textContent=`${d===today()?'今日':d.slice(5).replace('-','/')}の記録（${fmt(ls.reduce((a,l)=>a+logPts(l),0))}pt）`;
-  $('llist').innerHTML=ls.length?ls.map(l=>`<li data-ed="${l.id}" style="cursor:pointer${l.id===editId?';background:var(--tint)':''}"><div><b>${esc(l.name)}</b><div class="muted">${esc(desc(l))}</div></div><span class="pt">+${fmt(logPts(l))}</span><button class="x" data-del="${l.id}" aria-label="削除">×</button></li>`).join(''):'<li class="muted">まだ記録がありません</li>';
+  $('lh').textContent=`${d===today()?'今日':d.slice(5).replace('-','/')}の記録（${fmt(logsShow(ls))}pt）`;
+  $('llist').innerHTML=ls.length?ls.map(l=>`<li data-ed="${l.id}" style="cursor:pointer${l.id===editId?';background:var(--tint)':''}"><div><b>${esc(l.name)}</b><div class="muted">${esc(desc(l))}</div></div><span class="pt">+${fmt(logShow(l))}</span><button class="x" data-del="${l.id}" aria-label="削除">×</button></li>`).join(''):'<li class="muted">まだ記録がありません</li>';
   // 前回のメニュー（選択中の日以外の直近5日）
   const days=[...new Set(S.logs.filter(l=>l.d!==d).map(l=>l.d))].sort().reverse().slice(0,5);
   $('rplist').innerHTML=days.length?days.map(x=>{const xs=S.logs.filter(l=>l.d===x),parts=[...new Set(xs.map(l=>(exById(l.ex)||{}).part).filter(Boolean))];
@@ -1786,12 +1790,12 @@ let mlM=null,mlD=null;const WDJ='日月火水木金土';
 function mlRender(){const nav=$('mlnav'),lg=$('pmlog');
   if(mlD){$('mlttl').textContent=`${+mlD.slice(5,7)}月${+mlD.slice(8)}日（${WDJ[pd(mlD).getDay()]}）`;nav.innerHTML='';$('mlhint').classList.remove('hide');
     const ls=S.logs.filter(l=>l.d===mlD).sort((a,b)=>a.ts-b.ts);
-    lg.innerHTML=ls.length?ls.map(l=>`<li data-ped="${l.id}" style="cursor:pointer"><div><b>${esc(l.name)}</b><div class="muted">${esc(desc(l))}</div></div><span class="pt">+${fmt(logPts(l))}</span><button class="x" data-pdel="${l.id}" aria-label="削除">×</button></li>`).join(''):'<li class="muted">この日の記録はなくなりました</li>';
+    lg.innerHTML=ls.length?ls.map(l=>`<li data-ped="${l.id}" style="cursor:pointer"><div><b>${esc(l.name)}</b><div class="muted">${esc(desc(l))}</div></div><span class="pt">+${fmt(logShow(l))}</span><button class="x" data-pdel="${l.id}" aria-label="削除">×</button></li>`).join(''):'<li class="muted">この日の記録はなくなりました</li>';
     $('mlback').classList.remove('hide');return}
   lg.innerHTML='';$('mlhint').classList.add('hide');
   if(mlM){$('mlttl').textContent=`${mlM.slice(0,4)}年${+mlM.slice(5)}月`;$('mlback').classList.remove('hide');
     const ds=[...new Set(S.logs.filter(l=>l.d.startsWith(mlM)).map(l=>l.d))].sort().reverse();
-    nav.innerHTML=ds.map(d=>{const ls=S.logs.filter(l=>l.d===d),pt=ls.reduce((a,l)=>a+logPts(l),0),nm=[...new Set(ls.map(l=>l.name.replace(/（.*?）/g,'')))];
+    nav.innerHTML=ds.map(d=>{const ls=S.logs.filter(l=>l.d===d),pt=logsShow(ls),nm=[...new Set(ls.map(l=>l.name.replace(/（.*?）/g,'')))];
       return `<li data-mld="${d}" style="cursor:pointer"><div><b>${+d.slice(8)}日（${WDJ[pd(d).getDay()]}）</b><div class="muted">${esc(nm.slice(0,3).join('・'))}${nm.length>3?` ほか${nm.length-3}種目`:''}</div></div><span class="pt">+${fmt(pt)}</span><span class="muted" style="margin-left:6px">›</span></li>`}).join('')||'<li class="muted">記録がありません</li>';return}
   $('mlttl').textContent='トレーニング記録';
   const ms=[...new Set(S.logs.map(l=>l.d.slice(0,7)))].sort().reverse();
@@ -1971,9 +1975,9 @@ $('tlist').addEventListener('click',e=>{const b=e.target.closest('[data-lk]');if
 // ---------- 週報カード ----------
 async function makeWeekCard(){
   const sr=series(),pw=power(sr),wc=weekChg(sr),ws=weekStart(),we=addDays(ws,6);
-  const days=new Set(S.checkins.filter(c=>c.d>=ws).map(c=>c.d)).size,lg=S.logs.filter(l=>l.d>=ws),pts=lg.reduce((a,l)=>a+logPts(l),0);
+  const days=new Set(S.checkins.filter(c=>c.d>=ws).map(c=>c.d)).size,lg=S.logs.filter(l=>l.d>=ws),pts=logsShow(lg);
   const pbs=S.ev.filter(e=>e.k==='pb'&&e.ts>=pd(ws).getTime()).map(e=>e.x).slice(-3);
-  const parts={};for(const l of lg){const p=(exById(l.ex)||{}).part;if(p)parts[p]=(parts[p]||0)+logPts(l)}
+  const parts={};for(const l of lg){const p=(exById(l.ex)||{}).part;if(p)parts[p]=(parts[p]||0)+logShow(l)}
   const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
   const tr=tierOf(null),PAL={silver:[['#fbfcfd','#d9dee5','#f4f6f8','#b9c0ca'],'#1f2730',0],gold:[['#fbf1dc','#e9cf98','#f8e8c4','#d9b773'],'#3d2e12',0],platinum:[['#ffffff','#e7e5f2','#f6e9f2','#e3f1f4','#d8d6e6'],'#25213a',0],blackgold:[['#151515','#2a2620','#121212'],'#e9cf8e',1],ghost:[['#eceaf6','#dcd9ee'],'#6d6a86',0],mono:[['#f0f0f0','#d6d6d6'],'#555555',0]};
   const pal=tr&&PAL[tr.k],dark=!pal||pal[2],INK=pal?pal[1]:'#fff';
@@ -2162,9 +2166,7 @@ function renderWd(){
 }
 $('wdays').addEventListener('change',e=>{const b=e.target.closest('[data-wd]');if(!b)return;const d=b.dataset.wd,k=b.dataset.k;
   const w=Object.assign({},wdOf(d));if(w[k])delete w[k];else w[k]=1;if(Object.keys(w).length)S.wd[d]=w;else delete S.wd[d];
-  // 古い記録は90日分だけ残す
-  const lim=addDays(today(),-120);for(const x in S.wd)if(x<lim)delete S.wd[x];
-  save();render();toast(w[k]?(k==='ot'?'残業日にしました（ボーナス＋減衰なし）':'夜勤日にしました（ボーナス）'):'解除しました')});
+  save();render();try{calcPv()}catch(_){}toast(w[k]?(k==='ot'?'残業日にしました（ボーナス＋減衰なし）':'夜勤日にしました（ボーナス）'):'解除しました')});
 
 // ---------- 部位バランスと今日のおすすめ ----------
 const BPARTS=['胸','背中','肩','脚','腕','腹'];
