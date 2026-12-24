@@ -839,11 +839,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.5.4';
+const BUILD='2.5.5';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.5.5','12/24',['サボり中の称号を一新（超回復中のトレーニー〜† 聖 域 （自宅）の 守 護 神 †）']],
  ['2.5.4','12/24',['サボり6日目の称号を「幻の幽霊部員」に変更']],
  ['2.5.3','12/23',['細かな表示の調整']],
  ['2.5.1','12/23',['称号の上がり方を調整（来店約300回で最高位「ジムに選ばれし者」）']],
@@ -1160,7 +1161,7 @@ function pub(){
 const TITLES=[[0,'ビギナー'],[1500,'ジム体験者'],[2500,'トレーニング入門者'],[4000,'ジムの常連候補'],[6000,'筋肉への目覚め'],[9000,'ジム常連'],[12500,'鋼の意志'],[16000,'トレーニング中毒者'],[20000,'筋肉信者'],[25000,'マシンの住人'],[30000,'ジムの主'],[35000,'筋肉の求道者'],[40000,'トレーニング狂'],[45000,'鉄の申し子'],[50000,'筋肉の番人'],[57500,'鋼鉄の覇者'],[65000,'ジムの守護神'],[72500,'筋肉の化身'],[80000,'鉄人'],[90000,'筋肉仙人'],[100000,'トレーニングの権化'],[110000,'鋼の魔人'],[120000,'レジェンド'],[127500,'筋肉の大賢者'],[135000,'鉄の支配者'],[142500,'筋肉界の頂点'],[150000,'ジムに選ばれし者']];
 const title=p=>TITLES.filter(t=>p>=t[0]).pop()[1];
 // ---------- サボり称号（最後の来店から3日まではセーフ、4日目から格下げ） ----------
-const GHOST=[[14,'👑永久名誉幽霊部員👑'],[12,'幽霊も見捨てた幽霊部員'],[10,'もはや存在が幻の幽霊部員'],[8,'ゴールデン幽霊部員'],[6,'幻の幽霊部員'],[4,'幽霊部員']];
+const GHOST=[[14,'† 聖 域 （自宅）の 守 護 神 †'],[11,'眠れる獅子'],[8,'戦略的撤退中'],[6,'不動の構えなトレーニー'],[4,'超回復中のトレーニー']];
 const APP_START='2026-12-21';
 function idleDays(r){
   let last='';
