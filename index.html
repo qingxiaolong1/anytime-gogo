@@ -144,6 +144,48 @@ body:has(#rest:not(.hide)){padding-bottom:calc(130px + env(safe-area-inset-botto
 /* チャレンジ */
 .chal{background:linear-gradient(135deg,#5b2fc9,#8f6cf2);color:#fff;border-radius:12px;padding:14px 16px}
 .chal b{font-size:17px;display:block}.chal span{font-size:13px;opacity:.9}
+/* サボり称号のおばけ：称号に取り憑く・獲得の演出・チェックインで昇天 */
+.gbd{position:relative;display:inline-block;max-width:100%;margin-top:20px}
+.gbd>b,.logs li .gbd>b{position:relative;display:block;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:1px 40px 1px 8px;font-size:12px;font-weight:600;line-height:1.6}
+.gbd>i{position:absolute;right:2px;top:-28px;width:38px;display:block}
+.gbd.big{margin-top:66px}
+.gbd.big>b{font-size:15px;font-weight:700;padding:7px 96px 7px 12px;border-radius:10px;border-color:#afa9ec}
+.gbd.big>i{width:84px;right:6px;top:-62px}
+.gsw{display:block;transform-origin:50% 100%;animation:gsw 2.8s ease-in-out infinite}
+.gsv{display:block;width:100%;height:auto;overflow:visible}
+@keyframes gsw{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+#gfx{position:fixed;inset:0;z-index:48;overflow:hidden;color:#222;cursor:pointer;touch-action:manipulation}
+#gfx p{margin:0;line-height:1.6}
+#gfx .st{position:absolute;left:50%;top:50%;width:300px;height:440px;margin:-220px 0 0 -150px}
+#gfx .st>*{position:absolute}
+#gfx .gcard{left:0;width:300px;box-sizing:border-box;padding:18px 16px;text-align:center;background:#fff;border-radius:14px}
+#gfx .s1{font-size:13px;color:#5e5e5e}
+#gfx .s2{font-size:20px;font-weight:700;overflow-wrap:anywhere;text-wrap:balance}
+#gfx.get{background:#1d1b26;animation:gfd .5s both}
+#gfx.get .ey{left:115px;top:85px;opacity:0;animation:gey 2.8s both}
+#gfx.get .gh{left:80px;top:15px;width:140px;transform:translateY(80px) scale(.8);animation:gin 4s ease-in-out both}
+#gfx.get .gcard{top:200px;animation:gup .4s 3s both}
+#gfx.get .gcard button{width:100%;margin-top:12px;background:#fff;color:#222;border:1px solid #878787}
+#gfx.bye{background:#2a0f3a}
+#gfx .ray{position:absolute;left:50%;top:50%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;animation:gfd .5s .6s both}
+#gfx .ray svg{display:block;width:100%;height:100%;animation:gsp 16s linear infinite}
+#gfx .pil{position:absolute;left:50%;top:0;width:190px;height:100%;margin-left:-95px;background:#fff6c9;opacity:.75;animation:gpl .6s 1.9s ease-out both}
+#gfx .pt{position:absolute;top:0;opacity:0;animation:gfa 2.4s linear infinite}
+#gfx.bye .gh{left:65px;top:120px;width:170px;opacity:0;animation:gas 4.2s ease-in-out both}
+#gfx .hal{animation:gha .5s 1s both}
+#gfx.bye .gcard{top:150px;border:4px solid #f2b91d;animation:gpo .5s 4.2s both}
+#gfx.bye .s1{font-size:15px}#gfx.bye .s2{color:#a32d2d;margin-top:4px}
+#gfx.skip .gcard{animation:none}#gfx.bye.skip .gh{display:none}
+@keyframes gfd{from{opacity:0}}
+@keyframes gup{from{opacity:0;transform:translateY(14px)}}
+@keyframes gsp{to{transform:rotate(360deg)}}
+@keyframes gey{0%,12%{opacity:0}18%,26%{opacity:1}29%{opacity:0}33%,46%{opacity:1}50%,100%{opacity:0}}
+@keyframes gin{0%,34%{transform:scale(.12);opacity:0}38%{opacity:1;transform:scale(.18)}54%{transform:scale(1.8)}59%{transform:scale(1.7) rotate(-5deg)}64%{transform:scale(1.7) rotate(5deg)}70%{transform:scale(1.7)}86%{transform:translateY(190px) scale(.8)}100%{transform:translateY(80px) scale(.8)}}
+@keyframes gpl{0%{transform:scaleX(0)}60%{transform:scaleX(1.2)}}
+@keyframes gas{0%{opacity:1;transform:scale(.85)}6%{transform:scale(.85) rotate(-6deg)}12%{transform:scale(.85) rotate(6deg)}18%{transform:scale(.85)}30%{transform:scale(1.15)}42%{transform:translateY(-10px) scale(1.1) rotate(-4deg)}52%{opacity:1;transform:scale(1.1) rotate(4deg)}62%{transform:translateY(25px) scale(1.2,.92)}99%{opacity:1}100%{opacity:0;transform:translateY(-95vh) scale(.7)}}
+@keyframes gha{from{opacity:0;transform:translateY(-30px)}}
+@keyframes gfa{0%{opacity:1;transform:translateY(-40px)}85%{opacity:1}100%{opacity:0;transform:translateY(105vh) rotate(540deg)}}
+@keyframes gpo{0%{opacity:0;transform:scale(.4)}70%{opacity:1;transform:scale(1.08)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -180,9 +222,8 @@ header span{font-size:13px;color:var(--sub)}
 #prof[data-tier=blackgold]>.card:first-child::after{background:linear-gradient(90deg,transparent,rgba(243,220,168,.28),transparent)}
 @keyframes shine{0%{left:-40%}60%,100%{left:120%}}
 .tiertag{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;background:var(--tagbg);color:var(--tagc)}
-.pghost{position:absolute;right:16px;top:64px;width:46px;height:50px;opacity:.85;animation:gfl 3s ease-in-out infinite;pointer-events:none}
 @keyframes gfl{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-@media (prefers-reduced-motion:reduce){#prof>.card:first-child::after,.pghost{animation:none!important}}
+@media (prefers-reduced-motion:reduce){#prof>.card:first-child::after{animation:none!important}}
 .sbadge{position:absolute;top:14px;right:14px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--sub);text-align:center;line-height:1.2;cursor:pointer}
 .sbadge .rk{font-size:13px;color:var(--tx,inherit)}
 .sbadge.low .rk{color:var(--pri)}
@@ -418,7 +459,6 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
       <div class="num" id="ppw">0</div>
       <div class="ttl" id="pttl"></div>
       <div class="tiertag hide" id="ptier"></div>
-      <div class="pghost hide" id="pghost" aria-hidden="true"><svg width="46" height="50" viewBox="0 0 44 48"><path d="M22 2C12 2 6 10 6 19v24l5-4 5 4 6-4 6 4 5-4 5 4V19C38 10 32 2 22 2z" fill="#fff" stroke="#AFA9EC" stroke-width="2"/><circle cx="16" cy="18" r="2.6" fill="#26215C"/><circle cx="28" cy="18" r="2.6" fill="#26215C"/><ellipse cx="22" cy="27" rx="3" ry="4" fill="#26215C"/></svg></div>
       <div class="wk" id="pwk"></div>
     </div>
     <div class="stats">
@@ -764,6 +804,7 @@ nav button.on{color:var(--pri)}
   </div>
 </div>
 <div id="toast"></div>
+<div id="gfx" class="hide" role="dialog" aria-modal="true" aria-live="polite"></div>
 <div id="rest" class="hide" role="timer" aria-live="polite"><b id="rtime">1:30</b><label id="hapl" aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0"><input type="checkbox" switch id="hap"></label><span class="rl" id="rl">休憩中</span><button id="rm">−15</button><button id="rp">＋15</button><button id="rx">終了</button></div>
 <div id="pr" class="hide"><div class="box"><div class="big">新高値更新！</div><div class="val" id="prv"></div><div class="muted" id="prs"></div></div></div>
 <div id="tut" class="hide" role="dialog" aria-label="チュートリアル"><div class="tc">
@@ -855,11 +896,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.6.4';
+const BUILD='2.7.0';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.7.0','12/24',['一部演出追加']],
  ['2.6.4','12/24',['軽微な修正の実施']],
  ['2.6.3','12/24',['軽微な修正の実施']],
  ['2.6.2','12/24',['軽微な修正の実施']],
@@ -1208,6 +1250,36 @@ function tierOf(r){const idle=idleDays(r),stk=r&&!r.me?(Number(r.s)||0):streak()
   if(idle>=4)return{k:'ghost',label:`最後の来店から${idle}日`};
   const t=TIERS.find(x=>stk>=x[0]);return t?{k:t[1],label:`${stk}日連続・${t[2]}`}:null}
 
+// ---------- サボり称号のおばけ（称号に取り憑く／獲得したとき／チェックインで昇天） ----------
+function gSvg(m){ // m：n=ふつう o=口を開ける h=笑顔＋天使の輪
+  const face=m==='h'?'<path d="M43 62Q50 53 57 62M68 61Q75 52 82 61" fill="none" stroke="#2b2838" stroke-width="3.5" stroke-linecap="round"/><path d="M53 73Q63 77 73 73Q71 87 63 87Q55 87 53 73Z" fill="#2b2838"/><circle cx="41" cy="71" r="5" fill="#f4c0d1"/><circle cx="85" cy="70" r="5" fill="#f4c0d1"/>'
+    :`<ellipse cx="50" cy="60" rx="5" ry="${m==='o'?9:6}" fill="#2b2838"/><ellipse cx="75" cy="59" rx="5" ry="${m==='o'?9:6}" fill="#2b2838"/>`+(m==='o'?'<ellipse cx="63" cy="82" rx="11" ry="14" fill="#2b2838"/><ellipse cx="63" cy="89" rx="6" ry="5" fill="#b9839c"/>':'<path d="M54 76Q63 70 72 76" fill="none" stroke="#2b2838" stroke-width="3" stroke-linecap="round"/>');
+  const w=m==='h'?'#f2b91d':'#8d86ad';
+  return `<svg class="gsv" viewBox="0 0 120 130" aria-hidden="true">${m==='h'?'<g class="hal" fill="none"><ellipse cx="62" cy="-4" rx="27" ry="8" stroke="#a86f00" stroke-width="9"/><ellipse cx="62" cy="-4" rx="27" ry="8" stroke="#ffe14d" stroke-width="5"/></g>':''}<path d="M24 62C22 28 42 10 64 12C88 14 99 34 97 62C96 82 104 94 112 108C100 112 92 106 86 110C80 120 70 120 64 111C56 121 45 119 41 109C33 113 22 111 14 116C22 100 25 84 24 62Z" fill="${m==='h'?'#fff':'#f3f1fa'}" stroke="#57526b" stroke-width="3" stroke-linejoin="round"/><path d="M25 42Q60 28 96 40L97 50Q60 38 24 52Z" fill="#8d86ad"/>${face}<g stroke="#57526b" stroke-width="3"><path d="M4 86H40"/><rect x="0" y="76" width="9" height="20" rx="2" fill="${w}"/><rect x="35" y="76" width="9" height="20" rx="2" fill="${w}"/></g></svg>`}
+const gBadge=(t,big)=>`<span class="gbd${big?' big':''}"><i><span class="gsw">${gSvg('n')}</span></i><b>${esc(t)}</b></span>`;
+let gfxT=0;
+function gfxClose(){const g=$('gfx');clearTimeout(gfxT);g.className='hide';g.innerHTML='';g.onclick=null}
+// 獲得したとき：同じサボりの同じ称号では1回だけ
+const gKey=t=>{let l='';for(const c of S.checkins)if(c.d>l)l=c.d;return (l||S.since||'')+'|'+t};
+function gfxGet(){
+  const t=ghostOf(null);if(!t||S.gseen===gKey(t)||!$('gfx').classList.contains('hide'))return;
+  if(['tut','dlg','chdlg','wkdlg','exsheet','mapdlg'].some(i=>$(i)&&!$(i).classList.contains('hide')))return;
+  const g=$('gfx');g.className='get';
+  g.innerHTML=`<div class="st"><svg class="ey" width="70" height="30" viewBox="0 0 70 30" aria-hidden="true"><ellipse cx="18" cy="15" rx="7" ry="10" fill="#fff"/><ellipse cx="52" cy="15" rx="7" ry="10" fill="#fff"/></svg><div class="gh"><span class="gsw">${gSvg('o')}</span></div><div class="gcard"><p class="s1">不名誉な称号を獲得</p><p class="s2">${esc(t)}</p><p class="s1">おばけに取り憑かれました</p><button type="button">受け入れる</button></div></div>`;
+  g.querySelector('button').onclick=()=>{S.gseen=gKey(t);save();gfxClose()};
+}
+// チェックインしたとき：取り憑いていたおばけが昇天する。タップで飛ばす→もう一度タップで閉じる
+function gfxBye(t,after){
+  const g=$('gfx'),C=['#f2b91d','#e8412f','#ffd84a','#d63f9a','#f2b91d','#3c9be0','#ffd84a','#35a866'];
+  let w='',ps='';for(let i=0;i<16;i++)w+=`<path d="M500 500L450 0L550 0Z" fill="${C[i%8]}" transform="rotate(${i*22.5} 500 500)"/>`;
+  for(let i=0;i<36;i++){const z=12+(i*7)%16;ps+=`<svg class="pt" aria-hidden="true" width="${z}" height="${z}" viewBox="0 0 24 24" style="left:${(i*37)%100}%;animation-delay:${(.7+(i*.23)%2.2).toFixed(2)}s;animation-duration:${(2+(i%5)*.3).toFixed(1)}s">${i%3?`<path d="M12 0L15 9L24 12L15 15L12 24L9 15L0 12L9 9Z" fill="${['#ffe14d','#fff','#ff9ccb','#8fd3ff'][i%4]}"/>`:'<circle cx="12" cy="12" r="10" fill="#f2b91d" stroke="#a86f00" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="#ffe14d"/>'}</svg>`}
+  gfxClose();g.className='bye';
+  g.innerHTML=`<div class="ray"><svg viewBox="0 0 1000 1000" aria-hidden="true">${w}</svg></div><div class="pil"></div>${ps}<div class="st"><div class="gh">${gSvg('h')}</div><div class="gcard"><p class="s1">ジムに行ったことにより</p><p class="s2">${esc(t)}おばけは<br>逃げていきました</p></div></div>`;
+  let shown=false;gfxT=setTimeout(()=>{shown=true},4600);
+  g.onclick=()=>{if(!shown){shown=true;clearTimeout(gfxT);g.classList.add('skip');return}gfxClose();if(after)after()};
+}
+setTimeout(gfxGet,900);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(gfxGet,600)});
+
 // ---------- UI共通 ----------
 let tt;
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
@@ -1264,12 +1336,14 @@ $('ci').addEventListener('click',()=>{
     const td=today(),todays=S.checkins.filter(x=>x.d===td);
     if(todays.some(x=>x.st===best.n)){toast(`${best.n}には今日チェックイン済みです`);$('cis').textContent=`今日は ${todays.map(x=>x.st).join('・')} にチェックイン済み`;return}
     // その日2店舗目以降は「訪問の記録」用（ポイントは管理者設定の追加分のみ）
+    const gone=ghostOf(null); // チェックインで外れるサボり称号
     const extra=todays.length>0,s=extra?streak():streak()+1;
     const pts=extra?R('ciExtra'):R('ciBase')+Math.min(s-1,9)*R('ciStep')+(s%7===0?R('ciWeek'):0);
     S.checkins.push({d:td,pts,ts:Date.now(),dist:best.ov?0:dist,st:best.n,ov:best.ov?1:undefined});addEv('ci',best.n);save();render();
     $('pw').classList.remove('bump');void $('pw').offsetWidth;$('pw').classList.add('bump');
     $('cis').textContent=extra?`${best.n}にもチェックインしました（今日${todays.length+1}店舗目${pts?` +${pts}pt`:''}）`:`${best.n}にチェックインしました +${pts}pt（${s}日連続）`;
-    toast(extra?`${best.n} を訪問済みにしました`:`ログインボーナス +${pts}pt`);
+    const msg=()=>toast(extra?`${best.n} を訪問済みにしました`:`ログインボーナス +${pts}pt`);
+    if(gone)gfxBye(gone,msg);else msg();
   });
 });
 
@@ -1573,7 +1647,7 @@ function renderRank(){
   
   $('rlist').innerHTML=rows.map((r,i)=>{
     const dt=new Date(r.t);
-    return `<li class="${r.me?'me':''}" data-pid="${r.me?'me':esc(r.i)}" style="cursor:pointer"><span class="no">${rk==='m'&&i<3&&r.mv>0?cupSVG(i+1,24):i+1}</span><div><b>${esc(r.n)}${r.me?'（あなた）':''}</b><div class="muted">${esc(titleR(r,r.p))}・${Number(r.s)||0}日連続${r.me?'':`・${dt.getMonth()+1}/${dt.getDate()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}更新`}</div></div><span class="v">${fmt(rk==='p'?r.p:rk==='m'?r.mv:r.wv)}</span>${r.me||r.cl?'':`<button class="x" data-fdel="${esc(r.i)}" aria-label="削除">×</button>`}</li>`;
+    return `<li class="${r.me?'me':''}" data-pid="${r.me?'me':esc(r.i)}" style="cursor:pointer"><span class="no">${rk==='m'&&i<3&&r.mv>0?cupSVG(i+1,24):i+1}</span><div><b>${esc(r.n)}${r.me?'（あなた）':''}</b><div class="muted">${ghostOf(r)?gBadge(ghostOf(r))+'<br>':esc(title(r.p))+'・'}${Number(r.s)||0}日連続${r.me?'':`・${dt.getMonth()+1}/${dt.getDate()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}更新`}</div></div><span class="v">${fmt(rk==='p'?r.p:rk==='m'?r.mv:r.wv)}</span>${r.me||r.cl?'':`<button class="x" data-fdel="${esc(r.i)}" aria-label="削除">×</button>`}</li>`;
   }).join('')+(rows.length<2?'<li class="muted">同じ合言葉の同僚がアプリを開くと、ここに並びます</li>':'');
   $('share').href='https://line.me/R/share?text='+encodeURIComponent(shareMsg());
 }
@@ -2169,7 +2243,7 @@ function renderProf(){
   const r=profData(profId);
   if(!r){show('rank');return}
   $('pname').textContent=r.me?`${r.n}（あなた）のマイページ`:`${r.n} のマイページ`;
-  $('ppw').textContent=fmt(r.p);$('pttl').textContent=titleR(r,r.p);
+  $('ppw').textContent=fmt(r.p);{const g=ghostOf(r);if(g)$('pttl').innerHTML=gBadge(g,1);else $('pttl').textContent=title(r.p)}
   {const ci=r.me?myCost():costInfo(+r.fee||0,(r.ch||[]).map(x=>String(x).split('|')[0]));
    $('pwk').textContent=(r.ws===weekStart()?`今週 ${sgn(r.w)}`:'今週 ±0')+(ci?`　／　今月1回あたり ${ci.per!=null?yen(ci.per):'—'}`:'');
    $('pcost').classList.toggle('hide',!ci);
@@ -2178,7 +2252,7 @@ function renderProf(){
      $('pcnote').textContent=`毎日来れば1日${yen(ci.perCal)}（今月は${ci.dim}日）`+(nxt&&need>0?`／あと${need}回で1回${yen(nxt)}以下`:'')}}
   $('pstk').textContent=Number(r.s)||0;$('pci').textContent=Number(r.c)||0;
   const tr=tierOf(r);if(tr)$('prof').dataset.tier=tr.k;else delete $('prof').dataset.tier;
-  $('ptier').classList.toggle('hide',!tr);$('ptier').textContent=tr?tr.label:'';$('pghost').classList.toggle('hide',!tr||(tr.k!=='ghost'&&tr.k!=='mono'));
+  $('ptier').classList.toggle('hide',!tr);$('ptier').textContent=tr?tr.label:'';
   const t=new Date(r.t||Date.now());$('pupd').textContent=r.me?'今':`${t.getMonth()+1}/${t.getDate()} ${hm(r.t)}`;
   const cd=(r.cd||[]).map(x=>String(x).split(',')).filter(a=>a.length===4).map(a=>[a[0],+a[1]||0,+a[2]||0,+a[3]||0]);
   if(r.cd)drawChart($('pchart'),$('pcinfo'),cd.slice(-pN));
