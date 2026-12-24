@@ -855,17 +855,18 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.6.0';
+const BUILD='2.6.1';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.6.1','12/24',['更新履歴の表記を整理']],
  ['2.6.0','12/24',['店舗データに月額料金を追加（豊田猿投店・豊川末広通店）','今月の1回あたりの金額をホームとマイページに表示（設定で月額を手入力も可）','マイページのトレーニング記録を「月→日」で開く形に','ホームを開いた直後に順位が1位と出ることがある不具合を修正']],
- ['2.5.5','12/24',['サボり中の称号を一新（超回復中のトレーニー〜† 聖 域 （自宅）の 守 護 神 †）']],
- ['2.5.4','12/24',['サボり6日目の称号を「幻の幽霊部員」に変更']],
+ ['2.5.5','12/24',['軽微な改善及び修正']],
+ ['2.5.4','12/24',['軽微な改善及び修正']],
  ['2.5.3','12/23',['細かな表示の調整']],
- ['2.5.1','12/23',['称号の上がり方を調整（来店約300回で最高位「ジムに選ばれし者」）']],
- ['2.5.0','12/23',['称号を27段階に変更（ビギナー〜ジムに選ばれし者。来店約300回で最高位）']],
+ ['2.5.1','12/23',['軽微な改善及び修正']],
+ ['2.5.0','12/23',['軽微な改善及び修正']],
  ['2.4.1','12/23',['休憩タイマーの終了音が鳴らない・小さすぎる不具合を修正（スマホのスピーカーで聞こえやすい高さと音量に）']],
  ['2.4.0','12/23',['設定のバージョンの横から「更新履歴」を見られるように']],
  ['2.3.2','12/23',['休憩タイマーの終了音をiPhoneの「ガラガラ」風（木琴の6音）に']],
@@ -873,7 +874,7 @@ const CHANGELOG=[
  ['2.3.0','12/23',['体重タブにBMI・理想／標準／アスリート体重を表示','「ダイエット中」で1ヶ月後の目標体重と30日グラフ（リバウンドしにくいペース）','マイページの体重グラフの公開設定を追加（最初は非公開）']],
  ['2.2.0','12/23',['記録を「トレーニング／体重／食事」の3つに','体重を日付つきで記録・削除、最新の体重はプロフィールにも反映']],
  ['2.1.0','12/23',['休憩タイマーのカウントダウンが表示されない不具合を修正','休憩タイマーに3分を追加','残り10秒で数字が赤く、終了時は音と点滅で知らせる']],
- ['2.0.0','12/23',['バージョン表示を追加（ここから番号で管理）','開くだけで最新版に自動で切り替わる','連続来店でマイページと週報カードの色が変わる（シルバー／ゴールド／プラチナ／ブラックゴールド部員）','サボり称号（4日で幽霊部員〜14日で永久名誉幽霊部員）とサボり王トロフィー','月間ランキング（金銀銅トロフィー・表彰）','プレート計算機','操作のたびにGoogleドライブへ時刻つきで自動バックアップ','管理者メニューに復元・ポイント調整・アカウント一覧の書き出し']]
+ ['2.0.0','12/23',['バージョン表示を追加（ここから番号で管理）','開くだけで最新版に自動で切り替わる','連続来店でマイページと週報カードの色が変わる（シルバー／ゴールド／プラチナ／ブラックゴールド部員）','軽微な改善及び修正','月間ランキング（金銀銅トロフィー・表彰）','プレート計算機','操作のたびにGoogleドライブへ時刻つきで自動バックアップ','管理者メニューに復元・ポイント調整・アカウント一覧の書き出し']]
 ];
 $('chlog').addEventListener('click',()=>{$('chbody').innerHTML=CHANGELOG.map(([v,d,xs],i)=>`<div style="padding:12px 0;border-bottom:1px solid var(--line)"><div style="display:flex;align-items:baseline;gap:8px"><b style="font-size:16px">${v}</b>${i===0?'<span class="tiertag" style="--tagbg:var(--tint);--tagc:var(--pri);margin:0">最新</span>':''}<span class="muted" style="font-size:12px;margin-left:auto">${d}</span></div><ul style="margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.6">${xs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');$('chdlg').classList.remove('hide')});
 $('chclose').addEventListener('click',()=>$('chdlg').classList.add('hide'));$('chdlg').addEventListener('click',e=>{if(e.target.id==='chdlg')$('chdlg').classList.add('hide')});
