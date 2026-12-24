@@ -855,14 +855,15 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.6.3';
+const BUILD='2.6.4';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
- ['2.6.3','12/24',['トレーニング記録の最初の画面で「戻る」を押すとマイページに戻るように']],
- ['2.6.2','12/24',['トレーニング記録画面の見出しを中央にそろえた']],
- ['2.6.1','12/24',['更新履歴の表記を整理']],
+ ['2.6.4','12/24',['軽微な修正の実施']],
+ ['2.6.3','12/24',['軽微な修正の実施']],
+ ['2.6.2','12/24',['軽微な修正の実施']],
+ ['2.6.1','12/24',['軽微な修正の実施']],
  ['2.6.0','12/24',['店舗データに月額料金を追加（豊田猿投店・豊川末広通店）','今月の1回あたりの金額をホームとマイページに表示（設定で月額を手入力も可）','マイページのトレーニング記録を「月→日」で開く形に','ホームを開いた直後に順位が1位と出ることがある不具合を修正']],
  ['2.5.5','12/24',['軽微な改善及び修正']],
  ['2.5.4','12/24',['軽微な改善及び修正']],
