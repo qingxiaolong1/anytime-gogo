@@ -855,11 +855,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.6.2';
+const BUILD='2.6.3';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.6.3','12/24',['トレーニング記録の最初の画面で「戻る」を押すとマイページに戻るように']],
  ['2.6.2','12/24',['トレーニング記録画面の見出しを中央にそろえた']],
  ['2.6.1','12/24',['更新履歴の表記を整理']],
  ['2.6.0','12/24',['店舗データに月額料金を追加（豊田猿投店・豊川末広通店）','今月の1回あたりの金額をホームとマイページに表示（設定で月額を手入力も可）','マイページのトレーニング記録を「月→日」で開く形に','ホームを開いた直後に順位が1位と出ることがある不具合を修正']],
@@ -1684,13 +1685,13 @@ function mlRender(){const nav=$('mlnav'),lg=$('pmlog');
     const ds=[...new Set(S.logs.filter(l=>l.d.startsWith(mlM)).map(l=>l.d))].sort().reverse();
     nav.innerHTML=ds.map(d=>{const ls=S.logs.filter(l=>l.d===d),pt=ls.reduce((a,l)=>a+logPts(l),0),nm=[...new Set(ls.map(l=>l.name.replace(/（.*?）/g,'')))];
       return `<li data-mld="${d}" style="cursor:pointer"><div><b>${+d.slice(8)}日（${WDJ[pd(d).getDay()]}）</b><div class="muted">${esc(nm.slice(0,3).join('・'))}${nm.length>3?` ほか${nm.length-3}種目`:''}</div></div><span class="pt">+${fmt(pt)}</span><span class="muted" style="margin-left:6px">›</span></li>`}).join('')||'<li class="muted">記録がありません</li>';return}
-  $('mlttl').textContent='トレーニング記録';$('mlback').classList.add('hide');
+  $('mlttl').textContent='トレーニング記録';
   const ms=[...new Set(S.logs.map(l=>l.d.slice(0,7)))].sort().reverse();
   nav.innerHTML=ms.map(m=>{const ls=S.logs.filter(l=>l.d.startsWith(m)),dn=new Set(ls.map(l=>l.d)).size;
     return `<li data-mlm="${m}" style="cursor:pointer"><div><b>${m.slice(0,4)}年${+m.slice(5)}月</b><div class="muted">${dn}日・${ls.length}件</div></div><span class="muted">›</span></li>`}).join('')||'<li class="muted">まだ記録がありません</li>'}
 $('pmlopen').addEventListener('click',()=>{mlM=null;mlD=null;const ms=[...new Set(S.logs.map(l=>l.d.slice(0,7)))];if(ms.length===1)mlM=ms[0];mlRender();$('mldlg').classList.remove('hide')});
 $('mlnav').addEventListener('click',e=>{const m=e.target.closest('[data-mlm]'),d=e.target.closest('[data-mld]');if(m){mlM=m.dataset.mlm;mlD=null;mlRender()}else if(d){mlD=d.dataset.mld;mlRender()}});
-$('mlback').addEventListener('click',()=>{if(mlD)mlD=null;else mlM=null;mlRender()});
+$('mlback').addEventListener('click',()=>{if(mlD)mlD=null;else if(mlM&&new Set(S.logs.map(l=>l.d.slice(0,7))).size>1)mlM=null;else{$('mldlg').classList.add('hide');return}mlRender()});
 $('mlclose').addEventListener('click',()=>$('mldlg').classList.add('hide'));
 $('pmlog').addEventListener('click',async e=>{const d=e.target.closest('[data-pdel]');
   if(d){const dl=S.logs.find(l=>l.id===d.dataset.pdel);if(dl&&!canEditLog(dl)){toast(`${R('editDays')}日より前の記録は削除できません`);return}if(!await ask('この記録を削除しますか？\n自己ベストやグラフも計算し直されます。','削除する'))return;S.logs=S.logs.filter(l=>l.id!==d.dataset.pdel);save();render();renderProf();try{mlRender()}catch(_){}toast('削除しました');return}
