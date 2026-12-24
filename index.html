@@ -886,7 +886,7 @@ const EX=[
 ['pc','プリーチャーカール','腕','w',1.7],['cc','ケーブルカール','腕','w',1.6],['tpd','トライセプス・プレスダウン','腕','w',1.5],
 ['frp','フレンチプレス','腕','w',1.7],['sc','スカルクラッシャー','腕','w',1.6],['cgb','ナローベンチプレス','腕','w',1.1],['kb','キックバック','腕','w',2.2],
 ['crn','クランチ','腹','b',0.4,0.3],['ll','レッグレイズ','腹','b',0.5,0.35],['hlr','ハンギングレッグレイズ','腹','b',0.7,0.4],
-['ar','アブローラー（腹筋ローラー）','腹','b',0.6,0.5],['ccr','ケーブルクランチ','腹','w',1.2],['amc','アブドミナル（マシン）','腹','w',0.5],['rto','ロータリートルソー（マシン）','腹','w',1.0],
+['ar','アブローラー（腹筋ローラー）','腹','b',0.6,0.5],['ccr','ケーブルクランチ','腹','w',1.2],['amc','アブドミナル（マシン）','腹','w',0.5],['rto','ロータリートルソー（マシン）','腹','w',0.5],
 ['rt','ロシアンツイスト','腹','b',0.3,0.3],['pl','プランク','腹','t',5],['spl','サイドプランク','腹','t',5],
 ['tm','トレッドミル（ウォーキング）','有酸素','c',3.5],['tmr','トレッドミル（ランニング）','有酸素','c',6],['bk','エアロバイク','有酸素','c',4.5],
 ['ct','クロストレーナー','有酸素','c',5],['rw','ローイングマシン','有酸素','c',6],['stc','ステアクライマー','有酸素','c',6]
@@ -913,11 +913,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.9.1';
+const BUILD='2.9.2';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.9.2','12/24',['軽微な修正の実施']],
  ['2.9.1','12/24',['軽微な修正の実施']],
  ['2.9.0','12/24',['種目に「ロータリートルソー（マシン）」を追加（腹）']],
  ['2.8.0','12/24',['一部演出追加']],
