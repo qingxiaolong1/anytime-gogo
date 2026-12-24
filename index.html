@@ -186,6 +186,22 @@ body:has(#rest:not(.hide)){padding-bottom:calc(130px + env(safe-area-inset-botto
 @keyframes gha{from{opacity:0;transform:translateY(-30px)}}
 @keyframes gfa{0%{opacity:1;transform:translateY(-40px)}85%{opacity:1}100%{opacity:0;transform:translateY(105vh) rotate(540deg)}}
 @keyframes gpo{0%{opacity:0;transform:scale(.4)}70%{opacity:1;transform:scale(1.08)}}
+/* 映す価値無し：0ポイントのまま10日以上来店なし */
+.rk li{position:relative}
+.rk li.nsr{min-height:78px}
+.nsb{position:absolute;pointer-events:none;overflow:visible;z-index:1}
+.nsb text{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP","Noto Serif JP",serif;font-weight:900;font-size:37px;fill:#e0191f}
+.nsb g{transform-box:fill-box;transform-origin:50% 50%}
+.rk .nsb{left:96px;top:9px;width:min(204px,52vw);transform:rotate(-4deg)}
+#pns{position:absolute;inset:0;pointer-events:none}
+#pns .nsb{left:58px;top:-6px;width:250px;transform:rotate(-12deg)}
+#pns p{position:absolute;right:8px;top:90px;margin:0;font-size:11px;line-height:1.4;color:var(--sub)}
+.nsb.go .n0{animation:nsl .45s .35s cubic-bezier(.3,1.4,.5,1) both}
+.nsb.go .n1{animation:nst .22s 1.05s ease-in both}.nsb.go .n2{animation:nst .22s 1.35s ease-in both}
+.nsb.go .n3{animation:nst .22s 1.75s ease-in both}.nsb.go .n4{animation:nst .22s 2s ease-in both}
+.nsb.go+p{animation:gfd .4s 2.35s both}
+@keyframes nsl{0%{opacity:0;transform:scale(3) rotate(12deg)}60%{opacity:1;transform:scale(.95) rotate(-3deg)}}
+@keyframes nst{from{opacity:0;transform:scale(2.2) rotate(25deg)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -456,6 +472,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <div class="power" style="margin-top:14px">
       <div class="lbl" id="pname"></div>
       <div class="sbadge hide" id="psbadge" style="top:0;right:0"></div>
+      <div id="pns"></div>
       <div class="num" id="ppw">0</div>
       <div class="ttl" id="pttl"></div>
       <div class="tiertag hide" id="ptier"></div>
@@ -896,11 +913,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.7.0';
+const BUILD='2.8.0';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.8.0','12/24',['一部演出追加']],
  ['2.7.0','12/24',['一部演出追加']],
  ['2.6.4','12/24',['軽微な修正の実施']],
  ['2.6.3','12/24',['軽微な修正の実施']],
@@ -1262,6 +1280,7 @@ function gfxClose(){const g=$('gfx');clearTimeout(gfxT);g.className='hide';g.inn
 // 獲得したとき：同じサボりの同じ称号では1回だけ
 const gKey=t=>{let l='';for(const c of S.checkins)if(c.d>l)l=c.d;return (l||S.since||'')+'|'+t};
 function gfxGet(){
+  if(noShow({me:1,p:power(series())}))return;
   const t=ghostOf(null);if(!t||S.gseen===gKey(t)||!$('gfx').classList.contains('hide'))return;
   if(['tut','dlg','chdlg','wkdlg','exsheet','mapdlg'].some(i=>$(i)&&!$(i).classList.contains('hide')))return;
   const g=$('gfx');g.className='get';
@@ -1280,6 +1299,17 @@ function gfxBye(t,after){
 }
 setTimeout(gfxGet,900);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(gfxGet,600)});
 
+// ---------- 映す価値無し（0ポイントのまま、最後の来店または登録から10日以上） ----------
+const NS_DAYS=10,noShow=r=>!!r&&Math.round(+r.p||0)<=0&&idleDays(r)>=NS_DAYS;
+let nsT=0; // 画面を開いた直後だけ貼り付ける動きを流す（同期のたびに流れないように）
+function nsBand(){
+  const tape=(c,d,sh,cr,bs)=>`<g class="${c}"><path d="${d}" fill="#cfd8dc" fill-opacity=".36" stroke="#8d999f" stroke-opacity=".75" stroke-width=".8" stroke-linejoin="round"/><path d="${sh}" fill="#fff" fill-opacity=".45"/><path d="${cr}" fill="none" stroke="#fff" stroke-opacity=".8"/><path d="${cr}" transform="translate(1 .6)" fill="none" stroke="#7d8a90" stroke-opacity=".45" stroke-width=".7"/>${bs.map(b=>`<ellipse cx="${b[0]}" cy="${b[1]}" rx="${b[2]}" ry="${b[3]}" fill="#fff" fill-opacity=".28" stroke="#fff" stroke-opacity=".6" stroke-width=".6"/>`).join('')}</g>`;
+  return `<svg class="nsb${Date.now()-nsT<900?' go':''}" viewBox="0 0 300 80" role="img" aria-label="映す価値無し"><g class="n0"><path d="M22 17L280 14L283 63L19 66Z" fill="#000" stroke="#55555c" stroke-width=".6"/><text x="151" y="53" text-anchor="middle" textLength="216" lengthAdjust="spacingAndGlyphs">映す価値無し</text></g>`
+   +tape('n1','M2 20L6 16L3 11L9 8L8 3L54 -6L52 -1L57 3L54 8L58 13L12 26L9 21L6 25Z','M10 8L53 -2L55 2L10 13Z','M14 7L20 22M33 0L30 18M44 -2L49 13',[[25,16,4,2.4],[40,11,2.5,1.6]])
+   +tape('n2','M-6 50L-2 54L-7 59L-1 63L-5 69L0 74L50 83L48 77L53 74L50 69L54 65L51 60L2 47L0 51Z','M1 53L50 64L50 68L0 58Z','M7 51L4 72M24 55L30 79M40 59L37 79',[[16,66,4,2.6],[34,72,3,1.8]])
+   +tape('n3','M248 -4L252 1L247 5L251 10L246 14L296 31L295 26L300 23L297 18L302 15L299 10L254 -7L253 -2Z','M253 0L299 16L297 20L251 5Z','M264 -2L259 17M278 3L282 25M291 8L288 27',[[270,15,4,2.4],[287,21,2.6,1.7]])
+   +tape('n4','M246 65L251 68L247 73L252 77L249 82L254 86L304 67L300 63L304 59L299 56L301 51L296 48L248 60Z','M251 66L299 52L300 56L250 71Z','M262 59L267 80M277 55L275 75M291 51L295 69',[[271,72,4,2.4],[286,65,3,1.8]])+'</svg>'}
+
 // ---------- UI共通 ----------
 let tt;
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
@@ -1289,7 +1319,7 @@ function ask(m,yes='OK',no='やめる'){return new Promise(res=>{$('dlgm').textC
 function show(v){
   for(const s of['home','log','rank','set','prof'])$(s).classList.toggle('hide',s!==v);
   for(const b of $('nav').children)b.classList.toggle('on',b.dataset.v===(v==='prof'?'rank':v));
-  window.scrollTo(0,0);render();
+  nsT=Date.now();window.scrollTo(0,0);render();
 }
 $('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
 
@@ -1646,8 +1676,8 @@ function renderRank(){
   $('sznote').innerHTML=`${mLabel(cm)}1日から今日までに稼いだポイントの順位です。毎月1日にリセットされ、3位以内はマイページに表彰が残ります。`+(pl.length?`<br>${mLabel(pm)}の結果：`+pl.map((x,i)=>`${cupSVG(i+1,16)}${esc(x.r.n)}`).join('　'):'');
   
   $('rlist').innerHTML=rows.map((r,i)=>{
-    const dt=new Date(r.t);
-    return `<li class="${r.me?'me':''}" data-pid="${r.me?'me':esc(r.i)}" style="cursor:pointer"><span class="no">${rk==='m'&&i<3&&r.mv>0?cupSVG(i+1,24):i+1}</span><div><b>${esc(r.n)}${r.me?'（あなた）':''}</b><div class="muted">${ghostOf(r)?gBadge(ghostOf(r))+'<br>':esc(title(r.p))+'・'}${Number(r.s)||0}日連続${r.me?'':`・${dt.getMonth()+1}/${dt.getDate()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}更新`}</div></div><span class="v">${fmt(rk==='p'?r.p:rk==='m'?r.mv:r.wv)}</span>${r.me||r.cl?'':`<button class="x" data-fdel="${esc(r.i)}" aria-label="削除">×</button>`}</li>`;
+    const dt=new Date(r.t),ns=noShow(r);
+    return `<li class="${r.me?'me':''}${ns?' nsr':''}" data-pid="${r.me?'me':esc(r.i)}" style="cursor:pointer"><span class="no">${rk==='m'&&i<3&&r.mv>0?cupSVG(i+1,24):i+1}</span><div><b>${esc(r.n)}${r.me?'（あなた）':''}</b><div class="muted">${ns?'':ghostOf(r)?gBadge(ghostOf(r))+'<br>':esc(title(r.p))+'・'}${Number(r.s)||0}日連続${r.me?'':`・${dt.getMonth()+1}/${dt.getDate()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}更新`}</div></div><span class="v">${fmt(rk==='p'?r.p:rk==='m'?r.mv:r.wv)}</span>${r.me||r.cl?'':`<button class="x" data-fdel="${esc(r.i)}" aria-label="削除">×</button>`}${ns?nsBand():''}</li>`;
   }).join('')+(rows.length<2?'<li class="muted">同じ合言葉の同僚がアプリを開くと、ここに並びます</li>':'');
   $('share').href='https://line.me/R/share?text='+encodeURIComponent(shareMsg());
 }
@@ -2243,7 +2273,8 @@ function renderProf(){
   const r=profData(profId);
   if(!r){show('rank');return}
   $('pname').textContent=r.me?`${r.n}（あなた）のマイページ`:`${r.n} のマイページ`;
-  $('ppw').textContent=fmt(r.p);{const g=ghostOf(r);if(g)$('pttl').innerHTML=gBadge(g,1);else $('pttl').textContent=title(r.p)}
+  $('ppw').textContent=fmt(r.p);const ns=noShow(r);$('pns').innerHTML=ns?nsBand()+'<p>ジムに行くと外れます</p>':'';
+  {const g=ghostOf(r);if(ns)$('pttl').textContent='\u00a0';else if(g)$('pttl').innerHTML=gBadge(g,1);else $('pttl').textContent=title(r.p)}
   {const ci=r.me?myCost():costInfo(+r.fee||0,(r.ch||[]).map(x=>String(x).split('|')[0]));
    $('pwk').textContent=(r.ws===weekStart()?`今週 ${sgn(r.w)}`:'今週 ±0')+(ci?`　／　今月1回あたり ${ci.per!=null?yen(ci.per):'—'}`:'');
    $('pcost').classList.toggle('hide',!ci);
@@ -2251,7 +2282,7 @@ function renderProf(){
      const nxt=[1500,1000,500].find(t=>ci.per==null||ci.per>t),need=nxt?Math.ceil(ci.fee/nxt)-ci.days:0;
      $('pcnote').textContent=`毎日来れば1日${yen(ci.perCal)}（今月は${ci.dim}日）`+(nxt&&need>0?`／あと${need}回で1回${yen(nxt)}以下`:'')}}
   $('pstk').textContent=Number(r.s)||0;$('pci').textContent=Number(r.c)||0;
-  const tr=tierOf(r);if(tr)$('prof').dataset.tier=tr.k;else delete $('prof').dataset.tier;
+  const tr=ns?null:tierOf(r);if(tr)$('prof').dataset.tier=tr.k;else delete $('prof').dataset.tier;
   $('ptier').classList.toggle('hide',!tr);$('ptier').textContent=tr?tr.label:'';
   const t=new Date(r.t||Date.now());$('pupd').textContent=r.me?'今':`${t.getMonth()+1}/${t.getDate()} ${hm(r.t)}`;
   const cd=(r.cd||[]).map(x=>String(x).split(',')).filter(a=>a.length===4).map(a=>[a[0],+a[1]||0,+a[2]||0,+a[3]||0]);
@@ -2322,7 +2353,7 @@ function renderProfExtra(r){
   const me=r.me?+r.p||0:power(series());all.push(me);
   const rp=+r.p||0,rank=1+all.filter(p=>p>rp).length;
   $('prank').textContent=`${rank}位 / ${all.length}人`;
-  $('pttl2').textContent=titleR(null,rp);
+  $('pttl2').textContent=noShow(r)?'—':titleR(r,rp);
   const nx=TITLES.find(t=>t[0]>rp),cu=TITLES.filter(t=>rp>=t[0]).pop();
   if(nx){$('pnext').textContent=`次の称号「${nx[1]}」まで あと${fmt(nx[0]-rp)}pt`;$('pnbar').style.width=Math.min(100,Math.round((rp-cu[0])/(nx[0]-cu[0])*100))+'%'}
   else{$('pnext').textContent='最高の称号に到達しています';$('pnbar').style.width='100%'}
