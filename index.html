@@ -294,6 +294,10 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .dayd>summary{display:flex;align-items:center;gap:8px;min-height:32px;list-style:none}.dayd>summary::-webkit-details-marker{display:none}.dayd>summary .pt{margin-left:auto}
 .dayd>summary::after{content:"";flex:none;width:7px;height:7px;margin:0 4px;border:solid var(--sub);border-width:0 2px 2px 0;transform:rotate(-45deg)}.dayd[open]>summary::after{transform:rotate(45deg)}
 #admtab button{padding:0 2px;font-size:13px;white-space:nowrap}
+#mnmin{display:flex}#mnmin button{flex:1}
+#mnch{display:flex;flex-wrap:wrap;gap:8px}#mnch button{min-height:38px;padding:4px 14px;border-radius:999px;font-size:14px;background:var(--bg);color:var(--ink);border:1px solid var(--line)}#mnch button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.mni{border-top:1px solid var(--line);padding:12px 0}.mni .top{display:flex;align-items:center;gap:10px}.mni .top>div{flex:1;min-width:0}.mni .t2{font-size:17px;font-weight:700}.mni .why{font-size:12px;color:var(--sub);margin:4px 0 0}
+.mni .act2{display:flex;gap:8px;margin-top:8px}.mni .act2 button{min-height:40px;font-size:14px;padding:4px 10px;flex:1}.mni.done .t2{color:#1f9d55}
 .fld{border-top:1px solid var(--line)}.fld .fld{margin-left:16px}.fld>ul{margin-left:16px}
 .fld>summary{display:flex;align-items:center;gap:8px;min-height:46px;list-style:none}.fld>summary::-webkit-details-marker{display:none}
 .fld>summary small{margin-left:auto;font-size:13px;font-weight:400;color:var(--sub)}
@@ -336,6 +340,15 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
     <p class="muted" id="recow" style="margin:4px 0 0"></p>
     <div class="bal" id="bal"></div>
     <button class="ghost hide" id="recogo" style="width:100%;margin-top:12px"></button>
+  </div>
+  <div class="card" id="mncard">
+    <h2>今日のメニュー</h2>
+    <p class="muted" style="margin:0 0 8px;font-size:13px">時間を選ぶと、直近の記録から、鍛える部位と重さを決めてメニューを作ります。</p>
+    <div class="seg" id="mnmin"><button data-m="30">30分</button><button data-m="45">45分</button><button data-m="60">60分</button><button data-m="90">90分</button></div>
+    <details id="mnopt" style="margin-top:8px"><summary style="font-size:14px">条件を付ける（軽め・避けたい部位）</summary>
+      <div class="chips" id="mnch" style="margin-top:8px"></div></details>
+    <button id="mngo" style="width:100%;margin-top:10px">メニューを作る</button>
+    <div id="mnout"></div>
   </div>
   <div class="card">
     <div class="chd"><h2>戦闘力チャート</h2><div class="seg" id="crng"><button data-n="30" class="on">1ヶ月</button><button data-n="90">3ヶ月</button></div></div>
@@ -949,11 +962,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.14.0';
+const BUILD='2.15.0';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.15.0','12/25',['ホームに「今日のメニュー」を追加（時間を選ぶと、直近の記録から部位・種目・重さ・回数を自動で決める）']],
  ['2.14.0','12/25',['「種目だけを申請」も、AIが確認して係数と絵を決め、自動で追加するように']],
  ['2.13.0','12/25',['「新しい種目を申請する」に、やった種目を文章でまとめて送れる欄を追加（AIが読み取り、種目・記録・ポイントに反映）']],
  ['2.12.0','12/25',['種目に「ミリタリープレス」「ケーブルサイドレイズ(左腕・右腕)」「ケーブルオーバーヘッドエクステンション」を追加']],
@@ -1414,7 +1428,7 @@ function renderHome(){
   $('stk').textContent=streak();$('tci').textContent=S.checkins.length;$('tdp').textContent=fmt(dayPts(today()));
   if(!$('home').classList.contains('hide'))drawChart($('chart'),$('cinfo'),sr.slice(-cN));
   try{renderSeason()}catch(e){}
-  renderStay();
+  renderStay();try{if(S.menu&&S.menu.d===today()&&!mnMin){mnMin=S.menu.m;mnLite=!!S.menu.lt;mnAvoid=new Set(S.menu.av||[])}renderMenu()}catch(e){console.warn(e)}
 }
 const hav=(a,b,c,d)=>{const R=6371000,r=x=>x*Math.PI/180,x=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 function locate(ok){
@@ -2334,6 +2348,122 @@ function renderBal(){
   $('bal').innerHTML=any?BPARTS.map(p=>{const x=info[p];return `<span${p===best?' class="rec"':''}>${p}</span><span class="t"><i style="width:${Math.round(x.share/mx*100)}%;${p===best?'background:#16a34a':''}"></i></span><span class="muted" style="text-align:right">${x.ago==null?'未':x.ago===0?'今日':x.ago+'日前'}</span>`}).join(''):'';
   $('recogo').classList.toggle('hide',!any);$('recogo').textContent=`${best}の種目を記録する`;$('recogo').dataset.p=best;
 }
+// ---------- 今日のメニュー（直近の記録から計算。乱数は使わない） ----------
+// 似た動きの種目は1つのグループにして、同じメニューに重ねて入れない。c=複数の関節を使う大きな種目、d=やったことがある人だけに出す種目
+const MG={bp:'bench c',smb:'bench c',cpm:'bench c m',dbp:'bench c',pu:'bench c',dip:'dip c d',ibp:'incl c',idp:'incl c',dfl:'fly',pec:'fly m',cco:'fly',
+  lpd:'vert c m',chin:'vert c d',pul:'pullo d',bor:'row c',odr:'row c',sro:'row c m',tbr:'row c d',dl:'hinge c d',hdl:'hinge c d',rdl:'hinge2 c d',shr:'shrug',bex:'backex',
+  ohp:'press c',c_mxy8qbutum85j:'press c d',dsp:'press c',msp:'press c m',sr:'side',fr:'front',rr:'rear',fp:'rear',ur:'up d',
+  sq:'squat c',ssq:'squat c',lp:'squat c m',hsq:'squat c d',bwsq:'squat c',bsq:'lunge c d',lun:'lunge c',lex:'legext m',lc:'legcurl m',ht:'hip d',add:'adduct m',abd:'abduct m',cr:'calf',
+  bc:'bi',dc:'bi',hc:'bi',pc:'bi',cc:'bi',tpd:'tri',c_mxzxhw1q8y7o4:'tri d',frp:'tri',sc:'tri d',cgb:'tri d',kb:'tri',
+  crn:'crunch',ccr:'crunch d',amc:'crunch m',ll:'legr',hlr:'legr d',ar:'roller d',rto:'twist m',rt:'twist',pl:'plank',spl:'plank'};
+const mgOf=id=>{const a=(MG[id]||'').split(' ');return{g:a[0],c:a.includes('c'),m:a.includes('m'),d:a.includes('d')}};
+const mnE1=(w,r)=>w*(1+Math.min(r,20)/30);
+let mnMin=0,mnLite=false,mnAvoid=new Set();
+// 種目ごとの直近の実績：日ごとに一番強かったセットとセット数（新しい順）
+function mnHist(id){
+  const m={};for(const l of S.logs){if(l.ex!==id)continue;const v=l.type==='w'?mnE1(+l.w||0,+l.r||0):l.type==='b'?mnE1(1+(+l.w||0)/50,+l.r||0):l.type==='t'?+l.sec||0:+l.min||0,x=m[l.d]=m[l.d]||{d:l.d,v:-1,sets:0};
+    x.all=(x.all||[]).concat([[v,+l.s||1]]);if(v>x.v){x.v=v;x.w=+l.w||0;x.r=+l.r||0;x.sec=+l.sec||0;x.min=+l.min||0}}
+  // 準備運動の軽いセットは数えず、一番強いセットの8割以上だけを本番セットとして数える
+  for(const k in m)m[k].sets=m[k].all.reduce((a,[v,n])=>a+(v>=m[k].v*.8?n:0),0);
+  return Object.values(m).sort((a,b)=>b.d.localeCompare(a.d));
+}
+const mnStep=(ex,w)=>/2個合計/.test(ex.name)?(w<40?2:4):mgOf(ex.id).m||/ケーブル|マシン/.test(ex.name)?(w<30?2.5:5):2.5;
+const mnFree=ex=>/バーベル|スミス/.test(ex.name)||['bp','ibp','sq','ohp','c_mxy8qbutum85j','bc','cgb'].includes(ex.id);
+const agoT=n=>n===0?'今日':n===1?'昨日':n+'日前';
+// 1種目の重さ・回数・セット数を、本人の実績から決める
+function mnPlan(ex,lite){
+  const h=mnHist(ex.id),td=today(),g=mgOf(ex.id),lo=ex.part==='腹'?12:g.c?6:10,hi=ex.part==='腹'?20:g.c?10:15,o={e:ex.id,s:lite?2:3};
+  const x=h.find(y=>y.d!==td)||h[0],ago=x?Math.round((pd(td)-pd(x.d))/864e5):null,fl=x&&S.feel&&S.feel[ex.id],feel=fl&&fl.d===x.d?fl.v:'';
+  if(x){o.s=Math.min(4,Math.max(2,x.sets<3?x.sets+1:x.sets));if(lite)o.s=Math.max(2,o.s-1)}
+  if(ex.type==='t'){let v=x?x.sec:30;if(x&&ago<21&&feel!=='hard'&&!lite)v+=5;o.sec=Math.min(120,Math.max(15,v));o.why=x?`前回は${x.sec}秒（${agoT(ago)}）`:'初めてなので短めから';return o}
+  if(ex.type==='c'){o.s=1;o.min=x?Math.min(30,Math.max(5,x.min)):10;o.why=x?`前回は${x.min}分（${agoT(ago)}）`:'軽く汗をかく程度で';return o}
+  if(ex.type==='b'){o.w=x?x.w:0;let r=x?x.r:8;if(x&&ago<21&&!lite&&feel!=='hard')r+=1;if(lite||ago>=21)r=Math.max(3,Math.round(r*.8));o.r=Math.min(25,Math.max(3,r));
+    o.why=x?`前回は${x.r}回（${agoT(ago)}）${feel==='hard'?'。きつかったので同じ回数':''}`:'初めてなので少なめから。無理なら減らしてOK';return o}
+  // 重量×回数
+  if(!x){ // やったことがない：同じ部位の種目から推定（7割）。それも無ければ体重から軽めに
+    // 近い種目（同じ部位で同じタイプ）があればその半分、無ければほかの種目の4割の強さで見積もる（初めての動きなので軽めに）
+    let near=null,far=null;for(const l of S.logs){const e=exById(l.ex);if(!e||l.type!=='w'||!(l.w>0)||l.d<addDays(td,-90))continue;
+      const same=e.part===ex.part&&mgOf(e.id).c===g.c,v=mnE1(+l.w,+l.r||0)*e.coef/ex.coef*(same?.5:e.part===ex.part?.45:.4)*(!same&&ex.coef>=2?.75:1),z={v,src:e.name,top:+l.w};
+      if(same){if(!near||v>near.v)near=z}else if(!far||v>far.v)far=z}
+    const bz=near||far,best=bz?Math.max(bz.v,S.bw*.2/ex.coef):0,src=bz?bz.src:'',top=bz?bz.top:0;
+    const st=mnStep(ex,20),t=best?Math.max(S.bw*.15/ex.coef,Math.min(best/(1+12/30),ex.part==='腹'||ex.coef<=.6?1e3:near?top*.8:1e3)):S.bw*.33/ex.coef;let w=Math.max(st,Math.floor((ex.part==='腹'?Math.min(t,S.bw*.6):t)/st)*st);if(mnFree(ex))w=Math.max(20,w);if(lite)w=Math.max(mnFree(ex)?20:st,Math.floor(w*.85/st)*st);
+    o.w=w;o.r=12;o.s=lite?2:3;o.why=best?`初めての種目なので、${src.replace(/（.*?）/g,'')}の記録から軽めに推定`:'記録が少ないので、体重から軽めに設定';return o}
+  const st=mnStep(ex,x.w),e=x.v,p=h.filter(y=>y.d<x.d)[0];let w=x.w,r=x.r,why=`前回は${x.w}kg×${x.r}回（${agoT(ago)}）`;
+  const fit=v=>Math.min(hi,Math.max(lo,Math.floor(30*(e/v-1))));
+  if(ago>=45){w=Math.max(st,x.w-Math.ceil(x.w*.2/st)*st);r=fit(w);why+='。久しぶりなので軽めから'}
+  else if(ago>=21){w=Math.max(st,x.w-Math.ceil(x.w*.1/st)*st);r=fit(w);why+='。少し空いたので軽めから'}
+  else if(feel==='hard'){if(x.r<lo){w=Math.max(st,x.w-st);r=fit(w);why+='。きつかったので少し下げる'}else why+='。きつかったので同じ内容でもう一度'}
+  else if(feel!=='easy'&&p&&x.v<p.v*.95){r=Math.min(hi,Math.max(lo,x.r));why+='。前より落ちているので上げずにもう一度'}
+  else if(x.r>=hi||feel==='easy'){const nw=x.w+st;if(st/x.w<=.2){w=nw;r=fit(nw);why+=feel==='easy'?'。楽だったので重さを上げる':'。回数が十分なので重さを上げる'}else{r=Math.min(20,x.r+2);why+='。回数を増やす'}}
+  else if(x.r<lo){r=x.r;w=x.w;if(fit(x.w-st)>=lo&&x.w-st>0){w=x.w-st;r=fit(w);why+='。少し下げて回数を増やす'}}
+  else{r=Math.min(hi,x.r+1);why+='。あと1回を目標に'}
+  if(lite){w=Math.max(st,x.w-Math.ceil(x.w*.15/st)*st);r=Math.min(hi,Math.max(lo,x.r));why=`前回は${x.w}kg×${x.r}回。軽めの設定`}
+  if(mnFree(ex)&&x.w>=20)w=Math.max(20,w);
+  o.w=Math.round(w*100)/100;o.r=Math.round(r);o.why=why;return o;
+}
+const mnSec=(it,ex)=>{const rest=S.rest>0?S.rest:90,g=mgOf(ex.id);if(ex.type==='c')return it.min*60+60;const work=ex.type==='t'?it.sec:it.r*4;return it.s*(work+(g.c&&ex.type==='w'?Math.max(rest,120):rest))+90};
+// 部位ごとの候補（本人がよくやる種目・お気に入りを優先、記録が少ない人はマシンを優先）
+function mnCands(part,newbie){
+  const from=addDays(today(),-60),cnt={};for(const l of S.logs)if(l.d>=from)(cnt[l.ex]=cnt[l.ex]||new Set()).add(l.d);
+  const ever=new Set(S.logs.map(l=>l.ex));
+  return allEx().filter(e=>e.part===part&&!/左腕|右腕/.test(e.name)&&(MG[e.id]||ever.has(e.id))&&!(mgOf(e.id).d&&!ever.has(e.id))).map((e,i)=>{const g=mgOf(e.id);
+    return{ex:e,g:g.g||e.id,c:g.c,sc:Math.min(6,(cnt[e.id]?cnt[e.id].size:0)*2)+((S.fav||[]).includes(e.id)?3:0)+(ever.has(e.id)?2:0)+(newbie&&g.m?3:0)-(newbie&&!ever.has(e.id)&&mnFree(e)?2:0)-i*.01}}).sort((a,b)=>b.sc-a.sc);
+}
+function buildMenu(min,lite,avoid){
+  const {info,order}=balInfo(),days=new Set(S.logs.map(l=>l.d)).size,newbie=days<10,ok=order.filter(p=>!avoid.has(p)),fresh=ok.filter(p=>!(info[p].ago!=null&&info[p].ago<=1));
+  if(!ok.length)return null;
+  const main=(fresh.length?fresh:ok).filter(p=>p!=='腹'),abs=(fresh.length?fresh:ok).includes('腹'),np=min<=30?1:min<=60?2:3,parts=main.slice(0,np);
+  if(np===1&&parts[0]==='腕'&&main[1])parts.push(main[1]);
+  if(!parts.length)parts.push('腹');
+  const budget=(min-5)*60,items=[],used=new Set();let t=0;
+  const cand={};for(const p of [...parts,'腹'])cand[p]=mnCands(p,newbie);
+  const add=(p,comp)=>{for(const c of cand[p]||[]){if(used.has(c.g)||(comp!=null&&c.c!==comp))continue;const it=mnPlan(c.ex,lite),sec=mnSec(it,c.ex);if(t+sec>budget+60){if(it.s>2){it.s=2;const s2=mnSec(it,c.ex);if(t+s2<=budget+60){used.add(c.g);items.push(it);t+=s2;return true}}continue}
+    used.add(c.g);items.push(it);t+=sec;return true}return false};
+  const absT=abs&&parts[0]!=='腹'&&min>=45?300:0;t+=absT;
+  for(const p of parts)add(p,true)||add(p,null); // 大きな種目を先に
+  let go=true,n=0;while(go&&n<4){go=false;for(const p of parts)if(items.filter(i=>exById(i.e).part===p).length<(min>=90?4:min>=60?3:4)&&add(p,null))go=true;n++}
+  // 時間が余ったら、次に休めている部位を足す
+  for(const p of main.filter(p=>!parts.includes(p)))if(t<budget-420){cand[p]=mnCands(p,newbie);if(add(p,true)||add(p,null)){parts.push(p);if(t<budget-420)add(p,null)}}
+  t-=absT;if(absT)add('腹',null);
+  for(const it of items){const ex=exById(it.e);if(t<budget-300&&ex.type!=='c'&&it.s<4&&!lite){const b=mnSec(it,ex);it.s++;t+=mnSec(it,ex)-b}}
+  if(!items.length){const c=cand[parts[0]][0];if(c){const it=mnPlan(c.ex,lite);it.s=2;items.push(it);t+=mnSec(it,c.ex)}}
+  const ps=[...new Set(items.map(i=>exById(i.e).part))],note=[];
+  for(const p of parts)note.push(info[p].ago==null?`${p}はまだ記録なし`:`${p}は${info[p].ago===0?'今日もやっています':info[p].ago===1?'昨日もやっています':info[p].ago+'日空き'}`);
+  return{d:today(),m:min,lt:lite?1:0,av:[...avoid],parts:ps,items,note:note.join('・')+(fresh.length?'':'。どの部位も休めていないので、軽めがおすすめです')+(newbie?'。記録がたまるほど、重さが正確になります':'')};
+}
+const mnTxt=(it,ex)=>ex.type==='w'?`${it.w}kg × ${it.r}回 × ${it.s}セット`:ex.type==='b'?`${it.w>0?`自重+${it.w}kg`:'自重'} × ${it.r}回 × ${it.s}セット`:ex.type==='t'?`${it.sec}秒 × ${it.s}セット`:`${it.min}分`;
+function renderMenu(){
+  for(const b of $('mnmin').children)b.classList.toggle('on',+b.dataset.m===mnMin);
+  $('mnch').innerHTML=`<button data-l="1" class="${mnLite?'on':''}">軽めにする</button>`+BPARTS.map(p=>`<button data-p="${p}" class="${mnAvoid.has(p)?'on':''}">${p}を避ける</button>`).join('');
+  const M=S.menu&&S.menu.d===today()&&Array.isArray(S.menu.items)?S.menu:null;
+  $('mngo').textContent=M?'この条件で作り直す':'メニューを作る';$('mngo').classList.toggle('ghost',!!M);
+  if(!M){$('mnout').innerHTML='';return}
+  const its=M.items.map((it,i)=>({it,i,ex:exById(it.e)})).filter(x=>x.ex),tot=its.reduce((a,x)=>a+mnSec(x.it,x.ex),300);
+  $('mnout').innerHTML=`<div style="margin:16px 0 8px"><b style="font-size:18px">${esc((M.parts||[]).join('・'))}</b>　<span class="muted">約${Math.round(tot/60)}分（準備運動5分を含む）${M.lt?'・軽め':''}</span><p class="muted" style="margin:4px 0 0;font-size:13px">${esc(M.note||'')}</p></div>`+
+    its.map(({it,i,ex})=>{const dn=S.logs.filter(l=>l.d===M.d&&l.ex===ex.id).reduce((a,l)=>a+(+l.s||1),0),need=ex.type==='c'?1:it.s,ok=dn>=need,f=S.feel&&S.feel[ex.id],fv=f&&f.d===M.d?f.v:'';
+      return `<div class="mni${ok?' done':''}"><div class="top">${exIcon(ex)}<div><b>${esc(ex.name)}</b><div class="t2">${ok?'✓ ':''}${mnTxt(it,ex)}</div></div>${dn&&!ok?`<span class="muted" style="white-space:nowrap">${dn}/${need}</span>`:''}</div><p class="why">${esc(it.why||'')}</p>`+
+        (dn?`<div class="act2">${[['easy','楽だった'],['ok','ちょうどいい'],['hard','きつい']].map(([k,t])=>`<button class="${fv===k?'':'ghost'}" data-fe="${k}" data-i="${i}">${t}</button>`).join('')}</div>`:'')+
+        (ok?'':`<div class="act2"><button data-go="${i}">記録する</button><button class="ghost" data-sw="${i}">別の種目に</button></div>`)+`</div>`}).join('')+
+    `<p class="muted" style="margin:10px 0 0;font-size:12px">重さは直近の記録から計算した目安です。体調に合わせて下げてください。痛みがある時はやめてください。</p>`;
+}
+$('mnmin').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){mnMin=+b.dataset.m;renderMenu()}});
+$('mnch').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l)mnLite=!mnLite;else{const p=b.dataset.p;mnAvoid.has(p)?mnAvoid.delete(p):mnAvoid.add(p)}renderMenu()});
+$('mngo').addEventListener('click',()=>{if(!mnMin){toast('今日の時間を選んでください');return}const m=buildMenu(mnMin,mnLite,mnAvoid);if(!m){toast('全部の部位を避けると作れません');return}S.menu=m;save();renderMenu()});
+$('mnout').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||!S.menu)return;const M=S.menu;
+  if(b.dataset.fe){const it=M.items[+b.dataset.i];S.feel=S.feel||{};S.feel[it.e]={d:M.d,v:b.dataset.fe};save();renderMenu();toast('次回の重さに反映します');return}
+  if(b.dataset.sw){const i=+b.dataset.sw,cur=exById(M.items[i].e),inUse=new Set(M.items.filter((_,k)=>k!==i).map(x=>mgOf(x.e).g||x.e)),ids=new Set(M.items.map(x=>x.e)),sk=M.items[i].sk||[M.items[i].e];
+    const cs=mnCands(cur.part,new Set(S.logs.map(l=>l.d)).size<10).filter(c=>!inUse.has(c.g)&&!ids.has(c.ex.id)),n=cs.find(c=>!sk.includes(c.ex.id))||cs[0];
+    if(!n){toast('この部位の別の種目がありません');return}
+    const it=mnPlan(n.ex,!!M.lt);it.sk=cs.some(c=>!sk.includes(c.ex.id))?sk.concat(n.ex.id):[n.ex.id];M.items[i]=it;save();renderMenu();return}
+  if(b.dataset.go){const it=M.items[+b.dataset.go],ex=exById(it.e);if(!exUsable(ex.id)){toast('この種目は今の種目一覧にありません');return}
+    if(editId)endEdit();show('log');for(const x of $('lmode').children)if(x.dataset.m==='t')x.click();$('ld').value=today();pickEx(ex.id);
+    // 1セットずつ記録する人には1セットで入れる
+    const rc=S.logs.filter(l=>l.type!=='c').slice(-10),one=rc.length>2&&rc.filter(l=>+l.s===1).length>rc.length/2;
+    if(ex.type==='w'||ex.type==='b'){$('fw').value=it.w||'';$('fr').value=it.r}if(ex.type==='t')$('fsec').value=it.sec;if(ex.type==='c')$('fmin').value=it.min;$('fs').value=one?1:it.s;
+    try{renderPlate()}catch(_){}calcPv();window.scrollTo({top:0,behavior:'smooth'})}
+});
+
 $('recogo').addEventListener('click',()=>{show('log');exPart=$('recogo').dataset.p;$('exq').value='';drawPicker();$('exsheet').classList.remove('hide')});
 
 // ---------- 目標 ----------
