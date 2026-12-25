@@ -1009,11 +1009,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.25.0';
+const BUILD='2.26.0';
 async function checkUpdate(pull){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(pull&&['mntx','txin'].some(x=>$(x)&&$(x).value.trim())){toast('新しい版があります。書きかけの文章を使い終わったら、もう一度引っ張ってください');return true}if(!pull&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]);return true}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.26.0','12/25',['ジムにいるのに記録できない時、その場で位置情報を取り直して記録できるように']],
  ['2.25.0','12/25',['ケーブルでできる種目を15個追加（正しいやり方つき）']],
  ['2.24.0','12/25',['「今日のメニュー」に「エニタイム猿投店モード」を追加（猿投店にチェックイン中だけ選べます）']],
  ['2.23.0','12/25',['スミスマシンでできる種目を12個追加（正しいやり方つき）']],
@@ -1485,7 +1486,7 @@ function nsBand(){
 
 // ---------- UI共通 ----------
 let tt;
-function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+function toast(m,ms=2600){const t=$('toast');clearTimeout(tt);if(!m){t.classList.remove('on');return}t.textContent=m;t.classList.add('on');tt=setTimeout(()=>t.classList.remove('on'),ms)}
 function ask(m,yes='OK',no='やめる'){return new Promise(res=>{$('dlgm').textContent=m;$('dlgy').textContent=yes;$('dlgn').textContent=no;$('dlg').classList.remove('hide');
   const done=v=>{$('dlg').classList.add('hide');$('dlgy').onclick=$('dlgn').onclick=null;res(v)};
   $('dlgy').onclick=()=>done(true);$('dlgn').onclick=()=>done(false)})}
@@ -1514,14 +1515,12 @@ function renderHome(){
   renderStay();try{if(S.menu&&S.menu.d===today()&&!mnMin){mnMin=S.menu.m;mnLite=!!S.menu.lt;mnAvoid=new Set(S.menu.av||[])}renderMenu()}catch(e){console.warn(e)}
 }
 const hav=(a,b,c,d)=>{const R=6371000,r=x=>x*Math.PI/180,x=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
-function locate(ok){
-  if(!navigator.geolocation){toast('この端末では位置情報が使えません');return}
-  $('cis').dataset.busy=1;$('cis').textContent='位置情報を確認中…';
-  navigator.geolocation.getCurrentPosition(p=>{delete $('cis').dataset.busy;ok(p.coords)},e=>{
-    delete $('cis').dataset.busy;
-    const m={1:'位置情報の許可がありません。ブラウザの設定で許可してください',2:'位置を取得できませんでした。屋外か窓際で再試行してください',3:'位置の取得がタイムアウトしました。もう一度お試しください'}[e.code]||'位置情報エラー';
-    $('cis').textContent=m;toast(m);
-  },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+async function locate(ok){
+  if($('cis').dataset.busy)return;
+  $('cis').dataset.busy=1;$('cis').textContent='位置情報を確認中…（最長15秒）';
+  let c;try{await loadStores().catch(()=>{});c=await getPos(c=>{if(!STORES)return c.accuracy<=30;const n=nearStore(c.latitude,c.longitude,c.accuracy);return !!(n&&n.in)||abroadC(c)})}
+  catch(e){delete $('cis').dataset.busy;$('cis').textContent=e.message;toast(e.message.split('\n')[0]);return}
+  delete $('cis').dataset.busy;ok(c);
 }
 $('ci').addEventListener('click',()=>{
   locate(async c=>{
@@ -1534,7 +1533,7 @@ $('ci').addEventListener('click',()=>{
     if(far&&abroad){
       if(!await ask('日本国外にいるようです。海外のエニタイムフィットネスの店内にいますか？\n（海外の店舗は自己申告でチェックインします）','海外店舗でチェックイン','やめる'))return;
       best={n:'海外店舗',d:0,ov:1};
-    }else if(far){$('cis').textContent=`一番近い店舗（${best.n}）まで約${fmt(dist)}m。店内（${ns.st.ok?R('radius'):R('radius2')}m以内）でもう一度お試しください`;toast('まだ店舗から離れています');return}
+    }else if(far){$('cis').textContent=`一番近い店舗（${best.n}）まで約${fmt(dist)}m。店内（${ns.st.ok?R('radius'):R('radius2')}m以内）で、もう一度チェックインを押すと位置を取り直します`+(c.accuracy>150?roughNote(c).trim():'');toast('まだ店舗から離れています');return}
     const td=today(),todays=S.checkins.filter(x=>x.d===td);
     if(todays.some(x=>x.st===best.n)){toast(`${best.n}には今日チェックイン済みです`);$('cis').textContent=`今日は ${todays.map(x=>x.st).join('・')} にチェックイン済み`;return}
     // その日2店舗目以降は「訪問の記録」用（ポイントは管理者設定の追加分のみ）
@@ -1553,6 +1552,10 @@ $('ci').addEventListener('click',()=>{
 $('lpart').innerHTML='<option value="">すべて</option>'+PARTS.map(p=>`<option>${p}</option>`).join('');
 $('cp').innerHTML=PARTS.map(p=>`<option>${p}</option>`).join('');
 $('ld').value=today();
+// 開いたまま日付が変わったら、記録日も今日に進める（自分で選んだ過去の日付と、修正中はそのまま）
+let ldDay=today();
+function rollDay(){const t=today();if(t===ldDay)return;const was=ldDay;ldDay=t;recOkUntil=0;if($('ld').value===was&&!editId){$('ld').value=t;try{render()}catch(e){}}}
+setInterval(rollDay,20000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')rollDay()});
 // ---------- 種目のアイコン ----------
 const IC={
  bench:'<path d="M5 24h22M9 24v4M23 24v4M4 9h24M7 6v6M25 6v6M11 21v-12M21 21v-12M9 21h14"/>',
@@ -1742,8 +1745,20 @@ const unlocked=()=>{if(((acfg.free||S.freeCache||{})[uid]))return true;const u=(
 const lockOn=()=>R('lock')>=1&&!unlocked();
 const canEditLog=l=>!lockOn()||(Date.now()-(l.ts||pd(l.d).getTime()))<=R('editDays')*864e5;
 let recOkUntil=0;
-function getPos(){return new Promise((ok,ng)=>{if(!navigator.geolocation){ng(new Error('この端末では位置情報が使えません'));return}
-  navigator.geolocation.getCurrentPosition(p=>ok(p.coords),e=>ng(new Error({1:'位置情報の許可がありません',2:'位置を取得できませんでした',3:'位置の取得がタイムアウトしました'}[e.code]||'位置情報エラー')),{enableHighAccuracy:true,timeout:20000,maximumAge:0})})}
+const GEOM={1:'位置情報の許可がありません。\niPhoneは「設定」→「プライバシーとセキュリティ」→「位置情報サービス」→「SafariのWebサイト」で許可してください',2:'位置を取得できませんでした',3:'位置を取得できませんでした（時間切れ）'};
+// 最初の1回は大きくずれやすいので、最長15秒測り続ける。good(位置) が真になったらすぐ終わり、ならなければ一番正確だった位置を返す
+function getPos(good,ms=15000){return new Promise((ok,ng)=>{if(!navigator.geolocation){ng(new Error('この端末では位置情報が使えません'));return}
+  let best=null,err=3,end=false,w=null,t=0;
+  const fin=c=>{if(end)return;end=true;clearTimeout(t);if(w!==null)navigator.geolocation.clearWatch(w);c?ok(c):ng(new Error(GEOM[err]||'位置情報エラー'))};
+  t=setTimeout(()=>fin(best),ms);
+  w=navigator.geolocation.watchPosition(p=>{const c=p.coords;if(!best||c.accuracy<=best.accuracy)best=c;if(good?good(c):c.accuracy<=30)fin(c)},e=>{err=e.code;if(e.code===1)fin(null)},{enableHighAccuracy:true,timeout:ms,maximumAge:0});
+  if(end)navigator.geolocation.clearWatch(w)})}
+const abroadC=c=>c.latitude<20||c.latitude>46||c.longitude<122||c.longitude>154;
+const roughNote=c=>c.accuracy>150?`\n\n位置がおおまかにしか取れていません（誤差 約${fmt(Math.round(c.accuracy))}m）。iPhoneは「設定」→「プライバシーとセキュリティ」→「位置情報サービス」→「SafariのWebサイト」の「正確な位置情報」をオンにしてください`:'\n\n窓の近くに移動して、Wi-Fiをオンにすると取れやすくなります';
+// 記録してよい場所か：店舗の範囲内。今日GPSでチェックインした店舗なら、店内でのずれを見込んで広めに認める
+const RECR=150;
+function recHere(c,tc){const ns=nearStore(c.latitude,c.longitude,c.accuracy);if(ns&&ns.in)return true;
+  return (STORES||[]).some(st=>tc.some(x=>!x.adj&&!x.ov&&x.st===st.n)&&hav(c.latitude,c.longitude,st.lat,st.lng)<=Math.max(RECR,R('radius'))+Math.min(c.accuracy||0,50))}
 // 新しい記録の前に：今日チェックイン済み＋今ジムの範囲内か（確認できたら15分は再確認しない）
 async function recGuard(d,edit){
   if(!lockOn())return true;
@@ -1751,13 +1766,16 @@ async function recGuard(d,edit){
   const tc=S.checkins.filter(c=>c.d===today());
   if(!tc.length){toast(edit?'ポイントが増える修正は、ジムでチェックインした日だけできます':'先にジムでチェックインしてください');if(!edit)show('home');return false}
   if(Date.now()<recOkUntil)return true;
-  toast('ジムにいるか確認しています…');
-  let c;try{c=await getPos()}catch(e){toast(e.message+'。ジムの中で記録してください');return false}
-  if(tc.some(x=>x.ov)&&(c.latitude<20||c.latitude>46||c.longitude<122||c.longitude>154)){recOkUntil=Date.now()+15*6e4;return true}
   try{await loadStores()}catch(e){toast('店舗データを読み込めませんでした。通信を確認してください');return false}
-  const ns=nearStore(c.latitude,c.longitude,c.accuracy);
-  if(!ns||!ns.in){toast(`ジムの範囲外です（一番近い店舗まで約${ns?fmt(Math.round(ns.d)):'—'}m）。${edit?'ポイントが増える修正は':''}ジムの中で${edit?'できます':'記録してください'}`);return false}
-  recOkUntil=Date.now()+15*6e4;return true;
+  const ov=tc.some(x=>x.ov),good=c=>(ov&&abroadC(c))||recHere(c,tc);
+  for(;;){ // だめな時は、その場で位置を取り直せる。取り直して確認できたら、そのまま記録される
+    toast('ジムにいるか確認しています…（最長15秒）',16000);
+    let c=null,m;try{c=await getPos(good)}catch(e){m=e.message}
+    toast('',1);
+    if(c&&good(c)){recOkUntil=Date.now()+15*6e4;return true}
+    if(c){const ns=nearStore(c.latitude,c.longitude,c.accuracy);m=`ジムの中にいることを確認できませんでした（一番近い店舗まで約${ns?fmt(Math.round(ns.d)):'—'}m）。${roughNote(c)}`}
+    if(!await ask(m,'位置を再取得','やめる'))return false;
+  }
 }
 // ---------- 記録する／修正する ----------
 let editId=null,editFrom='';
@@ -1775,7 +1793,9 @@ function startEdit(id,from){
 }
 function endEdit(){editId=null;$('ladd').textContent='記録する';$('lcancel').classList.add('hide');if(editFrom==='prof'){editFrom='';profId='me';show('prof')}editFrom=''}
 $('lcancel').addEventListener('click',()=>{endEdit();onEx()});
-$('ladd').addEventListener('click',async()=>{
+let addBusy=false;
+$('ladd').addEventListener('click',async()=>{if(addBusy)return;addBusy=true;try{rollDay();await addLog()}finally{addBusy=false}});
+async function addLog(){
   const ex=exById($('lex').value);if(!ex)return;
   const f=form(),raw=rawScore(ex,f);
   if(raw<=0){toast('回数や重量・時間を入力してください');return}
@@ -1797,7 +1817,7 @@ $('ladd').addEventListener('click',async()=>{
   const p=pbVal(nl),k=ex.id+(p.k==='w'?':w':''),pv=before[k];
   if(pv&&p.v>pv.v){showPR(ex.name,p.v,p.u,pv.v);if(S.pv.detail){addEv('pb',`${ex.name.replace(/（.*?）/g,'')} ${p.v}${p.u}`);save()}}
   if(ex.type!=='c')startRest(S.rest);
-});
+}
 // 修正の跡（前の内容を残す）
 const edMark=l=>l.h&&l.h.length?`<div class="muted" style="font-size:12px;color:#c2410c">修正${l.h.length}回・前は ${esc((l.h[l.h.length-1].n!==l.name?l.h[l.h.length-1].n+' ':'')+l.h[l.h.length-1].x)}（${hm(l.h[l.h.length-1].t)}に変更）</div>`:'';
 function renderLog(){
