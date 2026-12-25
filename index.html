@@ -301,7 +301,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 #mnmin{display:flex}#mnmin button{flex:1}
 #mnch{display:flex;flex-wrap:wrap;gap:8px}#mnch button{min-height:38px;padding:4px 14px;border-radius:999px;font-size:14px;background:var(--bg);color:var(--ink);border:1px solid var(--line)}#mnch button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
 .mni{border-top:1px solid var(--line);padding:12px 0}.mni .top{display:flex;align-items:center;gap:10px}.mni .top>div{flex:1;min-width:0}.mni .t2{font-size:17px;font-weight:700}.mni .why{font-size:12px;color:var(--sub);margin:4px 0 0}
-.mni .act2{display:flex;gap:8px;margin-top:8px}.mni .act2 button{min-height:40px;font-size:14px;padding:4px 10px;flex:1}.mni.done .t2{color:#1f9d55}
+.mni .howb{font-size:13px;line-height:1.25;padding:4px 10px 4px 6px;min-height:46px;gap:3px;text-align:left}.mni .act2{display:flex;gap:8px;margin-top:8px}.mni .act2 button{min-height:40px;font-size:14px;padding:4px 10px;flex:1}.mni.done .t2{color:#1f9d55}
 .fld{border-top:1px solid var(--line)}.fld .fld{margin-left:16px}.fld>ul{margin-left:16px}
 .fld>summary{display:flex;align-items:center;gap:8px;min-height:46px;list-style:none}.fld>summary::-webkit-details-marker{display:none}
 .fld>summary small{margin-left:auto;font-size:13px;font-weight:400;color:var(--sub)}
@@ -400,7 +400,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
   <div class="seg" id="lmode" style="display:flex;margin:12px 0 0"><button data-m="t" class="on" style="flex:1">トレーニング</button><button data-m="w" style="flex:1">体重</button><button data-m="f" style="flex:1">食事</button></div>
   <div id="lgT">
   <div class="card">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px"><h2 style="margin:0">トレーニングを記録</h2><button id="howbtn"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>正しいやり方</button></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px"><h2 style="margin:0">トレーニングを記録</h2><button id="howbtn" class="howb"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>正しいやり方</button></div>
     <div class="g2">
       <div><label for="ld">日付</label><input type="date" id="ld"></div>
       <div><label for="lpart">部位</label><select id="lpart"></select></div>
@@ -774,7 +774,7 @@ nav button{flex:1;flex-direction:column;gap:0;background:transparent;color:#9a9a
 nav button svg{width:24px;height:24px;fill:currentColor;margin-bottom:3px}
 nav button.on{color:var(--pri)}
 html{overscroll-behavior-y:contain}
-#howbtn{flex:none;min-height:40px;padding:0 12px;font-size:14px;gap:5px;background:var(--tint);color:var(--pri);border:2px solid var(--pri);white-space:nowrap}
+.howb{flex:none;min-height:40px;padding:0 12px;font-size:14px;gap:5px;background:var(--tint);color:var(--pri);border:2px solid var(--pri);white-space:nowrap}
 #howdlg{position:fixed;inset:0;z-index:46;background:#0008;display:flex;align-items:flex-end;justify-content:center}
 .hwbox{background:var(--bg);width:100%;max-width:560px;max-height:calc(94vh - env(safe-area-inset-top));border-radius:18px 18px 0 0;display:flex;flex-direction:column}
 .hwhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:14px 16px 10px;border-bottom:1px solid var(--line)}.hwhead b{font-size:17px;line-height:1.35;display:block}
@@ -999,11 +999,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.21.1';
+const BUILD='2.22.0';
 async function checkUpdate(pull){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(pull&&['mntx','txin'].some(x=>$(x)&&$(x).value.trim())){toast('新しい版があります。書きかけの文章を使い終わったら、もう一度引っ張ってください');return true}if(!pull&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]);return true}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.22.0','12/25',['「今日のメニュー」の各種目からも「正しいやり方」を見られるように']],
  ['2.21.1','12/25',['軽微な修正の実施']],
  ['2.21.0','12/25',['記録タブに「正しいやり方」を追加（全80種目の動きを絵で説明）','種目一覧に、どんな種目かの一言を追加']],
  ['2.20.0','12/25',['種目に「ライイングエクステンション」と、二の腕の裏に効く5種目を追加']],
@@ -1570,10 +1571,10 @@ function exIcon(ex){const own=typeof ex.g==='string'&&ICG.test(ex.g)?`<path d="$
 // ---------- 種目の選択画面（お気に入り付き） ----------
 let exPart='';
 // ---------- 正しいやり方（howto.js の絵と説明） ----------
-let howP=null;
+var HOWI='<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>',howP=null;
 const loadHow=()=>howP||(howP=loadJs('howto.js?v='+BUILD).catch(e=>{howP=null;throw e}));
 setTimeout(()=>loadHow().catch(()=>{}),2500); // 先に読んでおき、ジムで電波が弱くても開けるように
-const howHas=id=>!window.HOWTO||!!HOWTO.X[id]; // 申請で追加された種目など、絵がまだない種目ではボタンを出さない
+function howHas(id){return !window.HOWTO||!!HOWTO.X[id]} // 申請で追加された種目など、絵がまだない種目ではボタンを出さない
 let hw=null;
 function howDraw(){
   const r=HOWTO.svg(hw.id,hw.t);$('howsvg').innerHTML=r.html;
@@ -2537,7 +2538,7 @@ function renderMenu(){
   const its=M.items.map((it,i)=>({it,i,ex:exById(it.e)})).filter(x=>x.ex),tot=its.reduce((a,x)=>a+mnSec(x.it,x.ex),300);
   $('mnout').innerHTML=`<div style="margin:16px 0 8px"><b style="font-size:18px">${esc((M.parts||[]).join('・'))}</b>　<span class="muted">約${Math.round(tot/60)}分（準備運動5分を含む）${M.lt?'・軽め':''}</span><p class="muted" style="margin:4px 0 0;font-size:13px">${esc(M.note||'')}</p>${M.ai?`<p style="margin:10px 0 0;font-size:14px;line-height:1.7;background:var(--soft);border-radius:10px;padding:10px 12px"><b>AI</b>　${esc(M.adv||'')}${M.pain?'<br>痛みやしびれが続く時は、運動を休んで医療機関に相談してください。':''}</p>`:''}</div>`+
     its.map(({it,i,ex})=>{const dn=S.logs.filter(l=>l.d===M.d&&l.ex===ex.id).reduce((a,l)=>a+(+l.s||1),0),need=ex.type==='c'?1:it.s,ok=dn>=need,f=S.feel&&S.feel[ex.id],fv=f&&f.d===M.d?f.v:'';
-      return `<div class="mni${ok?' done':''}"><div class="top">${exIcon(ex)}<div><b>${esc(ex.name)}</b><div class="t2">${ok?'✓ ':''}${mnTxt(it,ex)}</div></div>${dn&&!ok?`<span class="muted" style="white-space:nowrap">${dn}/${need}</span>`:''}</div><p class="why">${esc(it.why||'')}</p>${it.tip?`<p class="why">AI：${esc(it.tip)}</p>`:''}`+
+      return `<div class="mni${ok?' done':''}"><div class="top">${exIcon(ex)}<div><b>${esc(ex.name)}</b><div class="t2">${ok?'✓ ':''}${mnTxt(it,ex)}</div></div>${dn&&!ok?`<span class="muted" style="white-space:nowrap">${dn}/${need}</span>`:''}${howHas(ex.id)?`<button class="howb" data-how="${esc(ex.id)}" aria-label="${esc(ex.name)}の正しいやり方">${HOWI}<span>正しい<br>やり方</span></button>`:''}</div><p class="why">${esc(it.why||'')}</p>${it.tip?`<p class="why">AI：${esc(it.tip)}</p>`:''}`+
         (dn?`<div class="act2">${[['easy','楽だった'],['ok','ちょうどいい'],['hard','きつい']].map(([k,t])=>`<button class="${fv===k?'':'ghost'}" data-fe="${k}" data-i="${i}">${t}</button>`).join('')}</div>`:'')+
         (ok?'':`<div class="act2"><button data-go="${i}">記録する</button><button class="ghost" data-sw="${i}">別の種目に</button></div>`)+`</div>`}).join('')+
     `<p class="muted" style="margin:10px 0 0;font-size:12px">重さは直近の記録から計算した目安です。体調に合わせて下げてください。痛みがある時はやめてください。</p>`;
@@ -2615,7 +2616,7 @@ $('mnai').addEventListener('click',async()=>{
   else msg+='。今のメニューはそのままです'
   save();renderMenu();toast(msg);
 });
-$('mnout').addEventListener('click',e=>{
+$('mnout').addEventListener('click',e=>{const hb=e.target.closest('[data-how]');if(hb){openHow(hb.dataset.how);return}
   const b=e.target.closest('button');if(!b||!S.menu)return;const M=S.menu;
   if(b.dataset.fe){const it=M.items[+b.dataset.i];S.feel=S.feel||{};S.feel[it.e]={d:M.d,v:b.dataset.fe};save();renderMenu();toast('次回の重さに反映します');return}
   if(b.dataset.sw){const i=+b.dataset.sw,cur=exById(M.items[i].e),inUse=new Set(M.items.filter((_,k)=>k!==i).map(x=>mgOf(x.e).g||x.e)),ids=new Set(M.items.map(x=>x.e)),sk=M.items[i].sk||[M.items[i].e];
