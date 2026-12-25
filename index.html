@@ -999,11 +999,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.21.0';
+const BUILD='2.21.1';
 async function checkUpdate(pull){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(pull&&['mntx','txin'].some(x=>$(x)&&$(x).value.trim())){toast('新しい版があります。書きかけの文章を使い終わったら、もう一度引っ張ってください');return true}if(!pull&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]);return true}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.21.1','12/25',['軽微な修正の実施']],
  ['2.21.0','12/25',['記録タブに「正しいやり方」を追加（全80種目の動きを絵で説明）','種目一覧に、どんな種目かの一言を追加']],
  ['2.20.0','12/25',['種目に「ライイングエクステンション」と、二の腕の裏に効く5種目を追加']],
  ['2.19.0','12/25',['画面を下に引っ張ると、最新の状態に更新できるように']],
@@ -1579,16 +1580,17 @@ function howDraw(){
   if(r.step!==hw.st){hw.st=r.step;[...$('hows').children].forEach((n,i)=>n.classList.toggle('on',i===r.step))}
 }
 function howLab(){$('howplay').textContent=hw.play?'止める':'動かす';$('howslow').setAttribute('aria-pressed',String(hw.slow))}
-function howStep(n){if(!hw)return;if(hw.play&&hw.last){hw.t+=Math.min(100,n-hw.last)/(HOWTO.dur(hw.id)*(hw.slow?2:1));howDraw()}hw.last=n;requestAnimationFrame(howStep)}
+let howR=0;
+function howStep(n){if(!hw)return;if(hw.play&&hw.last){hw.t+=Math.min(100,n-hw.last)/(HOWTO.dur(hw.id)*(hw.slow?2:1));howDraw()}hw.last=n;howR=requestAnimationFrame(howStep)}
 async function openHow(id){
   const ex=exById(id);if(!ex)return;
   try{await loadHow()}catch(e){toast('説明を読み込めませんでした。電波の良い所でもう一度押してください');return}
   const x=HOWTO.X[id];if(!x){toast('この種目の説明はまだありません');return}
-  const run=!!hw;hw={id,t:0,st:-2,play:!matchMedia('(prefers-reduced-motion: reduce)').matches,slow:false,last:0};
+  cancelAnimationFrame(howR);hw={id,t:0,st:-2,play:!matchMedia('(prefers-reduced-motion: reduce)').matches,slow:false,last:0};
   $('howttl').textContent=ex.name;$('howj').textContent=x.j;$('howv').textContent=(x.v?x.v+'。':'')+'オレンジ＝おもに効く所'+(x.cyc?'':'　薄い影＝動きの始めと終わり');
   $('howm').innerHTML='<b>効く所</b>　'+esc(x.m);$('hows').innerHTML=x.s.map(t=>`<li>${esc(t)}</li>`).join('');$('howc').innerHTML='<b>注意</b>　'+esc(x.c);
   $('howsvg').setAttribute('viewBox',HOWTO.vb(id));$('howsvg').setAttribute('aria-label',ex.name+'の動き。'+x.j);
-  howLab();howDraw();$('howdlg').classList.remove('hide');document.querySelector('.hwbody').scrollTop=0;if(!run)requestAnimationFrame(howStep);
+  howLab();howDraw();$('howdlg').classList.remove('hide');document.querySelector('.hwbody').scrollTop=0;howR=requestAnimationFrame(howStep);
 }
 const closeHow=()=>{hw=null;$('howdlg').classList.add('hide')};
 $('howbtn').addEventListener('click',()=>openHow($('lex').value));$('howclose').addEventListener('click',closeHow);
