@@ -291,6 +291,12 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 #mapres li{padding:10px 4px;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
 #mapdlg .bot{padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:grid;gap:8px}
 .act .ex{font-size:13px;color:var(--sub);margin-top:2px}
+.dayd>summary{display:flex;align-items:center;gap:8px;min-height:32px;list-style:none}.dayd>summary::-webkit-details-marker{display:none}.dayd>summary .pt{margin-left:auto}
+.dayd>summary::after{content:"";flex:none;width:7px;height:7px;margin:0 4px;border:solid var(--sub);border-width:0 2px 2px 0;transform:rotate(-45deg)}.dayd[open]>summary::after{transform:rotate(45deg)}
+.fld{border-top:1px solid var(--line)}.fld .fld{margin-left:16px}.fld>ul{margin-left:16px}
+.fld>summary{display:flex;align-items:center;gap:8px;min-height:46px;list-style:none}.fld>summary::-webkit-details-marker{display:none}
+.fld>summary small{margin-left:auto;font-size:13px;font-weight:400;color:var(--sub)}
+.fld>summary::after{content:"";width:7px;height:7px;margin:0 4px;border:solid var(--sub);border-width:0 2px 2px 0;transform:rotate(-45deg)}.fld[open]>summary::after{transform:rotate(45deg)}
 .sug{list-style:none;margin:4px 0 0;padding:0;border:1px solid var(--line);border-radius:10px;max-height:40vh;overflow:auto;background:var(--bg)}
 .sug:empty{display:none}
 .sug li{padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer;font-size:15px}
@@ -312,6 +318,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
   <div class="card ci">
     <button id="ci">チェックイン</button>
     <div class="muted" id="cis" style="margin-top:8px;text-align:center"></div>
+    <div id="cistay" class="hide" style="margin-top:6px;text-align:center;font-size:14px;font-weight:700"></div>
     <div style="text-align:center"><button class="linkbtn" id="cimap">店舗を地図で選ぶ</button></div>
     <div class="wdays" id="wdays"></div>
     <p class="muted" id="wdnote" style="margin:4px 0 0;font-size:12px;text-align:center"></p>
@@ -519,6 +526,12 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <div style="display:flex;align-items:baseline;gap:10px"><b id="pcper" style="font-size:34px">—</b><span class="muted" id="pcsub"></span></div>
     <p class="muted" id="pcnote" style="margin:6px 0 0;font-size:13px"></p>
   </div>
+  <div class="card hide" id="pstay">
+    <h2>滞在時間</h2>
+    <div class="tiles"><div><b id="psl" style="font-size:18px">-</b><span>直近の滞在</span></div><div><b id="psa" style="font-size:18px">-</b><span>今月の平均</span></div><div><b id="pst" style="font-size:18px">-</b><span>今月の合計</span></div></div>
+    <p id="psd" style="margin:10px 0 0;font-size:14px;font-weight:700"></p>
+    <p class="muted" style="margin:4px 0 0;font-size:12px">チェックアウトは、最後にトレーニングを記録した10分後です。日ごとの時間は「チェックイン履歴」で見られます。</p>
+  </div>
   <div class="card hide" id="pmlcard">
     <h2>トレーニング記録</h2>
     <p class="muted" id="pmlsum" style="margin:0 0 10px"></p>
@@ -551,8 +564,10 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <p class="cinfo" id="pcinfo"></p>
   </div>
   <div class="card">
-    <h2>最近の活動（14日）</h2>
+    <h2>トレーニング履歴</h2>
     <ul class="logs act" id="pact"></ul>
+    <div id="pactold"></div>
+    <p class="muted hide" id="pactnote" style="margin:8px 0 0;font-size:12px">同僚の履歴は直近14日分が見られます。</p>
   </div>
 </section>
 
@@ -674,7 +689,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <h2>公開設定（マイページ）</h2>
     <p class="muted" style="margin:0">同じ合言葉のメンバーがランキングからあなたのマイページを見られます。オフにした項目は送信されません。</p>
     <label class="ck"><input type="checkbox" id="pvchart">チャートを公開</label>
-    <label class="ck"><input type="checkbox" id="pvtime">チェックイン時刻を公開</label>
+    <label class="ck"><input type="checkbox" id="pvtime">チェックイン・チェックアウト時刻と滞在時間を公開</label>
     <label class="ck"><input type="checkbox" id="pvdetail">トレーニング内容（種目・重量・回数）を公開</label>
     <label class="ck"><input type="checkbox" id="pvbw">体重（体重グラフ）を公開</label>
   </div>
@@ -913,11 +928,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.9.3';
+const BUILD='2.10.0';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.10.0','12/25',['チェックアウト時刻と滞在時間を追加（最後のトレーニング記録の10分後を自動でチェックアウトに）','マイページに直近・今月平均・今月合計の滞在時間を表示','マイページのトレーニング履歴を、直近3日＋過去は「年→月」のフォルダーに（日付をタップで開閉・行った日だけ）']],
  ['2.9.3','12/24',['軽微な修正の実施']],
  ['2.9.2','12/24',['軽微な修正の実施']],
  ['2.9.1','12/24',['軽微な修正の実施']],
@@ -1222,19 +1238,42 @@ function pick(el,i){
   const r=document.getElementById(el.id+'-sel');if(r){r.setAttribute('x',i*el._slot);r.setAttribute('opacity','.08')}
 }
 function bindChart(el){el.addEventListener('click',e=>{const b=el.getBoundingClientRect(),sv=el.querySelector('svg');if(!sv||!el._slot)return;const sc=(sv.viewBox.baseVal.width||b.width)/b.width;pick(el,Math.floor((e.clientX-b.left)*sc/el._slot))})}
+// ---------- 滞在時間（チェックアウト＝チェックイン後に付けた最後のトレーニング記録の10分後） ----------
+// 保存はせず毎回計算する。家で後から付けた記録を数えないよう、前の記録から3時間以上空いたらその前で退店とみなす
+const OUT_MIN=10,STAY_GAP=3*36e5;
+function stays(){
+  const cs=S.checkins.filter(c=>!c.adj&&c.ts).sort((a,b)=>a.ts-b.ts),lg=S.logs.filter(l=>l.ts).sort((a,b)=>a.ts-b.ts);
+  return cs.map((c,i)=>{
+    const lim=cs[i+1]?cs[i+1].ts:Infinity,nd=addDays(c.d,1);let last=0,prev=c.ts;
+    for(const l of lg){if(l.ts<c.ts||(l.d!==c.d&&l.d!==nd))continue;if(l.ts>=lim||l.ts-prev>STAY_GAP)break;last=prev=l.ts}
+    if(!last)return{c,d:c.d,in:c.ts,out:0,min:0};
+    const out=Math.min(last+OUT_MIN*6e4,lim);
+    return{c,d:c.d,in:c.ts,out,min:Math.max(1,Math.round((out-c.ts)/6e4)),live:Date.now()<out}});
+}
+const durT=m=>{m=Math.max(0,Math.round(m));return m>=60?`${Math.floor(m/60)}時間${m%60?m%60+'分':''}`:`${m}分`};
+function renderStay(){
+  const el=$('cistay'),x=stays().filter(x=>x.d===today()||x.live).pop();
+  el.classList.toggle('hide',!x);if(!x)return;
+  el.textContent=!x.out?`チェックイン ${hm(x.in)}・チェックアウトは最後の記録の${OUT_MIN}分後に自動で付きます`
+    :x.live?`滞在中 ${durT((Date.now()-x.in)/6e4)}（${hm(x.in)}〜）・チェックアウト予定 ${hm(x.out)}`
+    :`滞在 ${durT(x.min)}（${hm(x.in)} → チェックアウト ${hm(x.out)}）`;
+}
+setInterval(()=>{try{if(!document.hidden&&!$('home').classList.contains('hide'))renderStay()}catch(e){}},30000);
+// 1日分の活動（pvで許可された項目だけ入れる）
+function actDay(d,pv,sts){
+  const c=S.checkins.find(x=>x.d===d),ls=S.logs.filter(l=>l.d===d).sort((a,b)=>a.ts-b.ts);
+  const a={d,pt:dayPts(d),ci:!!c,n:ls.length};
+  if(c&&pv.time){a.ct=hm(c.ts);const st=sts.filter(x=>x.d===d&&x.out);if(st.length){a.co=hm(st[st.length-1].out);a.sm=st.reduce((n,x)=>n+x.min,0)}}
+  if(pv.detail)a.ex=ls.map(l=>({n:l.name,x:desc(l)}));
+  const adj=S.checkins.filter(x=>x.d===d&&x.note);if(adj.length){a.ex=(a.ex||[]).concat(adj.map(x=>({n:x.note,x:`${x.pts>=0?'+':''}${x.pts}pt`})))}
+  return a;
+}
 // 公開用データ（マイページ）
 function pub(){
-  const s=series(),o={pv:{...S.pv}};
+  const s=series(),o={pv:{...S.pv}},sts=stays();
   if(S.pv.chart)o.cd=s.slice(-90).map(x=>x.join(','));
   const days=[...new Set([...S.checkins.map(c=>c.d),...S.logs.map(l=>l.d)])].sort().reverse().filter(d=>d>=ymd(new Date(Date.now()-13*864e5)));
-  o.act=days.map(d=>{
-    const c=S.checkins.find(x=>x.d===d),ls=S.logs.filter(l=>l.d===d).sort((a,b)=>a.ts-b.ts);
-    const a={d,pt:dayPts(d),ci:!!c,n:ls.length};
-    if(c&&S.pv.time)a.ct=hm(c.ts);
-    if(S.pv.detail)a.ex=ls.map(l=>({n:l.name,x:desc(l)}));
-    const adj=S.checkins.filter(x=>x.d===d&&x.note);if(adj.length){a.ex=(a.ex||[]).concat(adj.map(x=>({n:x.note,x:`${x.pts>=0?'+':''}${x.pts}pt`})))}
-    return a;
-  });
+  o.act=days.map(d=>actDay(d,S.pv,sts));
   // チェックイン履歴（保存期間なし）："日付|時刻|店舗名"（時刻非公開なら空）
   o.gl=S.goals.map(g=>{const st=goalState(g);return{t:st.title,p:Math.round(Math.max(0,Math.min(1,st.pct))*100),d:g.due||''}});
   o.mo=String(S.motto||'').slice(0,60);
@@ -1244,7 +1283,7 @@ function pub(){
   o.fee=myFee()||0;
   o.bwl=S.pv.bw?S.bwlog.slice().sort((a,b)=>a.d<b.d?-1:1).slice(-60).map(x=>`${x.d}|${x.kg}`):[];
   o.tr=Object.keys(S.tr);
-  o.ch=S.checkins.slice().sort((a,b)=>a.ts-b.ts).map(c=>`${c.d}|${S.pv.time?hm(c.ts):''}|${shortSt(c.st||'')}${c.note?`（${c.note}）`:''}`);
+  o.ch=S.checkins.slice().sort((a,b)=>a.ts-b.ts).map(c=>`${c.d}|${S.pv.time?hm(c.ts):''}|${shortSt(c.st||'')}${c.note?`（${c.note}）`:''}`+(()=>{const x=S.pv.time&&sts.find(x=>x.c===c);return x&&x.out?`|${hm(x.out)}|${x.min}`:''})());
   return o;
 }
 const TITLES=[[0,'ビギナー'],[1500,'ジム体験者'],[2500,'トレーニング入門者'],[4000,'ジムの常連候補'],[6000,'筋肉への目覚め'],[9000,'ジム常連'],[12500,'鋼の意志'],[16000,'トレーニング中毒者'],[20000,'筋肉信者'],[25000,'マシンの住人'],[30000,'ジムの主'],[35000,'筋肉の求道者'],[40000,'トレーニング狂'],[45000,'鉄の申し子'],[50000,'筋肉の番人'],[57500,'鋼鉄の覇者'],[65000,'ジムの守護神'],[72500,'筋肉の化身'],[80000,'鉄人'],[90000,'筋肉仙人'],[100000,'トレーニングの権化'],[110000,'鋼の魔人'],[120000,'レジェンド'],[127500,'筋肉の大賢者'],[135000,'鉄の支配者'],[142500,'筋肉界の頂点'],[150000,'ジムに選ばれし者']];
@@ -1345,6 +1384,7 @@ function renderHome(){
   $('stk').textContent=streak();$('tci').textContent=S.checkins.length;$('tdp').textContent=fmt(dayPts(today()));
   if(!$('home').classList.contains('hide'))drawChart($('chart'),$('cinfo'),sr.slice(-cN));
   try{renderSeason()}catch(e){}
+  renderStay();
 }
 const hav=(a,b,c,d)=>{const R=6371000,r=x=>x*Math.PI/180,x=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 function locate(ok){
@@ -2286,6 +2326,11 @@ function renderProf(){
    if(ci){$('pcper').textContent=ci.per!=null?yen(ci.per):'まだ0回';$('pcsub').textContent=`月額${yen(ci.fee)} ÷ 今月の来店${ci.days}日`;
      const nxt=[1500,1000,500].find(t=>ci.per==null||ci.per>t),need=nxt?Math.ceil(ci.fee/nxt)-ci.days:0;
      $('pcnote').textContent=`毎日来れば1日${yen(ci.perCal)}（今月は${ci.dim}日）`+(nxt&&need>0?`／あと${need}回で1回${yen(nxt)}以下`:'')}}
+  {const all=r.me?stays():null,xs=r.me?all.filter(x=>x.out).map(x=>({d:x.d,i:hm(x.in),o:hm(x.out),m:x.min,live:x.live})).reverse():chList(r).filter(x=>x.m>0).map(x=>({d:x.d,i:x.t,o:x.o,m:x.m}));
+   $('pstay').classList.toggle('hide',!xs.length&&!r.me);
+   const mx=xs.filter(x=>x.d.startsWith(curM())),sum=mx.reduce((n,x)=>n+x.m,0),x=xs[0];
+   $('psl').textContent=x?durT(x.m):'—';$('psa').textContent=mx.length?durT(sum/mx.length):'—';$('pst').textContent=mx.length?durT(sum):'—';
+   $('psd').textContent=x?`${x.d.slice(5).replace('-','/')}（${'日月火水木金土'[pd(x.d).getDay()]}）${x.i} → ${x.o}${x.live?'（予定・滞在中）':''}`:'チェックインしてトレーニングを記録すると表示されます'}
   $('pstk').textContent=Number(r.s)||0;$('pci').textContent=Number(r.c)||0;
   const tr=ns?null:tierOf(r);if(tr)$('prof').dataset.tier=tr.k;else delete $('prof').dataset.tier;
   $('ptier').classList.toggle('hide',!tr);$('ptier').textContent=tr?tr.label:'';
@@ -2293,16 +2338,39 @@ function renderProf(){
   const cd=(r.cd||[]).map(x=>String(x).split(',')).filter(a=>a.length===4).map(a=>[a[0],+a[1]||0,+a[2]||0,+a[3]||0]);
   if(r.cd)drawChart($('pchart'),$('pcinfo'),cd.slice(-pN));
   else{$('pchart').innerHTML=`<p class="muted">${r.cl||r.me?'チャートは非公開です':'このメンバーの詳細はありません（合言葉で同期していません）'}</p>`;$('pcinfo').textContent=''}
-  const act=Array.isArray(r.act)?r.act:[],wd='日月火水木金土';
-  $('pact').innerHTML=act.length?act.map(a=>{
-    const d=String(a.d||''),dd=/^\d{4}-\d\d-\d\d$/.test(d)?`${d.slice(5).replace('-','/')}（${wd[pd(d).getDay()]}）`:esc(d);
-    const ci=a.ci?(a.ct?`チェックイン ${esc(a.ct)}`:'チェックイン済み（時刻非公開）'):'チェックインなし';
-    const ex=Array.isArray(a.ex)?(a.ex.length?a.ex.map(x=>`${esc(x.n)}　${esc(x.x)}`).join('<br>'):''):(+a.n?`トレーニング ${+a.n}種目（内容非公開）`:'');
-    return `<li><div style="display:flex;justify-content:space-between;gap:8px"><b>${dd}</b><span class="pt">+${fmt(+a.pt||0)}pt</span></div><div class="ex">${ci}</div>${ex?`<div class="ex">${ex}</div>`:''}</li>`;
-  }).join(''):'<li class="muted">最近の活動はありません</li>';
+  renderAct(r);
   renderProfExtra(r);
   try{renderHof(r)}catch(e){}
 }
+// ---------- マイページ：トレーニング履歴（直近3日はそのまま、それより前は 年 → 月 のフォルダー） ----------
+const actOpen=new Set(),actShut=new Set();let actR=null,actWho='';
+const ACT_ALL={time:1,detail:1},FOLDER='<svg width="20" height="20" viewBox="0 0 24 24" fill="var(--tint)" stroke="var(--pri)" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5h6l2 2.5h10v10.5H3z"/></svg>';
+function actLi(a,open){
+  const d=String(a.d||''),dd=/^\d{4}-\d\d-\d\d$/.test(d)?`${d.slice(5).replace('-','/')}（${'日月火水木金土'[pd(d).getDay()]}）`:esc(d);
+  const ci=a.ci?(a.ct?`チェックイン ${esc(a.ct)}${a.co?` → チェックアウト ${esc(a.co)}（滞在${durT(+a.sm||0)}）`:''}`:'チェックイン済み（時刻非公開）'):'チェックインなし';
+  const ex=Array.isArray(a.ex)?(a.ex.length?a.ex.map(x=>`${esc(x.n)}　${esc(x.x)}`).join('<br>'):''):(+a.n?`トレーニング ${+a.n}種目（内容非公開）`:'');
+  return `<li><details class="dayd" data-f="${esc(d)}"${open?' open':''}><summary><b>${dd}</b><span class="pt">+${fmt(+a.pt||0)}pt</span></summary><div class="ex">${ci}</div>${ex?`<div class="ex">${ex}</div>`:''}</details></li>`;
+}
+// 行った日（チェックインした日）の一覧（新しい順）と、その日の中身を返す。自分は全期間、同僚は共有されている直近14日分
+function actSrc(r){
+  if(r.me){const sts=stays();return{ds:[...ciDays()].sort().reverse(),get:d=>actDay(d,ACT_ALL,sts)}}
+  const m={};for(const a of (Array.isArray(r.act)?r.act:[]))if(a.ci&&/^\d{4}-\d\d-\d\d$/.test(String(a.d)))m[a.d]=a;
+  return{ds:Object.keys(m).sort().reverse(),get:d=>m[d]};
+}
+function renderAct(r){
+  const who=r.me?'me':r.i;if(who!==actWho){actOpen.clear();actShut.clear();actWho=who}
+  const x=actR=actSrc(r),old=x.ds.slice(3),ys={};
+  $('pact').innerHTML=x.ds.length?x.ds.slice(0,3).map(d=>actLi(x.get(d),!actShut.has(d))).join(''):'<li class="muted">トレーニングの履歴はまだありません</li>';
+  for(const d of old){const y=d.slice(0,4),m=d.slice(0,7);((ys[y]=ys[y]||{})[m]=ys[y][m]||[]).push(d)}
+  $('pactold').innerHTML=old.length?'<p class="muted" style="margin:14px 0 2px;font-size:13px">過去の履歴</p>'+Object.keys(ys).sort().reverse().map(y=>{const ms=Object.keys(ys[y]).sort().reverse(),n=ms.reduce((a,m)=>a+ys[y][m].length,0);
+    return `<details class="fld" data-f="${y}"${actOpen.has(y)?' open':''}><summary>${FOLDER}<span>${y}年</span><small>${n}日</small></summary>${ms.map(m=>`<details class="fld" data-f="${m}"${actOpen.has(m)?' open':''}><summary>${FOLDER}<span>${+m.slice(5)}月</span><small>${ys[y][m].length}日</small></summary><ul class="logs act">${actOpen.has(m)?ys[y][m].map(d=>actLi(x.get(d),actOpen.has(d))).join(''):''}</ul></details>`).join('')}</details>`}).join(''):'';
+  $('pactnote').classList.toggle('hide',!!r.me);
+}
+// 直近3日は開いた状態で表示（日付タップで閉じられる）。過去の日は閉じた状態で、日付タップで開く
+$('pact').addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.f;if(k){if(e.target.open)actShut.delete(k);else actShut.add(k)}},true);
+$('pactold').addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.f;if(!k||!actR)return;
+  if(e.target.open)actOpen.add(k);else{actOpen.delete(k);return}
+  if(k.length===7){const u=e.target.querySelector('ul');if(!u.children.length)u.innerHTML=actR.ds.slice(3).filter(d=>d.startsWith(k)).map(d=>actLi(actR.get(d),actOpen.has(d))).join('')}},true);
 function renderHof(r){
   const key=x=>x.me?'me':x.i,me=key(r),cm=curM();
   const ci=seasonRank(cm).findIndex(x=>key(x.r)===me),pb=$('psbadge');
@@ -2317,7 +2385,7 @@ let pmlN=7,pHistN=30,pmapObj=null,pLayer=null,pMapKey='';
 const DBSVG='<svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="14" fill="#f59e0b" stroke="#fff" stroke-width="2"/><g fill="#fff"><rect x="6" y="10" width="3" height="10" rx="1"/><rect x="9.5" y="12" width="2.5" height="6" rx="1"/><rect x="18" y="12" width="2.5" height="6" rx="1"/><rect x="21" y="10" width="3" height="10" rx="1"/><rect x="12" y="14" width="6" height="2"/></g></svg>';
 function chList(r){
   const a=Array.isArray(r.ch)?r.ch:[];
-  return a.map(x=>{const [d,t,n]=String(x).split('|');return{d:d||'',t:t||'',n:n||''}}).filter(x=>x.d).sort((a,b)=>(b.d+b.t).localeCompare(a.d+a.t));
+  return a.map(x=>{const [d,t,n,o,m]=String(x).split('|');return{d:d||'',t:t||'',n:n||'',o:o||'',m:+m||0}}).filter(x=>x.d).sort((a,b)=>(b.d+b.t).localeCompare(a.d+a.t));
 }
 function renderProfExtra(r){
   const have=r.me?Object.keys(S.tr):(r.tr||[]);$('trg').innerHTML=trHTML(have);$('trc').textContent=`${have.filter(h=>TROPHY.some(t=>t[0]===h)).length} / ${TROPHY.length}`;
@@ -2364,7 +2432,7 @@ function renderProfExtra(r){
   else{$('pnext').textContent='最高の称号に到達しています';$('pnbar').style.width='100%'}
   // チェックイン履歴
   const hs=chList(r),wd='日月火水木金土';
-  $('phist').innerHTML=hs.length?hs.slice(0,pHistN).map(h=>`<li><b style="font-weight:600">${esc(h.n||'店舗不明')}</b><span>${esc(h.d.slice(0,4))}/${esc(h.d.slice(5).replace('-','/'))}（${wd[pd(h.d).getDay()]}）${h.t?' '+esc(h.t):''}</span></li>`).join(''):'<li class="muted" style="display:block">まだチェックインがありません</li>';
+  $('phist').innerHTML=hs.length?hs.slice(0,pHistN).map(h=>`<li><b style="font-weight:600">${esc(h.n||'店舗不明')}</b><span style="text-align:right">${esc(h.d.slice(0,4))}/${esc(h.d.slice(5).replace('-','/'))}（${wd[pd(h.d).getDay()]}）${h.t?' '+esc(h.t):''}${h.o?`→${esc(h.o)}<br>滞在 ${durT(h.m)}`:''}</span></li>`).join(''):'<li class="muted" style="display:block">まだチェックインがありません</li>';
   $('phmore').classList.toggle('hide',hs.length<=pHistN);
   // 制覇マップ
   const vis={};for(const h of hs){if(!h.n)continue;const v=vis[h.n]||(vis[h.n]={c:0,last:h.d});v.c++;if(h.d>v.last)v.last=h.d}
