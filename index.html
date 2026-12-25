@@ -358,6 +358,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
     <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px">
       <label for="mntx" style="margin:0 0 6px;display:block"><b>AIに相談する</b></label>
       <textarea id="mntx" rows="4" maxlength="300" placeholder="悩みや、やりたいことを書いてください（空欄でもOK）&#10;例）ベンチプレスが60kgから伸びない&#10;例）お腹を引き締めたい。脚は軽めで"></textarea>
+      <label id="mnshl" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;font-size:14px"><input type="checkbox" id="mnsh" style="width:20px;height:20px;flex:none;margin:0"><span><b>エニタイム猿投店モード</b><br><span class="muted" id="mnshn" style="font-size:12px"></span></span></label>
       <label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;font-size:14px"><input type="checkbox" id="mnme" style="width:20px;height:20px;flex:none;margin:0"><span>体重・身長・年齢・性別・目標・直近4週間の記録も伝える</span></label>
       <button id="mnai" style="width:100%;margin-top:10px">AIに考えてもらう</button>
       <p class="muted" style="margin:6px 0 0;font-size:12px">1日3回まで。書いた文章と、種目・重さ・回数をGoogleのAIに送ります。名前と店舗はアプリからは送りません。内容はGoogleのサービス改善に使われ、人が読むことがあるので、名前や連絡先は書かないでください。</p>
@@ -1002,11 +1003,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.23.0';
+const BUILD='2.24.0';
 async function checkUpdate(pull){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(pull&&['mntx','txin'].some(x=>$(x)&&$(x).value.trim())){toast('新しい版があります。書きかけの文章を使い終わったら、もう一度引っ張ってください');return true}if(!pull&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]);return true}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.24.0','12/25',['「今日のメニュー」に「エニタイム猿投店モード」を追加（猿投店にチェックイン中だけ選べます）']],
  ['2.23.0','12/25',['スミスマシンでできる種目を12個追加（正しいやり方つき）']],
  ['2.22.0','12/25',['「今日のメニュー」の各種目からも「正しいやり方」を見られるように']],
  ['2.21.1','12/25',['軽微な修正の実施']],
@@ -2504,13 +2506,28 @@ function mnPlan(ex,lite){
 }
 const mnSec=(it,ex)=>{const rest=S.rest>0?S.rest:90,g=mgOf(ex.id);if(ex.type==='c')return it.min*60+60;const work=ex.type==='t'?it.sec:it.r*4;return it.s*(work+(g.c&&ex.type==='w'?Math.max(rest,120):rest))+90};
 // 部位ごとの候補（本人がよくやる種目・お気に入りを優先、記録が少ない人はマシンを優先）
-function mnCands(part,newbie){
+// ---------- 店舗モード：その店舗に器具がある種目だけを出す ----------
+// 店舗ごとに「できる種目」を登録する。登録のない店舗では選べない（写真で器具を確認できた店舗から順に追加）。新しい種目を増やした時は、ここにも足す
+const SHOPS={'豊田猿投店':{n:'猿投店',ok:new Set('bp ibp dbp idp dfl cpm pec cco smb sib dip pu dl hdl lpd chin bor odr sro pul bex shr sbo ssh ivr ohp c_mxy8qbutum85j dsp msp sr fr rr c_mxzxkd97hw9cz c_mxzxl1ros2y13 ssp sup ur fp sq ssq lp bsq lun lex lc rdl ht add abd cr bwsq slu sbg srd sht scr bc dc hc pc cc tpd c_mxzxhw1q8y7o4 frp sc cgb scg kb lte dle ohe rpd bdp crn ll hlr ar ccr amc rto rt pl spl tm tmr bk ct'.split(' '))}};
+// いまチェックインしている店舗：今日（日付をまたいだ時は6時間以内）の一番新しいチェックイン。管理者が付与した記録は数えない
+function curShop(){const c=S.checkins.filter(c=>!c.adj&&(c.d===today()||Date.now()-(+c.ts||0)<216e5)).sort((a,b)=>(+b.ts||0)-(+a.ts||0))[0];return c&&c.st||''}
+const mnShop=()=>{const s=curShop();return Object.hasOwn(SHOPS,s)&&S.stm===s?s:''};
+const shopOK=(st,id)=>!st||!Object.hasOwn(SHOPS,st)||SHOPS[st].ok.has(id);
+function renderShop(){
+  const s=curShop(),on=Object.hasOwn(SHOPS,s);
+  $('mnsh').disabled=!on;$('mnsh').checked=!!mnShop();$('mnshl').style.opacity=on?'':'.6';
+  $('mnshn').textContent=on?'猿投店にある器具でできる種目だけを出します':(s?`いまは${s}にチェックイン中です。`:'')+'豊田猿投店にチェックインすると選べます';
+}
+// 文章に名前が出てきた種目
+const mnNamed=text=>{const t=(text||'').normalize('NFKC');return t?allEx().filter(e=>!/左腕|右腕/.test(e.name)&&e.name.normalize('NFKC').replace(/\(.*?\)/g,'').split('/').some(n=>n.trim().length>=3&&t.includes(n.trim()))):[]};
+const mnMiss=(text,st)=>{const m=st?mnNamed(text).filter(e=>!shopOK(st,e.id)).map(e=>e.name.replace(/（.*?）/g,'')):[];return m.length?`。${m.join('・')}は${SHOPS[st].n}にないので、できる種目から選びました`:''};
+function mnCands(part,newbie,st){
   const from=addDays(today(),-60),cnt={};for(const l of S.logs)if(l.d>=from)(cnt[l.ex]=cnt[l.ex]||new Set()).add(l.d);
   const ever=new Set(S.logs.map(l=>l.ex));
-  return allEx().filter(e=>e.part===part&&!/左腕|右腕/.test(e.name)&&(MG[e.id]||ever.has(e.id))&&!(mgOf(e.id).d&&!ever.has(e.id))).map((e,i)=>{const g=mgOf(e.id);
+  return allEx().filter(e=>e.part===part&&shopOK(st,e.id)&&!/左腕|右腕/.test(e.name)&&(MG[e.id]||ever.has(e.id))&&!(mgOf(e.id).d&&!ever.has(e.id))).map((e,i)=>{const g=mgOf(e.id);
     return{ex:e,g:g.g||e.id,c:g.c,sc:Math.min(6,(cnt[e.id]?cnt[e.id].size:0)*2)+((S.fav||[]).includes(e.id)?3:0)+(ever.has(e.id)?2:0)+(newbie&&g.m?3:0)-(newbie&&!ever.has(e.id)&&mnFree(e)?2:0)-i*.01}}).sort((a,b)=>b.sc-a.sc);
 }
-function buildMenu(min,lite,avoid,text){
+function buildMenu(min,lite,avoid,text,st){
   const pain=mnPain(text),wst=pain&&/腰|ヘルニア/.test(text);if(pain)lite=true;
   const {info,order}=balInfo(),days=new Set(S.logs.map(l=>l.d)).size,newbie=days<10,ok=order.filter(p=>!avoid.has(p)),fresh=ok.filter(p=>!(info[p].ago!=null&&info[p].ago<=1));
   if(!ok.length)return null;
@@ -2518,29 +2535,30 @@ function buildMenu(min,lite,avoid,text){
   if(np===1&&parts[0]==='腕'&&main[1])parts.push(main[1]);
   if(!parts.length)parts.push('腹');
   const budget=(min-5)*60,items=[],used=new Set();let t=0;
-  const cand={};for(const p of [...parts,'腹'])cand[p]=mnCands(p,newbie).filter(c=>!(wst&&mnWaist.has(c.ex.id)));
+  const cand={};for(const p of [...parts,'腹'])cand[p]=mnCands(p,newbie,st).filter(c=>!(wst&&mnWaist.has(c.ex.id)));
   const add=(p,comp)=>{for(const c of cand[p]||[]){if(used.has(c.g)||(comp!=null&&c.c!==comp))continue;const it=mnPlan(c.ex,lite),sec=mnSec(it,c.ex);if(t+sec>budget+60){if(it.s>2){it.s=2;const s2=mnSec(it,c.ex);if(t+s2<=budget+60){used.add(c.g);items.push(it);t+=s2;return true}}continue}
     used.add(c.g);items.push(it);t+=sec;return true}return false};
   const absT=abs&&parts[0]!=='腹'&&min>=45?300:0;t+=absT;
   for(const p of parts)add(p,true)||add(p,null); // 大きな種目を先に
   let go=true,n=0;while(go&&n<4){go=false;for(const p of parts)if(items.filter(i=>exById(i.e).part===p).length<(min>=90?4:min>=60?3:4)&&add(p,null))go=true;n++}
   // 時間が余ったら、次に休めている部位を足す
-  for(const p of main.filter(p=>!parts.includes(p)))if(t<budget-420){cand[p]=mnCands(p,newbie).filter(c=>!(wst&&mnWaist.has(c.ex.id)));if(add(p,true)||add(p,null)){parts.push(p);if(t<budget-420)add(p,null)}}
+  for(const p of main.filter(p=>!parts.includes(p)))if(t<budget-420){cand[p]=mnCands(p,newbie,st).filter(c=>!(wst&&mnWaist.has(c.ex.id)));if(add(p,true)||add(p,null)){parts.push(p);if(t<budget-420)add(p,null)}}
   t-=absT;if(absT)add('腹',null);
   for(const it of items){const ex=exById(it.e);if(t<budget-300&&ex.type!=='c'&&it.s<4&&!lite){const b=mnSec(it,ex);it.s++;t+=mnSec(it,ex)-b}}
   if(!items.length){const c=cand[parts[0]][0];if(c){const it=mnPlan(c.ex,lite);it.s=2;items.push(it);t+=mnSec(it,c.ex)}}
   const ps=[...new Set(items.map(i=>exById(i.e).part))],note=[];
   for(const p of parts)note.push(info[p].ago==null?`${p}はまだ記録なし`:`${p}は${info[p].ago===0?'今日もやっています':info[p].ago===1?'昨日もやっています':info[p].ago+'日空き'}`);
-  return{d:today(),wst:wst?1:0,m:min,lt:lite?1:0,av:[...avoid],parts:ps,items,note:note.join('・')+(fresh.length?'':'。どの部位も休めていないので、軽めがおすすめです')+(pain?'。痛みやしびれが続く時は、運動を休んで医療機関に相談してください':'')+(newbie?'。記録がたまるほど、重さが正確になります':'')};
+  return{d:today(),st:st||'',wst:wst?1:0,m:min,lt:lite?1:0,av:[...avoid],parts:ps,items,note:note.join('・')+(fresh.length?'':'。どの部位も休めていないので、軽めがおすすめです')+mnMiss(text,st)+(pain?'。痛みやしびれが続く時は、運動を休んで医療機関に相談してください':'')+(newbie?'。記録がたまるほど、重さが正確になります':'')};
 }
 const mnTxt=(it,ex)=>ex.type==='w'?`${it.w}kg × ${it.r}回 × ${it.s}セット`:ex.type==='b'?`${it.w>0?`自重+${it.w}kg`:'自重'} × ${it.r}回 × ${it.s}セット`:ex.type==='t'?`${it.sec}秒 × ${it.s}セット`:`${it.min}分`;
 function renderMenu(){
+  renderShop();
   for(const b of $('mnmin').children)b.classList.toggle('on',+b.dataset.m===mnMin);
   $('mnch').innerHTML=`<button data-l="1" class="${mnLite?'on':''}">軽めにする</button>`+BPARTS.map(p=>`<button data-p="${p}" class="${mnAvoid.has(p)?'on':''}">${p}を避ける</button>`).join('');
   const M=S.menu&&S.menu.d===today()&&Array.isArray(S.menu.items)?S.menu:null;
   if(!M){$('mnout').innerHTML='';return}
   const its=M.items.map((it,i)=>({it,i,ex:exById(it.e)})).filter(x=>x.ex),tot=its.reduce((a,x)=>a+mnSec(x.it,x.ex),300);
-  $('mnout').innerHTML=`<div style="margin:16px 0 8px"><b style="font-size:18px">${esc((M.parts||[]).join('・'))}</b>　<span class="muted">約${Math.round(tot/60)}分（準備運動5分を含む）${M.lt?'・軽め':''}</span><p class="muted" style="margin:4px 0 0;font-size:13px">${esc(M.note||'')}</p>${M.ai?`<p style="margin:10px 0 0;font-size:14px;line-height:1.7;background:var(--soft);border-radius:10px;padding:10px 12px"><b>AI</b>　${esc(M.adv||'')}${M.pain?'<br>痛みやしびれが続く時は、運動を休んで医療機関に相談してください。':''}</p>`:''}</div>`+
+  $('mnout').innerHTML=`<div style="margin:16px 0 8px"><b style="font-size:18px">${esc((M.parts||[]).join('・'))}</b>　<span class="muted">約${Math.round(tot/60)}分（準備運動5分を含む）${M.lt?'・軽め':''}${M.st&&SHOPS[M.st]?`・${SHOPS[M.st].n}モード`:''}</span><p class="muted" style="margin:4px 0 0;font-size:13px">${esc(M.note||'')}</p>${M.ai?`<p style="margin:10px 0 0;font-size:14px;line-height:1.7;background:var(--soft);border-radius:10px;padding:10px 12px"><b>AI</b>　${esc(M.adv||'')}${M.pain?'<br>痛みやしびれが続く時は、運動を休んで医療機関に相談してください。':''}</p>`:''}</div>`+
     its.map(({it,i,ex})=>{const dn=S.logs.filter(l=>l.d===M.d&&l.ex===ex.id).reduce((a,l)=>a+(+l.s||1),0),need=ex.type==='c'?1:it.s,ok=dn>=need,f=S.feel&&S.feel[ex.id],fv=f&&f.d===M.d?f.v:'';
       return `<div class="mni${ok?' done':''}"><div class="top">${exIcon(ex)}<div><b>${esc(ex.name)}</b><div class="t2">${ok?'✓ ':''}${mnTxt(it,ex)}</div></div>${dn&&!ok?`<span class="muted" style="white-space:nowrap">${dn}/${need}</span>`:''}${howHas(ex.id)?`<button class="howb" data-how="${esc(ex.id)}" aria-label="${esc(ex.name)}の正しいやり方">${HOWI}<span>正しい<br>やり方</span></button>`:''}</div><p class="why">${esc(it.why||'')}</p>${it.tip?`<p class="why">AI：${esc(it.tip)}</p>`:''}`+
         (dn?`<div class="act2">${[['easy','楽だった'],['ok','ちょうどいい'],['hard','きつい']].map(([k,t])=>`<button class="${fv===k?'':'ghost'}" data-fe="${k}" data-i="${i}">${t}</button>`).join('')}</div>`:'')+
@@ -2552,13 +2570,13 @@ $('mnch').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 // AIに組んでもらう：種目の組み合わせとセット数だけを相談する。重さと回数はアプリの計算のまま
 const mnTired=(info,p)=>info[p].ago!=null&&info[p].ago<=1;
 const mnPain=t=>/痛|しびれ|痺れ|ケガ|怪我|けが|違和感/.test(t||''),mnWaist=new Set(['dl','hdl','rdl','bor','tbr','sq','bsq','bex','shr','ohp','c_mxy8qbutum85j','rt','rto','ll','hlr','sbo','srd','sbg']); // 腰に負担がかかりやすい種目
-function mnAsk(min,lite,avoid,text,me){
+function mnAsk(min,lite,avoid,text,me,st){
   const {info}=balInfo(),newbie=new Set(S.logs.map(l=>l.d)).size<10,ok=BPARTS.filter(p=>!avoid.has(p)),fresh=ok.filter(p=>!mnTired(info,p)),ps=text||!fresh.length?ok:fresh,cand=[],ago=d=>Math.round((pd(today())-pd(d))/864e5);
   const wst=mnPain(text)&&/腰|ヘルニア/.test(text),put=(ex,p)=>{if(cand.some(c=>c.id===ex.id)||(wst&&mnWaist.has(ex.id)))return;const it=mnPlan(ex,lite),h=mnHist(ex.id)[0];
     cand.push({id:ex.id,name:ex.name,part:p,load:mnTxt(it,ex).replace(/ × \d+セット$/,''),last:h?ago(h.d):null,mps:ex.type==='c'?it.min:(mnSec({...it,s:1},ex)-90)/60})};
   // 文章に種目名が出てきたら、その種目を必ず候補に入れる
-  if(text){const t=text.normalize('NFKC');for(const e of allEx())if(ps.includes(e.part)&&!/左腕|右腕/.test(e.name)&&e.name.normalize('NFKC').replace(/\(.*?\)/g,'').split('/').some(n=>n.trim().length>=3&&t.includes(n.trim())))put(e,e.part)}
-  for(const p of ps)for(const c of mnCands(p,newbie).slice(0,8))put(c.ex,p);
+  for(const e of mnNamed(text))if(ps.includes(e.part)&&shopOK(st,e.id))put(e,e.part);
+  for(const p of ps)for(const c of mnCands(p,newbie,st).slice(0,8))put(c.ex,p);
   const q={min,lite:lite?1:0,parts:ps.map(p=>({p,ago:info[p].ago,share:Math.round(info[p].share*100)/100})),cand:cand.slice(0,60)};
   if(text)q.text=text;
   if(me){const from=addDays(today(),-28),L=S.logs.filter(l=>l.d>=from).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,80);
@@ -2576,7 +2594,7 @@ function mnMode(it,ex,mode){
   const e=mnE1(it.w,it.r),r=ex.part==='腹'?20:15;if(it.r>=r)return it;const w=Math.min(it.w,Math.max(lo,Math.floor(e/(1+r/30)/st)*st));
   if(w*(1+r/30)>e*1.05)return it;it.w=Math.round(w*100)/100;it.r=r;it.why=(x?`前回は${x.w}kg×${x.r}回（${agoT(ago)}）`:'初めての種目なので軽めに推定')+'。軽くして回数を多めに';return it}
 // AIの答えを点検してメニューにする。一覧にない種目・同じ動きの重なり・避けたい部位は捨て、時間に収める
-function mnFromAI(q,j,min,lite,avoid){
+function mnFromAI(q,j,min,lite,avoid,st){
   if(j.mode==='light'||mnPain(q.text))lite=true; // 痛みの話がある時は必ず軽めに
   const no=new Set([...avoid,...(Array.isArray(j.avoid)?j.avoid:[]).filter(p=>BPARTS.includes(p))]);
   const ok=new Set(q.cand.map(c=>c.id)),used=new Set(),items=[],budget=(min-5)*60+60;let t=0;
@@ -2595,28 +2613,29 @@ function mnFromAI(q,j,min,lite,avoid){
   for(const it of items){const ex=exById(it.e);if(!lite&&ex.type!=='c'&&it.s<4&&t<budget-360){t-=mnSec(it,ex);it.s++;t+=mnSec(it,ex)}}
   if(!items.length||(!q.text&&(items.length<2||t<budget*.45)))return null;
   const ps=[...new Set(items.map(i=>exById(i.e).part))],{info}=balInfo();
-  return{d:today(),m:min,lt:lite?1:0,av:[...avoid],parts:ps,items,ai:1,adv:String(j.advice||'').slice(0,300),pain:mnPain(q.text)?1:0,wst:mnPain(q.text)&&/腰|ヘルニア/.test(q.text)?1:0,note:ps.map(p=>info[p].ago==null?`${p}はまだ記録なし`:info[p].ago<=1?`${p}は${agoT(info[p].ago)}もやっています`:`${p}は${info[p].ago}日空き`).join('・')};
+  return{d:today(),st:st||'',m:min,lt:lite?1:0,av:[...avoid],parts:ps,items,ai:1,adv:String(j.advice||'').slice(0,300),pain:mnPain(q.text)?1:0,wst:mnPain(q.text)&&/腰|ヘルニア/.test(q.text)?1:0,note:ps.map(p=>info[p].ago==null?`${p}はまだ記録なし`:info[p].ago<=1?`${p}は${agoT(info[p].ago)}もやっています`:`${p}は${info[p].ago}日空き`).join('・')+mnMiss(q.text,st)};
 }
 let mnBusy=false;
+$('mnsh').addEventListener('change',()=>{const s=curShop();S.stm=$('mnsh').checked&&Object.hasOwn(SHOPS,s)?s:'';save();renderShop()});
 $('mnme').checked=!!S.aime;$('mnme').addEventListener('change',()=>{S.aime=$('mnme').checked?1:0;save()});
 $('mnai').addEventListener('click',async()=>{
   if(mnBusy)return;if(!mnMin){toast('今日の時間を選んでください');return}
-  if(S.age&&S.age<18){const f=buildMenu(mnMin,mnLite,mnAvoid,$('mntx').value);if(f){S.menu=f;save();renderMenu()}toast('AIは18歳以上の方だけ使えるので、アプリの計算で作りました');return}
+  if(S.age&&S.age<18){const f=buildMenu(mnMin,mnLite,mnAvoid,$('mntx').value,mnShop());if(f){S.menu=f;save();renderMenu()}toast('AIは18歳以上の方だけ使えるので、アプリの計算で作りました');return}
   const text=$('mntx').value.trim().slice(0,300);
   if(S.aime==null){S.aime=await ask('体重・身長・年齢・性別・目標・直近4週間の記録も、GoogleのAIに伝えますか？\n伝えると、あなたに合った答えになりやすくなります。あとから変えられます。','伝える','伝えない')?1:0;save();$('mnme').checked=!!S.aime}
-  const min=mnMin,lite=mnLite,av=new Set(mnAvoid),q=mnAsk(min,lite,av,text,!!S.aime);if(q.cand.length<2){toast('全部の部位を避けると作れません');return}
+  const min=mnMin,lite=mnLite,av=new Set(mnAvoid),st=mnShop(),q=mnAsk(min,lite,av,text,!!S.aime,st);if(q.cand.length<2){toast('全部の部位を避けると作れません');return}
   const b=$('mnai'),lb=b.textContent;mnBusy=true;b.disabled=true;b.textContent='AIが考えています…（最大1分）';let m=null,msg='';
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),60000);
   try{
     const tk=await gToken();if(!tk)msg='ログインの確認ができませんでした';
     else{const r=await fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({k:GK,a:'menu',id:S.id,tk,q}),signal:ac.signal}),j=await r.json();
-      if(j.ok){m=mnFromAI(q,j,min,lite,av);if(m)msg=`AIが組みました（今日はあと${j.left}回）`;else msg='AIの答えが条件に合いませんでした'}
+      if(j.ok){m=mnFromAI(q,j,min,lite,av,st);if(m)msg=`AIが組みました（今日はあと${j.left}回）`;else msg='AIの答えが条件に合いませんでした'}
       else msg=j.err==='limit'?'AIは1日3回までです':j.err==='limitall'||j.err==='quota'?'今日はAIの無料枠を使い切りました':'AIにつながりませんでした'}
   }catch(e){msg='AIにつながりませんでした'}
   clearTimeout(tm);mnBusy=false;b.disabled=false;b.textContent=lb;
   // 使えない時：同じ条件のメニューがすでにあれば残し、無いか条件が変わっていればアプリの計算で作る
-  const cur=S.menu&&S.menu.d===today()&&S.menu.m===min&&!!S.menu.lt===!!(lite||mnPain(text))&&[...(S.menu.av||[])].sort().join()===[...av].sort().join();
-  if(m)S.menu=m;else if(!cur){const f=buildMenu(min,lite,av,text);if(f){S.menu=f;msg+='。アプリの計算で作りました'}}
+  const cur=S.menu&&S.menu.d===today()&&S.menu.m===min&&(S.menu.st||'')===st&&!!S.menu.lt===!!(lite||mnPain(text))&&[...(S.menu.av||[])].sort().join()===[...av].sort().join();
+  if(m)S.menu=m;else if(!cur){const f=buildMenu(min,lite,av,text,st);if(f){S.menu=f;msg+='。アプリの計算で作りました'}}
   else msg+='。今のメニューはそのままです'
   save();renderMenu();toast(msg);
 });
@@ -2624,7 +2643,7 @@ $('mnout').addEventListener('click',e=>{const hb=e.target.closest('[data-how]');
   const b=e.target.closest('button');if(!b||!S.menu)return;const M=S.menu;
   if(b.dataset.fe){const it=M.items[+b.dataset.i];S.feel=S.feel||{};S.feel[it.e]={d:M.d,v:b.dataset.fe};save();renderMenu();toast('次回の重さに反映します');return}
   if(b.dataset.sw){const i=+b.dataset.sw,cur=exById(M.items[i].e),inUse=new Set(M.items.filter((_,k)=>k!==i).map(x=>mgOf(x.e).g||x.e)),ids=new Set(M.items.map(x=>x.e)),sk=M.items[i].sk||[M.items[i].e];
-    const cs=mnCands(cur.part,new Set(S.logs.map(l=>l.d)).size<10).filter(c=>!inUse.has(c.g)&&!ids.has(c.ex.id)&&!(M.wst&&mnWaist.has(c.ex.id))),n=cs.find(c=>!sk.includes(c.ex.id))||cs[0];
+    const cs=mnCands(cur.part,new Set(S.logs.map(l=>l.d)).size<10,M.st).filter(c=>!inUse.has(c.g)&&!ids.has(c.ex.id)&&!(M.wst&&mnWaist.has(c.ex.id))),n=cs.find(c=>!sk.includes(c.ex.id))||cs[0];
     if(!n){toast('この部位の別の種目がありません');return}
     const it=mnPlan(n.ex,!!M.lt);it.sk=cs.some(c=>!sk.includes(c.ex.id))?sk.concat(n.ex.id):[n.ex.id];M.items[i]=it;save();renderMenu();return}
   if(b.dataset.go){const it=M.items[+b.dataset.go],ex=exById(it.e);if(!exUsable(ex.id)){toast('この種目は今の種目一覧にありません');return}
