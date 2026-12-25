@@ -348,6 +348,8 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
     <details id="mnopt" style="margin-top:8px"><summary style="font-size:14px">条件を付ける（軽め・避けたい部位）</summary>
       <div class="chips" id="mnch" style="margin-top:8px"></div></details>
     <button id="mngo" style="width:100%;margin-top:10px">メニューを作る</button>
+    <button id="mnai" class="ghost" style="width:100%;margin-top:8px">AIに組んでもらう</button>
+    <p class="muted" id="mnais" style="margin:6px 0 0;font-size:12px">1日3回まで。GoogleのAIに、種目・重さ・回数と「何日前にやったか」だけを送ります。名前・店舗・体重は送りません。送った内容はGoogleのサービス改善に使われることがあります。</p>
     <div id="mnout"></div>
   </div>
   <div class="card">
@@ -962,11 +964,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.15.0';
+const BUILD='2.16.0';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.16.0','12/25',['「今日のメニュー」に「AIに組んでもらう」を追加（1日3回まで）']],
  ['2.15.0','12/25',['ホームに「今日のメニュー」を追加（時間を選ぶと、直近の記録から部位・種目・重さ・回数を自動で決める）']],
  ['2.14.0','12/25',['「種目だけを申請」も、AIが確認して係数と絵を決め、自動で追加するように']],
  ['2.13.0','12/25',['「新しい種目を申請する」に、やった種目を文章でまとめて送れる欄を追加（AIが読み取り、種目・記録・ポイントに反映）']],
@@ -2439,9 +2442,9 @@ function renderMenu(){
   $('mngo').textContent=M?'この条件で作り直す':'メニューを作る';$('mngo').classList.toggle('ghost',!!M);
   if(!M){$('mnout').innerHTML='';return}
   const its=M.items.map((it,i)=>({it,i,ex:exById(it.e)})).filter(x=>x.ex),tot=its.reduce((a,x)=>a+mnSec(x.it,x.ex),300);
-  $('mnout').innerHTML=`<div style="margin:16px 0 8px"><b style="font-size:18px">${esc((M.parts||[]).join('・'))}</b>　<span class="muted">約${Math.round(tot/60)}分（準備運動5分を含む）${M.lt?'・軽め':''}</span><p class="muted" style="margin:4px 0 0;font-size:13px">${esc(M.note||'')}</p></div>`+
+  $('mnout').innerHTML=`<div style="margin:16px 0 8px"><b style="font-size:18px">${esc((M.parts||[]).join('・'))}</b>　<span class="muted">約${Math.round(tot/60)}分（準備運動5分を含む）${M.lt?'・軽め':''}</span><p class="muted" style="margin:4px 0 0;font-size:13px">${esc(M.note||'')}</p>${M.ai?`<p style="margin:6px 0 0;font-size:13px"><b>AI</b>　${esc(M.adv||'')}</p>`:''}</div>`+
     its.map(({it,i,ex})=>{const dn=S.logs.filter(l=>l.d===M.d&&l.ex===ex.id).reduce((a,l)=>a+(+l.s||1),0),need=ex.type==='c'?1:it.s,ok=dn>=need,f=S.feel&&S.feel[ex.id],fv=f&&f.d===M.d?f.v:'';
-      return `<div class="mni${ok?' done':''}"><div class="top">${exIcon(ex)}<div><b>${esc(ex.name)}</b><div class="t2">${ok?'✓ ':''}${mnTxt(it,ex)}</div></div>${dn&&!ok?`<span class="muted" style="white-space:nowrap">${dn}/${need}</span>`:''}</div><p class="why">${esc(it.why||'')}</p>`+
+      return `<div class="mni${ok?' done':''}"><div class="top">${exIcon(ex)}<div><b>${esc(ex.name)}</b><div class="t2">${ok?'✓ ':''}${mnTxt(it,ex)}</div></div>${dn&&!ok?`<span class="muted" style="white-space:nowrap">${dn}/${need}</span>`:''}</div><p class="why">${esc(it.why||'')}</p>${it.tip?`<p class="why">AI：${esc(it.tip)}</p>`:''}`+
         (dn?`<div class="act2">${[['easy','楽だった'],['ok','ちょうどいい'],['hard','きつい']].map(([k,t])=>`<button class="${fv===k?'':'ghost'}" data-fe="${k}" data-i="${i}">${t}</button>`).join('')}</div>`:'')+
         (ok?'':`<div class="act2"><button data-go="${i}">記録する</button><button class="ghost" data-sw="${i}">別の種目に</button></div>`)+`</div>`}).join('')+
     `<p class="muted" style="margin:10px 0 0;font-size:12px">重さは直近の記録から計算した目安です。体調に合わせて下げてください。痛みがある時はやめてください。</p>`;
@@ -2449,6 +2452,44 @@ function renderMenu(){
 $('mnmin').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){mnMin=+b.dataset.m;renderMenu()}});
 $('mnch').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l)mnLite=!mnLite;else{const p=b.dataset.p;mnAvoid.has(p)?mnAvoid.delete(p):mnAvoid.add(p)}renderMenu()});
 $('mngo').addEventListener('click',()=>{if(!mnMin){toast('今日の時間を選んでください');return}const m=buildMenu(mnMin,mnLite,mnAvoid);if(!m){toast('全部の部位を避けると作れません');return}S.menu=m;save();renderMenu()});
+// AIに組んでもらう：種目の組み合わせとセット数だけを相談する。重さと回数はアプリの計算のまま
+const mnTired=(info,p)=>info[p].ago!=null&&info[p].ago<=1;
+function mnAsk(min,lite,avoid){
+  const {info}=balInfo(),newbie=new Set(S.logs.map(l=>l.d)).size<10,ok=BPARTS.filter(p=>!avoid.has(p)),fresh=ok.filter(p=>!mnTired(info,p)),ps=fresh.length?fresh:ok,cand=[];
+  for(const p of ps)for(const c of mnCands(p,newbie).slice(0,8)){const it=mnPlan(c.ex,lite),h=mnHist(c.ex.id)[0],one={...it,s:1};
+    cand.push({id:c.ex.id,name:c.ex.name,part:p,load:mnTxt(it,c.ex).replace(/ × \d+セット$/,''),last:h?Math.round((pd(today())-pd(h.d))/864e5):null,mps:c.ex.type==='c'?it.min:(mnSec(one,c.ex)-90)/60})}
+  return{min,lite:lite?1:0,parts:ps.map(p=>({p,ago:info[p].ago,share:Math.round(info[p].share*100)/100})),cand};
+}
+// AIの答えを点検してメニューにする。一覧にない種目・同じ動きの重なり・避けたい部位は捨て、時間に収める
+function mnFromAI(q,j,min,lite,avoid){
+  const ok=new Set(q.cand.map(c=>c.id)),used=new Set(),items=[],budget=(min-5)*60+60;let t=0;
+  for(const a of Array.isArray(j.items)?j.items:[]){const ex=a&&ok.has(a.id)&&exById(a.id);if(!ex||avoid.has(ex.part))continue;const g=mgOf(ex.id).g||ex.id;if(used.has(g))continue;
+    const it=mnPlan(ex,lite);if(ex.type!=='c')it.s=Math.min(lite?3:4,Math.max(2,Math.round(+a.sets)||3));
+    while(it.s>2&&t+mnSec(it,ex)>budget)it.s--;if(t+mnSec(it,ex)>budget)continue;
+    it.tip=String(a.tip||'').slice(0,50);used.add(g);items.push(it);t+=mnSec(it,ex)}
+  for(const it of items){const ex=exById(it.e);if(!lite&&ex.type!=='c'&&it.s<4&&t<budget-360){t-=mnSec(it,ex);it.s++;t+=mnSec(it,ex)}}
+  if(items.length<2||t<budget*.45)return null;
+  const ps=[...new Set(items.map(i=>exById(i.e).part))],{info}=balInfo();
+  return{d:today(),m:min,lt:lite?1:0,av:[...avoid],parts:ps,items,ai:1,adv:String(j.advice||'').slice(0,120),note:ps.map(p=>info[p].ago==null?`${p}はまだ記録なし`:`${p}は${info[p].ago}日空き`).join('・')};
+}
+let mnBusy=false;
+$('mnai').addEventListener('click',async()=>{
+  if(mnBusy)return;if(!mnMin){toast('今日の時間を選んでください');return}
+  const min=mnMin,lite=mnLite,av=new Set(mnAvoid),q=mnAsk(min,lite,av);if(q.cand.length<2){toast('全部の部位を避けると作れません');return}
+  const b=$('mnai'),lb=b.textContent;mnBusy=true;b.disabled=true;b.textContent='AIが考えています…（最大1分）';let m=null,msg='';
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),60000);
+  try{
+    const tk=await gToken();if(!tk)msg='ログインの確認ができませんでした';
+    else{const r=await fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({k:GK,a:'menu',id:S.id,tk,q}),signal:ac.signal}),j=await r.json();
+      if(j.ok){m=mnFromAI(q,j,min,lite,av);if(m)msg=`AIが組みました（今日はあと${j.left}回）`;else msg='AIの答えが条件に合いませんでした'}
+      else msg=j.err==='limit'?'AIは1日3回までです':j.err==='limitall'||j.err==='quota'?'今日はAIの無料枠を使い切りました':'AIにつながりませんでした'}
+  }catch(e){msg='AIにつながりませんでした'}
+  clearTimeout(tm);mnBusy=false;b.disabled=false;b.textContent=lb;
+  // 使えない時は、すでにあるメニューを残す。無ければアプリの計算で作る
+  if(m)S.menu=m;else if(!(S.menu&&S.menu.d===today())){const f=buildMenu(min,lite,av);if(f){S.menu=f;msg+='。アプリの計算で作りました'}}
+  else msg+='。今のメニューはそのままです'
+  save();renderMenu();toast(msg);
+});
 $('mnout').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!S.menu)return;const M=S.menu;
   if(b.dataset.fe){const it=M.items[+b.dataset.i];S.feel=S.feel||{};S.feel[it.e]={d:M.d,v:b.dataset.fe};save();renderMenu();toast('次回の重さに反映します');return}
