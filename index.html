@@ -348,8 +348,13 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
     <details id="mnopt" style="margin-top:8px"><summary style="font-size:14px">条件を付ける（軽め・避けたい部位）</summary>
       <div class="chips" id="mnch" style="margin-top:8px"></div></details>
     <button id="mngo" style="width:100%;margin-top:10px">メニューを作る</button>
-    <button id="mnai" class="ghost" style="width:100%;margin-top:8px">AIに組んでもらう</button>
-    <p class="muted" id="mnais" style="margin:6px 0 0;font-size:12px">1日3回まで。GoogleのAIに、種目・重さ・回数と「何日前にやったか」だけを送ります。名前・店舗・体重は送りません。送った内容はGoogleのサービス改善に使われることがあります。</p>
+    <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px">
+      <label for="mntx" style="margin:0 0 6px;display:block"><b>AIに相談する</b></label>
+      <textarea id="mntx" rows="4" maxlength="300" placeholder="悩みや、やりたいことを書いてください（空欄でもOK）&#10;例）ベンチプレスが60kgから伸びない&#10;例）お腹を引き締めたい。脚は軽めで"></textarea>
+      <label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;font-size:14px"><input type="checkbox" id="mnme" style="width:20px;height:20px;flex:none;margin:0"><span>体重・身長・年齢・性別・目標・直近4週間の記録も伝える</span></label>
+      <button id="mnai" style="width:100%;margin-top:10px">AIに考えてもらう</button>
+      <p class="muted" style="margin:6px 0 0;font-size:12px">1日3回まで。書いた文章と、種目・重さ・回数をGoogleのAIに送ります。名前と店舗はアプリからは送りません。内容はGoogleのサービス改善に使われ、人が読むことがあるので、名前や連絡先は書かないでください。</p>
+    </div>
     <div id="mnout"></div>
   </div>
   <div class="card">
@@ -964,11 +969,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.16.0';
+const BUILD='2.17.0';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.17.0','12/25',['「今日のメニュー」で、悩みややりたいことを文章でAIに相談できるように']],
  ['2.16.0','12/25',['「今日のメニュー」に「AIに組んでもらう」を追加（1日3回まで）']],
  ['2.15.0','12/25',['ホームに「今日のメニュー」を追加（時間を選ぶと、直近の記録から部位・種目・重さ・回数を自動で決める）']],
  ['2.14.0','12/25',['「種目だけを申請」も、AIが確認して係数と絵を決め、自動で追加するように']],
@@ -2442,7 +2448,7 @@ function renderMenu(){
   $('mngo').textContent=M?'この条件で作り直す':'メニューを作る';$('mngo').classList.toggle('ghost',!!M);
   if(!M){$('mnout').innerHTML='';return}
   const its=M.items.map((it,i)=>({it,i,ex:exById(it.e)})).filter(x=>x.ex),tot=its.reduce((a,x)=>a+mnSec(x.it,x.ex),300);
-  $('mnout').innerHTML=`<div style="margin:16px 0 8px"><b style="font-size:18px">${esc((M.parts||[]).join('・'))}</b>　<span class="muted">約${Math.round(tot/60)}分（準備運動5分を含む）${M.lt?'・軽め':''}</span><p class="muted" style="margin:4px 0 0;font-size:13px">${esc(M.note||'')}</p>${M.ai?`<p style="margin:6px 0 0;font-size:13px"><b>AI</b>　${esc(M.adv||'')}</p>`:''}</div>`+
+  $('mnout').innerHTML=`<div style="margin:16px 0 8px"><b style="font-size:18px">${esc((M.parts||[]).join('・'))}</b>　<span class="muted">約${Math.round(tot/60)}分（準備運動5分を含む）${M.lt?'・軽め':''}</span><p class="muted" style="margin:4px 0 0;font-size:13px">${esc(M.note||'')}</p>${M.ai?`<p style="margin:10px 0 0;font-size:14px;line-height:1.7;background:var(--soft);border-radius:10px;padding:10px 12px"><b>AI</b>　${esc(M.adv||'')}${M.pain?'<br>痛みやしびれが続く時は、運動を休んで医療機関に相談してください。':''}</p>`:''}</div>`+
     its.map(({it,i,ex})=>{const dn=S.logs.filter(l=>l.d===M.d&&l.ex===ex.id).reduce((a,l)=>a+(+l.s||1),0),need=ex.type==='c'?1:it.s,ok=dn>=need,f=S.feel&&S.feel[ex.id],fv=f&&f.d===M.d?f.v:'';
       return `<div class="mni${ok?' done':''}"><div class="top">${exIcon(ex)}<div><b>${esc(ex.name)}</b><div class="t2">${ok?'✓ ':''}${mnTxt(it,ex)}</div></div>${dn&&!ok?`<span class="muted" style="white-space:nowrap">${dn}/${need}</span>`:''}</div><p class="why">${esc(it.why||'')}</p>${it.tip?`<p class="why">AI：${esc(it.tip)}</p>`:''}`+
         (dn?`<div class="act2">${[['easy','楽だった'],['ok','ちょうどいい'],['hard','きつい']].map(([k,t])=>`<button class="${fv===k?'':'ghost'}" data-fe="${k}" data-i="${i}">${t}</button>`).join('')}</div>`:'')+
@@ -2454,28 +2460,52 @@ $('mnch').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 $('mngo').addEventListener('click',()=>{if(!mnMin){toast('今日の時間を選んでください');return}const m=buildMenu(mnMin,mnLite,mnAvoid);if(!m){toast('全部の部位を避けると作れません');return}S.menu=m;save();renderMenu()});
 // AIに組んでもらう：種目の組み合わせとセット数だけを相談する。重さと回数はアプリの計算のまま
 const mnTired=(info,p)=>info[p].ago!=null&&info[p].ago<=1;
-function mnAsk(min,lite,avoid){
-  const {info}=balInfo(),newbie=new Set(S.logs.map(l=>l.d)).size<10,ok=BPARTS.filter(p=>!avoid.has(p)),fresh=ok.filter(p=>!mnTired(info,p)),ps=fresh.length?fresh:ok,cand=[];
-  for(const p of ps)for(const c of mnCands(p,newbie).slice(0,8)){const it=mnPlan(c.ex,lite),h=mnHist(c.ex.id)[0],one={...it,s:1};
-    cand.push({id:c.ex.id,name:c.ex.name,part:p,load:mnTxt(it,c.ex).replace(/ × \d+セット$/,''),last:h?Math.round((pd(today())-pd(h.d))/864e5):null,mps:c.ex.type==='c'?it.min:(mnSec(one,c.ex)-90)/60})}
-  return{min,lite:lite?1:0,parts:ps.map(p=>({p,ago:info[p].ago,share:Math.round(info[p].share*100)/100})),cand};
+const mnPain=t=>/痛|しびれ|痺れ|ケガ|怪我|けが|違和感/.test(t||''),mnWaist=new Set(['dl','hdl','rdl','bor','tbr','sq','bsq','bex','shr','ohp','c_mxy8qbutum85j','rt','rto','hlr']); // 腰に負担がかかりやすい種目
+function mnAsk(min,lite,avoid,text,me){
+  const {info}=balInfo(),newbie=new Set(S.logs.map(l=>l.d)).size<10,ok=BPARTS.filter(p=>!avoid.has(p)),fresh=ok.filter(p=>!mnTired(info,p)),ps=text||!fresh.length?ok:fresh,cand=[],ago=d=>Math.round((pd(today())-pd(d))/864e5);
+  const wst=mnPain(text)&&/腰|ヘルニア/.test(text),put=(ex,p)=>{if(cand.some(c=>c.id===ex.id)||(wst&&mnWaist.has(ex.id)))return;const it=mnPlan(ex,lite),h=mnHist(ex.id)[0];
+    cand.push({id:ex.id,name:ex.name,part:p,load:mnTxt(it,ex).replace(/ × \d+セット$/,''),last:h?ago(h.d):null,mps:ex.type==='c'?it.min:(mnSec({...it,s:1},ex)-90)/60})};
+  // 文章に種目名が出てきたら、その種目を必ず候補に入れる
+  if(text){const t=text.normalize('NFKC');for(const e of allEx())if(ps.includes(e.part)&&!/左腕|右腕/.test(e.name)&&e.name.normalize('NFKC').replace(/\(.*?\)/g,'').split('/').some(n=>n.trim().length>=3&&t.includes(n.trim())))put(e,e.part)}
+  for(const p of ps)for(const c of mnCands(p,newbie).slice(0,8))put(c.ex,p);
+  const q={min,lite:lite?1:0,parts:ps.map(p=>({p,ago:info[p].ago,share:Math.round(info[p].share*100)/100})),cand:cand.slice(0,60)};
+  if(text)q.text=text;
+  if(me){const from=addDays(today(),-28),L=S.logs.filter(l=>l.d>=from).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,80);
+    q.me={bw:S.bw||0,ht:S.ht||0,sex:S.sex||'',age:S.age||0,days:new Set(S.logs.filter(l=>l.d>=from).map(l=>l.d)).size,goals:S.goals.filter(g=>!g.done).slice(0,6).map(g=>goalState(g).title+(g.due?`（${ago(g.due)*-1}日後まで）`:'')),
+      logs:L.map(l=>{const e=exById(l.ex);return e?`${agoT(ago(l.d))} ${e.name} ${e.type==='w'||e.type==='b'?`${+l.w>0?l.w+'kg':'自重'}×${+l.r||0}回×${+l.s||1}`:e.type==='t'?`${+l.sec||0}秒×${+l.s||1}`:`${+l.min||0}分`}`:''}).filter(Boolean)}}
+  return q;
 }
+// 相談の内容に合わせた重さと回数。重さは必ず本人の実績から計算し、AIには決めさせない
+function mnMode(it,ex,mode){
+  if(ex.type!=='w'||/^hinge/.test(mgOf(ex.id).g)||(mode!=='heavy'&&mode!=='highrep'))return it;
+  const x=mnHist(ex.id)[0],g=mgOf(ex.id),st=mnStep(ex,it.w),lo=mnFree(ex)?20:st,ago=x?Math.round((pd(today())-pd(x.d))/864e5):99,fl=S.feel&&S.feel[ex.id];
+  if(mode==='heavy'){if(!g.c||!x||ago>=21||x.w<=0||(fl&&fl.d===x.d&&fl.v==='hard'))return it;
+    const w=Math.min(Math.floor(x.v/(1+5/30)/st)*st,x.w+Math.max(st,Math.floor(x.w*.1/st)*st));if(w<=it.w||w<lo)return it;
+    it.w=Math.round(w*100)/100;it.r=5;it.why=`前回は${x.w}kg×${x.r}回（${agoT(ago)}）。重さを優先して回数は少なめ`;return it}
+  const e=mnE1(it.w,it.r),r=ex.part==='腹'?20:15;if(it.r>=r)return it;const w=Math.min(it.w,Math.max(lo,Math.floor(e/(1+r/30)/st)*st));
+  if(w*(1+r/30)>e*1.05)return it;it.w=Math.round(w*100)/100;it.r=r;it.why=(x?`前回は${x.w}kg×${x.r}回（${agoT(ago)}）`:'初めての種目なので軽めに推定')+'。軽くして回数を多めに';return it}
 // AIの答えを点検してメニューにする。一覧にない種目・同じ動きの重なり・避けたい部位は捨て、時間に収める
 function mnFromAI(q,j,min,lite,avoid){
+  if(j.mode==='light'||mnPain(q.text))lite=true; // 痛みの話がある時は必ず軽めに
+  const no=new Set([...avoid,...(Array.isArray(j.avoid)?j.avoid:[]).filter(p=>BPARTS.includes(p))]);
   const ok=new Set(q.cand.map(c=>c.id)),used=new Set(),items=[],budget=(min-5)*60+60;let t=0;
-  for(const a of Array.isArray(j.items)?j.items:[]){const ex=a&&ok.has(a.id)&&exById(a.id);if(!ex||avoid.has(ex.part))continue;const g=mgOf(ex.id).g||ex.id;if(used.has(g))continue;
-    const it=mnPlan(ex,lite);if(ex.type!=='c')it.s=Math.min(lite?3:4,Math.max(2,Math.round(+a.sets)||3));
+  for(const a of Array.isArray(j.items)?j.items:[]){const ex=a&&ok.has(a.id)&&exById(a.id);if(!ex||no.has(ex.part))continue;const g=mgOf(ex.id).g||ex.id;if(used.has(g))continue;
+    const it=lite?mnPlan(ex,true):mnMode(mnPlan(ex,false),ex,j.mode);if(ex.type!=='c')it.s=Math.min(lite?3:4,Math.max(2,Math.round(+a.sets)||3));
     while(it.s>2&&t+mnSec(it,ex)>budget)it.s--;if(t+mnSec(it,ex)>budget)continue;
     it.tip=String(a.tip||'').slice(0,50);used.add(g);items.push(it);t+=mnSec(it,ex)}
   for(const it of items){const ex=exById(it.e);if(!lite&&ex.type!=='c'&&it.s<4&&t<budget-360){t-=mnSec(it,ex);it.s++;t+=mnSec(it,ex)}}
-  if(items.length<2||t<budget*.45)return null;
+  if(!items.length||(!q.text&&(items.length<2||t<budget*.45)))return null;
   const ps=[...new Set(items.map(i=>exById(i.e).part))],{info}=balInfo();
-  return{d:today(),m:min,lt:lite?1:0,av:[...avoid],parts:ps,items,ai:1,adv:String(j.advice||'').slice(0,120),note:ps.map(p=>info[p].ago==null?`${p}はまだ記録なし`:`${p}は${info[p].ago}日空き`).join('・')};
+  return{d:today(),m:min,lt:lite?1:0,av:[...avoid],parts:ps,items,ai:1,adv:String(j.advice||'').slice(0,300),pain:mnPain(q.text)?1:0,wst:mnPain(q.text)&&/腰|ヘルニア/.test(q.text)?1:0,note:ps.map(p=>info[p].ago==null?`${p}はまだ記録なし`:info[p].ago<=1?`${p}は${agoT(info[p].ago)}もやっています`:`${p}は${info[p].ago}日空き`).join('・')};
 }
 let mnBusy=false;
+$('mnme').checked=!!S.aime;$('mnme').addEventListener('change',()=>{S.aime=$('mnme').checked?1:0;save()});
 $('mnai').addEventListener('click',async()=>{
   if(mnBusy)return;if(!mnMin){toast('今日の時間を選んでください');return}
-  const min=mnMin,lite=mnLite,av=new Set(mnAvoid),q=mnAsk(min,lite,av);if(q.cand.length<2){toast('全部の部位を避けると作れません');return}
+  if(S.age&&S.age<18){toast('AIは18歳以上の方だけ使えます');return}
+  const text=$('mntx').value.trim().slice(0,300);
+  if(S.aime==null){S.aime=await ask('体重・身長・年齢・性別・目標・直近4週間の記録も、GoogleのAIに伝えますか？\n伝えると、あなたに合った答えになりやすくなります。あとから変えられます。','伝える','伝えない')?1:0;save();$('mnme').checked=!!S.aime}
+  const min=mnMin,lite=mnLite,av=new Set(mnAvoid),q=mnAsk(min,lite,av,text,!!S.aime);if(q.cand.length<2){toast('全部の部位を避けると作れません');return}
   const b=$('mnai'),lb=b.textContent;mnBusy=true;b.disabled=true;b.textContent='AIが考えています…（最大1分）';let m=null,msg='';
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),60000);
   try{
@@ -2494,7 +2524,7 @@ $('mnout').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!S.menu)return;const M=S.menu;
   if(b.dataset.fe){const it=M.items[+b.dataset.i];S.feel=S.feel||{};S.feel[it.e]={d:M.d,v:b.dataset.fe};save();renderMenu();toast('次回の重さに反映します');return}
   if(b.dataset.sw){const i=+b.dataset.sw,cur=exById(M.items[i].e),inUse=new Set(M.items.filter((_,k)=>k!==i).map(x=>mgOf(x.e).g||x.e)),ids=new Set(M.items.map(x=>x.e)),sk=M.items[i].sk||[M.items[i].e];
-    const cs=mnCands(cur.part,new Set(S.logs.map(l=>l.d)).size<10).filter(c=>!inUse.has(c.g)&&!ids.has(c.ex.id)),n=cs.find(c=>!sk.includes(c.ex.id))||cs[0];
+    const cs=mnCands(cur.part,new Set(S.logs.map(l=>l.d)).size<10).filter(c=>!inUse.has(c.g)&&!ids.has(c.ex.id)&&!(M.wst&&mnWaist.has(c.ex.id))),n=cs.find(c=>!sk.includes(c.ex.id))||cs[0];
     if(!n){toast('この部位の別の種目がありません');return}
     const it=mnPlan(n.ex,!!M.lt);it.sk=cs.some(c=>!sk.includes(c.ex.id))?sk.concat(n.ex.id):[n.ex.id];M.items[i]=it;save();renderMenu();return}
   if(b.dataset.go){const it=M.items[+b.dataset.go],ex=exById(it.e);if(!exUsable(ex.id)){toast('この種目は今の種目一覧にありません');return}
