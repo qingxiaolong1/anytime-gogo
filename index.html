@@ -422,7 +422,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <div id="plate" class="plate hide"></div>
     <div class="pv"><div><div class="muted">この記録の戦闘力</div><div class="muted" id="pvn"></div></div><b id="pvv">0</b></div>
     <p class="muted" id="locknote" style="margin:10px 0 0;font-size:12px"></p>
-    <button id="ladd" style="width:100%;margin-top:8px">記録する</button>
+    <div class="hpw" id="laddw" style="margin-top:8px"><button id="ladd" style="width:100%">記録する</button></div>
     <button class="ghost hide" id="lcancel" style="width:100%;margin-top:8px">修正をやめる</button>
   </div>
   <div class="card">
@@ -679,6 +679,8 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <p class="muted" style="margin:0">「自動」はスマホのダークモード設定に合わせます。</p>
   </div>
   <div class="card">
+    <div class="chd"><h2>タップの振動</h2><div class="seg" id="hpseg"><button data-h="1">オン</button><button data-h="0">オフ</button></div></div>
+    <p class="muted" style="margin:0 0 14px;font-size:12px">「記録する」などを押した時に短く振動します。iPhoneはiOS 18以降で、機種や設定によって鳴らないことがあります。</p>
     <div class="chd"><h2>休憩タイマー</h2><div class="seg" id="rseg"><button data-s="0">なし</button><button data-s="60">60秒</button><button data-s="90">90秒</button><button data-s="120">2分</button><button data-s="180">3分</button></div></div>
     <p class="muted" style="margin:0">筋トレを記録すると自動でカウントダウンが始まり、終わると音と振動で知らせます。</p>
   </div>
@@ -776,6 +778,15 @@ nav button svg{width:24px;height:24px;fill:currentColor;margin-bottom:3px}
 nav button.on{color:var(--pri)}
 html{overscroll-behavior-y:contain}
 .howb{flex:none;min-height:40px;padding:0 12px;font-size:14px;gap:5px;background:var(--tint);color:var(--pri);border:2px solid var(--pri);white-space:nowrap}
+/* 長押しの吹き出し */
+#lexbtn,.exr,#llist li[data-ed],.mni .top{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.lpd{transform:scale(.96);transition:transform .38s ease}
+#lpdlg{position:fixed;inset:0;z-index:45;background:#0007;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+#lpbox{position:absolute;box-sizing:border-box;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:12px 14px;box-shadow:0 10px 34px #0006;cursor:pointer;overflow:hidden;animation:lpin .22s cubic-bezier(.2,1.4,.4,1)}
+@keyframes lpin{from{opacity:0;transform:scale(.8)}}
+#lpbox svg{display:block;max-height:34vh}#lpbox p{margin:4px 0 0;font-size:13px;line-height:1.5}
+.hpw{position:relative}.hpt{position:absolute;inset:0;width:100%!important;height:100%!important;min-height:0;margin:0;padding:0;opacity:0;z-index:1;cursor:pointer;touch-action:manipulation}
+#hpk{position:fixed;left:0;bottom:0;opacity:0;pointer-events:none;z-index:-1}
 #howdlg{position:fixed;inset:0;z-index:46;background:#0008;display:flex;align-items:flex-end;justify-content:center}
 .hwbox{background:var(--bg);width:100%;max-width:560px;max-height:calc(94vh - env(safe-area-inset-top));border-radius:18px 18px 0 0;display:flex;flex-direction:column}
 .hwhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:14px 16px 10px;border-bottom:1px solid var(--line)}.hwhead b{font-size:17px;line-height:1.35;display:block}
@@ -908,6 +919,9 @@ html{overscroll-behavior-y:contain}
     <ul class="logs" id="pmlog"></ul>
   </div>
 </div>
+<div id="lpdlg" class="hide"><div id="lpbox" class="hpw" role="button" tabindex="0" aria-label="正しいやり方をくわしく見る">
+  <b id="lpn" style="font-size:15px"></b><svg id="lpsvg" width="100%" aria-hidden="true"></svg><p id="lpj" style="font-weight:700"></p><p id="lpm" class="muted"></p><p style="color:var(--pri);font-weight:700">タップでくわしく見る</p>
+</div></div>
 <div id="howdlg" class="hide" role="dialog" aria-modal="true" aria-labelledby="howttl">
   <div class="hwbox">
     <div class="hwhead"><div style="min-width:0"><b id="howttl"></b><div class="muted" id="howj" style="font-size:13px"></div></div><button class="ghost" id="howclose" style="min-height:38px;padding:2px 12px;flex:none">閉じる</button></div>
@@ -1009,11 +1023,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.26.0';
+const BUILD='2.27.0';
 async function checkUpdate(pull){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(pull&&['mntx','txin'].some(x=>$(x)&&$(x).value.trim())){toast('新しい版があります。書きかけの文章を使い終わったら、もう一度引っ張ってください');return true}if(!pull&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]);return true}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.27.0','12/25',['種目名を長押しすると、やり方の動く絵を吹き出しで見られるように','「記録する」などを押した時の振動を追加（設定でオフにできます）']],
  ['2.26.0','12/25',['ジムにいるのに記録できない時、その場で位置情報を取り直して記録できるように']],
  ['2.25.0','12/25',['ケーブルでできる種目を15個追加（正しいやり方つき）']],
  ['2.24.0','12/25',['「今日のメニュー」に「エニタイム猿投店モード」を追加（猿投店にチェックイン中だけ選べます）']],
@@ -1613,6 +1628,61 @@ const closeHow=()=>{hw=null;$('howdlg').classList.add('hide')};
 $('howbtn').addEventListener('click',()=>openHow($('lex').value));$('howclose').addEventListener('click',closeHow);
 $('howdlg').addEventListener('click',e=>{if(e.target.id==='howdlg')closeHow()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&hw)closeHow()});
 $('howplay').addEventListener('click',()=>{hw.play=!hw.play;howLab()});$('howslow').addEventListener('click',()=>{hw.slow=!hw.slow;howLab()});
+// ---------- 振動 ----------
+// iPhoneのブラウザには振動の機能がなく、スイッチ部品に指で直接触れた時だけ鳴る。ボタンの上に透明なスイッチを重ねて、押した動きはボタンへ渡す
+const hpOn=()=>S.hap!==0,hpIOS=(/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1))&&'switch' in HTMLInputElement.prototype;
+const hpSw=()=>{const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.setAttribute('aria-hidden','true');i.tabIndex=-1;return i};
+function hpSet(){
+  for(const b of $('hpseg').children)b.classList.toggle('on',(b.dataset.h==='1')===hpOn());
+  for(const [w,fn] of [['laddw',()=>$('ladd').click()],['lpbox',()=>lpGo()]]){const o=$(w).querySelector('.hpt'),need=hpIOS&&hpOn();
+    if(!need){if(o)o.remove();continue}if(o)continue;
+    const i=hpSw();i.className='hpt';i.addEventListener('click',e=>{e.stopPropagation();fn()});$(w).append(i)}
+}
+// 指で触れた瞬間以外の振動：Androidと、iOS 18〜26.4だけで鳴る（ほかの機種では何も起きない）
+function hpTick(){if(!hpOn())return;try{if(navigator.vibrate){navigator.vibrate(12);return}
+  if(hpIOS){let l=$('hpk');if(!l){l=document.createElement('label');l.id='hpk';l.setAttribute('aria-hidden','true');l.append(hpSw());document.body.append(l)}l.click()}}catch(e){}}
+$('hpseg').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;S.hap=+b.dataset.h;save();hpSet();if(navigator.vibrate)hpTick()});
+if(!hpIOS&&navigator.vibrate)$('laddw').addEventListener('click',hpTick);
+// ---------- 種目名の長押しで、やり方の吹き出し ----------
+let lp=null,lpT=0,lpEl=null,lpX=0,lpY=0,lpSkip=false;
+function lpFind(t){ // 長押しされた場所の種目
+  if(!t||!t.closest)return null;let e,id='';
+  if(e=t.closest('#lexbtn'))id=$('lex').value;
+  else if(t.closest('button'))return null;
+  else if(e=t.closest('#exlist .exr'))id=e.dataset.id;
+  else if(e=t.closest('#llist li[data-ed]')){const l=S.logs.find(x=>x.id===e.dataset.ed);id=l&&l.ex}
+  else if(e=t.closest('#mnout .mni .top')){const b=e.querySelector('[data-how]');id=b&&b.dataset.how}
+  return e&&id&&exById(id)&&howHas(id)?{el:e,id}:null;
+}
+const lpStop=()=>{clearTimeout(lpT);if(lpEl){lpEl.classList.remove('lpd');lpEl=null}};
+function lpOpen(id,el){
+  const x=HOWTO.X[id],ex=exById(id);if(!x||!ex)return;
+  const q=el.getBoundingClientRect(),b=$('lpbox'),W=innerWidth,H=innerHeight,w=Math.min(340,W-32);
+  lp={id,t0:0,at:Date.now()};lpSkip=true;const cur=lp;
+  $('lpn').textContent=ex.name;$('lpj').textContent=x.j;$('lpm').textContent='効く所：'+x.m;$('lpsvg').setAttribute('viewBox',HOWTO.vb(id));
+  $('lpsvg').innerHTML=HOWTO.svg(id,0).html;$('lpdlg').classList.remove('hide');
+  b.style.width=w+'px';b.style.left=Math.max(16,Math.min(W-w-16,q.left+q.width/2-w/2))+'px';
+  const h=b.offsetHeight,below=q.bottom+8+h<=H-12,above=q.top-8-h>=12;
+  b.style.top=(below?q.bottom+8:above?q.top-8-h:Math.max(12,(H-h)/2))+'px';b.style.transformOrigin=below?'50% 0':above?'50% 100%':'50% 50%';
+  hpTick();
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){$('lpsvg').innerHTML=HOWTO.svg(id,.5).html;return}
+  requestAnimationFrame(function go(n){if(lp!==cur)return;if(!lp.t0)lp.t0=n;$('lpsvg').innerHTML=HOWTO.svg(id,(n-lp.t0)/HOWTO.dur(id)).html;requestAnimationFrame(go)});
+}
+function lpClose(){lp=null;$('lpdlg').classList.add('hide')}
+function lpGo(){if(!lp||Date.now()-lp.at<350)return;const id=lp.id;lpClose();openHow(id)}
+document.addEventListener('pointerdown',e=>{lpSkip=false;lpStop();if(lp||e.button||e.isPrimary===false)return;
+  const h=lpFind(e.target);if(!h)return;lpX=e.clientX;lpY=e.clientY;lpEl=h.el;h.el.classList.add('lpd');lpT=setTimeout(async()=>{try{await loadHow()}catch(x){}if(lpEl!==h.el)return;lpStop();if(window.HOWTO)lpOpen(h.id,h.el)},400);loadHow().catch(()=>{})});
+document.addEventListener('pointermove',e=>{if(lpEl&&Math.hypot(e.clientX-lpX,e.clientY-lpY)>10)lpStop()});
+for(const k of['pointerup','pointercancel'])document.addEventListener(k,lpStop);
+document.addEventListener('scroll',lpStop,true);
+// 吹き出しが出ている間は、置いたままの指で画面を動かさない。指を離した時の「タップ」も無視する
+document.addEventListener('touchmove',e=>{if(lp){if(e.cancelable)e.preventDefault();e.stopImmediatePropagation()}},{capture:true,passive:false});
+document.addEventListener('click',e=>{if(lpSkip){lpSkip=false;e.preventDefault();e.stopImmediatePropagation()}},true);
+document.addEventListener('contextmenu',e=>{if(lp||lpFind(e.target))e.preventDefault()});
+$('lpdlg').addEventListener('click',e=>{if(!lp||Date.now()-lp.at<350)return;$('lpbox').contains(e.target)?lpGo():lpClose()});
+$('lpbox').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();lpGo()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&lp)lpClose()});
+hpSet();
 function openPicker(){exPart=$('lpart').value||'';$('exq').value='';drawPicker();$('exsheet').classList.remove('hide');setTimeout(()=>{$('exlist').scrollTop=0},0)}
 function drawPicker(){
   const chips=[['','すべて'],['★','お気に入り'],...PARTS.map(p=>[p,p])];
@@ -1986,6 +2056,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-snap
   if(!await ask(`「${x.label}」の状態に戻しますか？今のデータは置き換わります（戻す前の状態も自動保存に残ります）。`,'戻す'))return;
   try{const o=JSON.parse(x.js);dailyLocal();S=Object.assign(def(),o);S.pv=Object.assign({chart:true,time:true,detail:true},S.pv);localStorage.setItem(KEY,JSON.stringify(S));pushSoon();render();renderSet();toast('戻しました')}catch(err){toast('戻せませんでした')}});
 function renderSet(){
+  hpSet();
   $('sg').value=S.group||'';for(const k of['chart','time','detail','bw'])$('pv'+k).checked=!!S.pv[k];$('sn').value=S.name;$('sbw').value=S.bw;$('rqlist').innerHTML=reqHTML(()=>true)||'<li class="muted">申請はまだありません</li>';$('strad').textContent=`チェックインと記録は、公式の店舗データの位置から${R('radius')}m以内でできます（位置が未確認の店舗は${R('radius2')}m）。GPSの誤差は50mまで考慮します。`;$('sfee').value=+S.fee>0?S.fee:'';$('sfeenote').textContent=storeFee?`店舗データの料金：${yen(storeFee)}（空欄ならこの金額で計算）`:'この店舗の料金はまだ店舗データにありません。入力すると1回あたりの金額が出ます。';
   if(S.store){$('stn').value=S.store.name||'';$('ststat').textContent=`登録済み：${S.store.name||'店舗'}`}
   $('sht').value=S.ht||170;$('ssex').value=S.sex||'';$('sage').value=S.age||'';$('sact').value=String(S.act||1.55);
