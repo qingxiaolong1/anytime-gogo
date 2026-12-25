@@ -903,8 +903,9 @@ const EX=[
 ['dl','デッドリフト','背中','w',0.75],['hdl','ハーフデッドリフト（ラックプル）','背中','w',0.6],['lpd','ラットプルダウン','背中','w',1.3],['chin','懸垂（チンニング）','背中','b',0.55,1.0],
 ['bor','ベントオーバーロウ','背中','w',1.0],['odr','ワンハンドダンベルロウ','背中','w',1.2],['sro','シーテッドロウ（ケーブル／マシン）','背中','w',1.3],
 ['tbr','Tバーロウ','背中','w',1.0],['pul','プルオーバー','背中','w',1.3],['bex','バックエクステンション','背中','b',0.5,0.5],['shr','シュラッグ','背中','w',0.7],
-['ohp','ショルダープレス（バーベル）','肩','w',1.3],['dsp','ダンベルショルダープレス（2個合計kg）','肩','w',1.3],['msp','ショルダープレス（マシン）','肩','w',1.1],
+['ohp','ショルダープレス（バーベル）','肩','w',1.3],['c_mxy8qbutum85j','ミリタリープレス','肩','w',1.3],['dsp','ダンベルショルダープレス（2個合計kg）','肩','w',1.3],['msp','ショルダープレス（マシン）','肩','w',1.1],
 ['sr','サイドレイズ（2個合計kg）','肩','w',2.2],['fr','フロントレイズ','肩','w',2.0],['rr','リアレイズ／リアデルト','肩','w',2.0],
+['c_mxzxkd97hw9cz','ケーブルサイドレイズ(左腕)','肩','w',2.2],['c_mxzxl1ros2y13','ケーブルサイドレイズ(右腕)','肩','w',2.2],
 ['ur','アップライトロウ','肩','w',1.5],['fp','フェイスプル','肩','w',1.5],
 ['sq','スクワット','脚','w',0.9],['ssq','スミスマシン・スクワット','脚','w',0.85],['lp','レッグプレス','脚','w',0.45],
 ['bsq','ブルガリアンスクワット','脚','b',1.3,0.8],['lun','ランジ','脚','b',1.1,0.7],['hsq','ハックスクワット','脚','w',0.7],
@@ -913,6 +914,7 @@ const EX=[
 ['cr','カーフレイズ','脚','w',0.7],['bwsq','自重スクワット','脚','b',0.5,0.7],
 ['bc','バーベルカール','腕','w',1.6],['dc','ダンベルカール（2個合計kg）','腕','w',1.8],['hc','ハンマーカール（2個合計kg）','腕','w',1.8],
 ['pc','プリーチャーカール','腕','w',1.7],['cc','ケーブルカール','腕','w',1.6],['tpd','トライセプス・プレスダウン','腕','w',1.5],
+['c_mxzxhw1q8y7o4','ケーブルオーバーヘッドエクステンション','腕','w',1.5],
 ['frp','フレンチプレス','腕','w',1.7],['sc','スカルクラッシャー','腕','w',1.6],['cgb','ナローベンチプレス','腕','w',1.1],['kb','キックバック','腕','w',2.2],
 ['crn','クランチ','腹','b',0.4,0.3],['ll','レッグレイズ','腹','b',0.5,0.35],['hlr','ハンギングレッグレイズ','腹','b',0.7,0.4],
 ['ar','アブローラー（腹筋ローラー）','腹','b',0.6,0.5],['ccr','ケーブルクランチ','腹','w',1.2],['amc','アブドミナル（マシン）','腹','w',0.5],['rto','ロータリートルソー（マシン）','腹','w',0.5],
@@ -942,11 +944,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.11.0';
+const BUILD='2.12.0';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.12.0','12/25',['種目に「ミリタリープレス」「ケーブルサイドレイズ(左腕・右腕)」「ケーブルオーバーヘッドエクステンション」を追加']],
  ['2.11.0','12/25',['ジムの判定を公式の店舗データだけにし、半径を50mに（位置が未確認の店舗は150m）','ポイントが増える修正はジムの中だけに。修正した記録には跡が残る','自分で追加した種目を廃止し、「申請→管理者が承認」で全員に追加される仕組みに','店舗の位置の修正や、そのほかの要望も申請できるように']],
  ['2.10.0','12/25',['チェックアウト時刻と滞在時間を追加（最後のトレーニング記録の10分後を自動でチェックアウトに）','マイページに直近・今月平均・今月合計の滞在時間を表示','マイページのトレーニング履歴を、直近3日＋過去は「年→月」のフォルダーに（日付をタップで開閉・行った日だけ）']],
  ['2.9.3','12/24',['軽微な修正の実施']],
@@ -1157,7 +1160,8 @@ function cloudInit(){
 // ---------- 種目 ----------
 const allEx=()=>{const o=rules().ex||{};return EX.map(a=>{const x=o[a[0]]||{};return{id:a[0],name:a[1],part:a[2],type:a[3],coef:typeof x.c==='number'?x.c:a[4],bwr:typeof x.b==='number'?x.b:(a[5]||0)}}).concat(xexList())};
 // 申請→管理者の承認で全員に追加された種目（config/admin.xex）。以前の自作種目(S.custom)は過去の記録の表示にだけ使い、新しい記録には使えない
-const xexList=()=>Object.entries(S.xex||{}).filter(([,v])=>v&&v.n).map(([id,v])=>({id,name:String(v.n),part:v.p,type:v.t,coef:+v.c||1,bwr:+v.b||0,x:1}));
+const inEX=id=>EX.some(a=>a[0]===id);
+const xexList=()=>Object.entries(S.xex||{}).filter(([id,v])=>v&&v.n&&!inEX(id)).map(([id,v])=>({id,name:String(v.n),part:v.p,type:v.t,coef:+v.c||1,bwr:+v.b||0,x:1}));
 const exById=id=>allEx().find(e=>e.id===id)||(S.custom||[]).find(e=>e.id===id);
 const exUsable=id=>allEx().some(e=>e.id===id);
 // ---------- ポイントのルール（管理者が編集 → config/admin.rules） ----------
@@ -1465,7 +1469,7 @@ const IC={
  stairs:'<path d="M4 27h6v-5h6v-5h6v-5h6v-5"/>',
  figure:'<circle cx="16" cy="7" r="2.5"/><path d="M16 9.5v9M10 13h12M16 18.5l-4 8.5M16 18.5l4 8.5"/>'
 };
-const EXI={bp:'bench',ibp:'bench',smb:'bench',cgb:'bench',dbp:'db',idp:'db',dfl:'db',odr:'db',dsp:'db',sr:'db',fr:'db',rr:'db',dc:'db',hc:'db',kb:'db',
+const EXI={c_mxy8qbutum85j:'ohp',c_mxzxkd97hw9cz:'cable',c_mxzxl1ros2y13:'cable',c_mxzxhw1q8y7o4:'cable',bp:'bench',ibp:'bench',smb:'bench',cgb:'bench',dbp:'db',idp:'db',dfl:'db',odr:'db',dsp:'db',sr:'db',fr:'db',rr:'db',dc:'db',hc:'db',kb:'db',
  cpm:'machine',pec:'machine',lpd:'cable',sro:'cable',tbr:'barbell',msp:'machine',hsq:'machine',lp:'machine',lex:'machine',lc:'machine',add:'machine',abd:'machine',amc:'machine',rto:'machine',cr:'machine',
  cco:'cable',tpd:'cable',cc:'cable',fp:'cable',ccr:'cable',pul:'db',
  dl:'barbell',hdl:'barbell',rdl:'barbell',bor:'barbell',shr:'barbell',ur:'barbell',bc:'barbell',frp:'db',sc:'barbell',pc:'barbell',ht:'barbell',ohp:'ohp',
@@ -1702,9 +1706,11 @@ const RQK={ex:'種目の追加',st:'店舗の位置',ot:'その他'};
 function ensureReq(){
   if(!Array.isArray(S.rq))S.rq=[];
   if(!S.mg27){S.mg27=1; // 以前の自作種目は一覧から外し、自動で申請に回す（過去の記録とポイントはそのまま）
-    for(const c of (S.custom||[]))if(!S.rq.some(q=>q.eid===c.id))S.rq.push({id:rid(),ts:Date.now(),k:'ex',eid:c.id,n:String(c.name).slice(0,30),p:c.part,ty:c.type,c:+c.coef||1,m:'以前に自分で追加した種目'});
+    for(const c of (S.custom||[]))if(!inEX(c.id)&&!S.rq.some(q=>q.eid===c.id))S.rq.push({id:rid(),ts:Date.now(),k:'ex',eid:c.id,n:String(c.name).slice(0,30),p:c.part,ty:c.type,c:+c.coef||1,m:'以前に自分で追加した種目'});
     try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+  for(const q of S.rq)if(!q.s&&q.eid&&inEX(q.eid)){q.s='ok';q.r='標準の種目に追加'}
 }
+// （標準の種目に加わったものは、承認待ちから外す）
 function addReq(o){
   ensureReq();
   if(!gid()){toast('申請するには、設定で「グループ合言葉」を入れてください');return false}
@@ -2635,7 +2641,7 @@ let qRows=[];
 const TYL={w:'重量×回数',b:'自重×回数',t:'秒数',c:'有酸素(分)'};
 function admReq(cfg){
   const seen=new Set(),rs=cfg.rqs||{};qRows=[];
-  for(const r of aRows)for(const q of (Array.isArray(r.x.rq)?r.x.rq:[])){if(!q||!q.id||!/^[a-z0-9]+$/i.test(q.id)||rs[q.id]||seen.has(q.id)||cfg.blocked.includes(r.id))continue;seen.add(q.id);qRows.push({q,who:cfg.names[r.id]||r.x.n||'名無し'})}
+  for(const r of aRows)for(const q of (Array.isArray(r.x.rq)?r.x.rq:[])){if(!q||!q.id||!/^[a-z0-9]+$/i.test(q.id)||rs[q.id]||(q.eid&&inEX(q.eid))||seen.has(q.id)||cfg.blocked.includes(r.id))continue;seen.add(q.id);qRows.push({q,who:cfg.names[r.id]||r.x.n||'名無し'})}
   qRows.sort((a,b)=>(+a.q.ts||0)-(+b.q.ts||0));
   $('admqt').textContent=qRows.length?`申請(${qRows.length})`:'申請';
   $('admqw').innerHTML=qRows.map(({q,who},i)=>{const t=new Date(+q.ts||0);let b='';
