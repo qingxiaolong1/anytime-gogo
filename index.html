@@ -969,11 +969,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.17.0';
+const BUILD='2.17.1';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.17.1','12/25',['軽微な修正の実施']],
  ['2.17.0','12/25',['「今日のメニュー」で、悩みややりたいことを文章でAIに相談できるように']],
  ['2.16.0','12/25',['「今日のメニュー」に「AIに組んでもらう」を追加（1日3回まで）']],
  ['2.15.0','12/25',['ホームに「今日のメニュー」を追加（時間を選ぶと、直近の記録から部位・種目・重さ・回数を自動で決める）']],
@@ -2460,7 +2461,7 @@ $('mnch').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 $('mngo').addEventListener('click',()=>{if(!mnMin){toast('今日の時間を選んでください');return}const m=buildMenu(mnMin,mnLite,mnAvoid);if(!m){toast('全部の部位を避けると作れません');return}S.menu=m;save();renderMenu()});
 // AIに組んでもらう：種目の組み合わせとセット数だけを相談する。重さと回数はアプリの計算のまま
 const mnTired=(info,p)=>info[p].ago!=null&&info[p].ago<=1;
-const mnPain=t=>/痛|しびれ|痺れ|ケガ|怪我|けが|違和感/.test(t||''),mnWaist=new Set(['dl','hdl','rdl','bor','tbr','sq','bsq','bex','shr','ohp','c_mxy8qbutum85j','rt','rto','hlr']); // 腰に負担がかかりやすい種目
+const mnPain=t=>/痛|しびれ|痺れ|ケガ|怪我|けが|違和感/.test(t||''),mnWaist=new Set(['dl','hdl','rdl','bor','tbr','sq','bsq','bex','shr','ohp','c_mxy8qbutum85j','rt','rto','ll','hlr']); // 腰に負担がかかりやすい種目
 function mnAsk(min,lite,avoid,text,me){
   const {info}=balInfo(),newbie=new Set(S.logs.map(l=>l.d)).size<10,ok=BPARTS.filter(p=>!avoid.has(p)),fresh=ok.filter(p=>!mnTired(info,p)),ps=text||!fresh.length?ok:fresh,cand=[],ago=d=>Math.round((pd(today())-pd(d))/864e5);
   const wst=mnPain(text)&&/腰|ヘルニア/.test(text),put=(ex,p)=>{if(cand.some(c=>c.id===ex.id)||(wst&&mnWaist.has(ex.id)))return;const it=mnPlan(ex,lite),h=mnHist(ex.id)[0];
@@ -2493,6 +2494,14 @@ function mnFromAI(q,j,min,lite,avoid){
     const it=lite?mnPlan(ex,true):mnMode(mnPlan(ex,false),ex,j.mode);if(ex.type!=='c')it.s=Math.min(lite?3:4,Math.max(2,Math.round(+a.sets)||3));
     while(it.s>2&&t+mnSec(it,ex)>budget)it.s--;if(t+mnSec(it,ex)>budget)continue;
     it.tip=String(a.tip||'').slice(0,50);used.add(g);items.push(it);t+=mnSec(it,ex)}
+  // 時間が大きく余ったら、AIが選んだ部位→休めている部位の順に種目を足す（「〜だけ」と書いた人には、ほかの部位は足さない）
+  if(items.length&&t<budget*.8){const {info,order}=balInfo(),mine=[...new Set(items.map(i=>exById(i.e).part))],only=/だけ|のみ/.test(q.text||''),more=only?[]:order.filter(p=>!mine.includes(p)&&!no.has(p)&&!mnTired(info,p)&&p!=='腹'),n={};
+    const put=p=>{for(const c of q.cand){const ex=c.part===p&&exById(c.id);if(!ex||ex.type==='c')continue;const g=mgOf(ex.id).g||ex.id;if(used.has(g))continue;
+      const it=lite?mnPlan(ex,true):mnMode(mnPlan(ex,false),ex,j.mode);it.s=Math.min(it.s,3);if(t+mnSec(it,ex)>budget)continue;used.add(g);items.push(it);t+=mnSec(it,ex);n[p]=(n[p]||0)+1;return true}return false};
+    for(const p of mine)while(t<budget*.8&&items.filter(i=>exById(i.e).part===p).length<(only?6:3)&&put(p));
+    for(let k=0;k<3;k++)for(const p of more.slice(0,3))if(t<budget*.8)put(p);
+    // 腹は最後、足した腕はその前にまわす
+    const o=i=>{const p=exById(i.e).part;return p==='腹'?2:p==='腕'&&!mine.includes(p)?1:0};items.sort((a,b)=>o(a)-o(b))}
   for(const it of items){const ex=exById(it.e);if(!lite&&ex.type!=='c'&&it.s<4&&t<budget-360){t-=mnSec(it,ex);it.s++;t+=mnSec(it,ex)}}
   if(!items.length||(!q.text&&(items.length<2||t<budget*.45)))return null;
   const ps=[...new Set(items.map(i=>exById(i.e).part))],{info}=balInfo();
