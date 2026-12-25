@@ -222,6 +222,10 @@ header span{font-size:13px;color:var(--sub)}
 <!-- ===== ホーム ===== -->
 <style>
 .power{position:relative}
+.pwbar{display:flex;gap:10px;align-items:center;margin:12px 0 10px}.pwbar .seg{flex:none}.pwbar .seg button{min-height:38px}
+#mypage{flex:1;min-width:0;min-height:44px;padding:0 10px;background:var(--tint);color:var(--pri);border:2px solid var(--pri);font-size:16px;white-space:nowrap}
+.cinfo .l2{display:flex;flex-wrap:wrap;gap:0 10px;font-size:12px;color:var(--sub);min-height:18px}.cinfo i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.mabar{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin-top:2px;font-size:13px}.mabar label{display:inline-flex;align-items:center;gap:5px;min-height:34px;margin:0;font-size:13px;font-weight:700}.mabar input{width:18px;height:18px;margin:0;flex:none}.mabar .linkbtn{margin-left:auto;font-size:13px;min-height:34px;padding:0 4px}.mabar .maw{flex-basis:100%;font-size:12px}.mabar .maw:empty{display:none}
 /* マイページの演出：連続来店ランク（シルバー/ゴールド/プラチナ/ブラックゴールド部員）とサボり（幽霊・モノクロ） */
 #prof>.card:first-child{position:relative;overflow:hidden;transition:background .3s}
 #prof[data-tier]>.card:first-child .lbl,#prof[data-tier]>.card:first-child .ttl,#prof[data-tier]>.card:first-child .muted{color:var(--tsub)}
@@ -267,7 +271,7 @@ header span{font-size:13px;color:var(--sub)}
 .seg{display:flex;border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px}
 .seg button{min-height:32px;padding:0 10px;font-size:13px;background:transparent;color:var(--sub);border-radius:6px;font-weight:600}
 .seg button.on{background:var(--ink);color:var(--bg)}
-.chart{width:100%;min-height:120px;touch-action:manipulation}
+.chart{width:100%;min-height:120px;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}
 .chart svg{display:block;width:100%}
 .cinfo{font-size:13px;margin:6px 0 0;font-variant-numeric:tabular-nums}
 .ck{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink);margin:12px 0}
@@ -318,7 +322,11 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
     <div class="num" id="pw">0</div>
     <div class="ttl" id="ttl">ビギナー</div>
     <div class="wk" id="wk"></div>
-    <button class="ghost" id="mypage" style="width:100%;margin-top:12px">マイページを見る</button>
+    <div class="pwbar"><button id="mypage"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c.8-4 4-6 8-6s7.2 2 8 6"/></svg>マイページ</button><div class="seg" id="crng"><button data-n="30" class="on">1ヶ月</button><button data-n="90">3ヶ月</button></div></div>
+    <div class="chart" id="chart" data-h="104" style="min-height:0"></div>
+    <p class="cinfo" id="cinfo"></p>
+    <div class="mabar"><label style="color:#f08c00"><input type="checkbox" value="5">5日線</label><label style="color:#16a34a"><input type="checkbox" value="25">25日線</label><label style="color:#a855f7"><input type="checkbox" value="75">75日線</label><button class="linkbtn" id="chq" aria-expanded="false" aria-controls="chqp">見方</button><div class="maw muted"></div></div>
+    <p class="muted hide" id="chqp" style="margin:4px 0 0;font-size:13px">赤＝上昇（陽線）、青＝下落（陰線）。指で横になぞると、その日の数字が出ます。5日線・25日線・75日線は、その日までの戦闘力の平均で、流れを見るための線です。下の灰色の棒はその日の運動量（出来高）。2日以上チェックインも記録もないと、2日目から1日ごとに戦闘力が2%ずつ下がります。</p>
   </div>
   <div class="card ci">
     <button id="ci">チェックイン</button>
@@ -356,12 +364,6 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
       <p class="muted" style="margin:6px 0 0;font-size:12px">1日3回まで。書いた文章と、種目・重さ・回数をGoogleのAIに送ります。名前と店舗はアプリからは送りません。内容はGoogleのサービス改善に使われ、人が読むことがあるので、名前や連絡先は書かないでください。</p>
     </div>
     <div id="mnout"></div>
-  </div>
-  <div class="card">
-    <div class="chd"><h2>戦闘力チャート</h2><div class="seg" id="crng"><button data-n="30" class="on">1ヶ月</button><button data-n="90">3ヶ月</button></div></div>
-    <div class="chart" id="chart"></div>
-    <p class="cinfo" id="cinfo"></p>
-    <p class="muted" style="margin:6px 0 0">赤＝上昇（陽線）、青＝下落（陰線）。下の灰色の棒はその日の運動量（出来高）。2日以上チェックインも記録もないと、2日目から1日ごとに戦闘力が2%ずつ下がります。</p>
   </div>
   <div class="card">
     <div class="chd"><h2>目標</h2><button class="ghost" id="gnew" style="min-height:34px;padding:0 12px;font-size:13px">＋目標を追加</button></div>
@@ -590,6 +592,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <div class="chd"><h2>戦闘力チャート</h2><div class="seg" id="prng"><button data-n="30" class="on">1ヶ月</button><button data-n="90">3ヶ月</button></div></div>
     <div class="chart" id="pchart"></div>
     <p class="cinfo" id="pcinfo"></p>
+    <div class="mabar"><label style="color:#f08c00"><input type="checkbox" value="5">5日線</label><label style="color:#16a34a"><input type="checkbox" value="25">25日線</label><label style="color:#a855f7"><input type="checkbox" value="75">75日線</label><div class="maw muted"></div></div>
   </div>
   <div class="card">
     <h2>トレーニング履歴</h2>
@@ -969,11 +972,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.17.1';
+const BUILD='2.18.0';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.18.0','12/25',['戦闘力チャートをホームの一番上に統合','チャートを指でなぞると、その日の戦闘力が見られるように','移動平均線（5日・25日・75日）を追加']],
  ['2.17.1','12/25',['軽微な修正の実施']],
  ['2.17.0','12/25',['「今日のメニュー」で、悩みややりたいことを文章でAIに相談できるように']],
  ['2.16.0','12/25',['「今日のメニュー」に「AIに組んでもらう」を追加（1日3回まで）']],
@@ -1259,11 +1263,19 @@ function weekChg(s){const ws=weekStart();let base=0;for(const x of s){if(x[0]<ws
 const hm=ts=>{const t=new Date(ts);return String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')};
 const sgn=n=>(n>0?'+':n<0?'−':'±')+fmt(Math.abs(n));
 const UP='#e5383b',DN='#2f6fdf';
-function drawChart(el,info,data){
-  el._d=data;el._info=info;
+// 移動平均線：終値のN日平均。N日分たまるまでは線を出さない
+const MAS=[[5,'#f08c00'],[25,'#16a34a'],[75,'#a855f7']],maOn=n=>(S.ma||[5]).includes(n);
+function maOf(full,n){const o=[];let t=0;for(let i=0;i<full.length;i++){t+=full[i][2];if(i>=n)t-=full[i-n][2];o.push(i>=n-1?t/n:null)}return o}
+function drawChart(el,info,data,full){
+  el._d=data;el._info=info;full=full||data;
+  const mb=el.parentNode.querySelector('.mabar');
+  if(mb){mb.classList.toggle('hide',!data.length);mb.querySelectorAll('input').forEach(c=>c.checked=maOn(+c.value));
+    const w=(S.ma?MAS:[]).filter(([n])=>maOn(n)&&full.length<n).map(([n])=>`${n}日線はあと${n-full.length}日`);mb.querySelector('.maw').textContent=w.length?w.join('・')+'で表示されます':''}
   if(!data.length){el.innerHTML='<p class="muted">記録やチェックインをするとチャートが表示されます</p>';info.textContent='';return}
-  const W=el.clientWidth||340,H=170,VH=36,R=46,n=data.length,slot=Math.min(22,(W-R)/n),bw=Math.max(2,slot*.62);
-  let hi=Math.max(...data.map(x=>Math.max(x[1],x[2]))),lo=Math.min(...data.map(x=>Math.min(x[1],x[2])));
+  const W=el.clientWidth||340,H=+el.dataset.h||170,VH=H<150?26:36,R=46,n=data.length,slot=Math.min(22,(W-R)/n),bw=Math.max(2,slot*.62),off=full.length-n;
+  el._ma=MAS.filter(([k])=>maOn(k)&&full.length>=k).map(([k,c])=>({k,c,v:maOf(full,k).slice(off)}));
+  const mv=el._ma.flatMap(m=>m.v.filter(v=>v!=null));
+  let hi=Math.max(...data.map(x=>Math.max(x[1],x[2])),...mv),lo=Math.min(...data.map(x=>Math.min(x[1],x[2])),...mv);
   if(hi===lo){hi+=10;lo=Math.max(0,lo-10)}const pad=(hi-lo)*.08;hi+=pad;lo=Math.max(0,lo-pad);
   const y=v=>6+(H-12)*(1-(v-lo)/(hi-lo)),vmax=Math.max(1,...data.map(x=>x[3])),cx=i=>i*slot+slot/2;
   let g='';
@@ -1272,6 +1284,8 @@ function drawChart(el,info,data){
     g+=`<rect x="${cx(i)-bw/2}" y="${t}" width="${bw}" height="${Math.max(1.5,b-t)}" fill="${col}"/>`;
     if(vh>0)g+=`<rect x="${cx(i)-bw/2}" y="${H+VH-vh}" width="${bw}" height="${vh}" style="fill:var(--bar)"/>`;
   });
+  for(const m of el._ma){const pt=m.v.map((v,i)=>v==null?null:[cx(i),y(v)]).filter(Boolean);
+    g+=pt.length>1?`<polyline points="${pt.map(q=>q.map(z=>z.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${m.c}" stroke-width="1.8" stroke-linejoin="round"/>`:pt.length?`<circle cx="${pt[0][0]}" cy="${pt[0][1]}" r="2.5" fill="${m.c}"/>`:''}
   const last=data[n-1][2],ly=y(last),md=s=>s.slice(5).replace('-','/');
   g+=`<line x1="0" x2="${W-R+2}" y1="${ly}" y2="${ly}" style="stroke:var(--ax)" stroke-dasharray="3 3"/>`;
   g+=`<text x="${W}" y="${ly+4}" text-anchor="end" font-size="11" style="fill:var(--ink)" font-weight="700">${fmt(last)}</text>`;
@@ -1281,16 +1295,29 @@ function drawChart(el,info,data){
   // 日付ラベル：重ならないよう、右端のラベルは最低70px離す（1日分だけなら1つ）
   g+=`<text x="0" y="${H+VH+14}" font-size="10" style="fill:var(--ax)">${md(data[0][0])}</text>`;
   if(n>1)g+=`<text x="${Math.min(Math.max(cx(n-1)+bw/2,72),W-R)}" y="${H+VH+14}" text-anchor="end" font-size="10" style="fill:var(--ax)">${md(data[n-1][0])}</text>`;
-  g+=`<rect id="${el.id}-sel" x="0" y="0" width="${slot}" height="${H+VH}" fill="#5b2fc9" opacity="0" />`;
+  g+=`<rect class="csel" x="0" y="0" width="${slot}" height="${H+VH}" fill="#5b2fc9" opacity="0" />`;
+  // なぞった時の十字線と、その日の戦闘力の札
+  g+=`<g class="cx" style="display:none"><line class="cv" y1="0" y2="${H+VH}" style="stroke:var(--pri)"/><line class="ch" x1="0" x2="${W-R+2}" style="stroke:var(--pri)" stroke-dasharray="2 2"/><rect class="cb" x="${W-R+2}" width="${R-2}" height="18" rx="4" style="fill:var(--pri)"/><text class="ct" x="${W-3}" text-anchor="end" font-size="11" font-weight="700" fill="#fff"></text></g>`;
   el.innerHTML=`<svg viewBox="0 0 ${W} ${H+VH+18}" height="${H+VH+18}" role="img" aria-label="戦闘力のローソク足チャート">${g}</svg>`;
-  el._slot=slot;pick(el,n-1);
+  el._slot=slot;el._y=y;el._hh=H;pick(el,n-1);
 }
-function pick(el,i){
-  const d=el._d;if(!d||!d.length)return;i=Math.max(0,Math.min(d.length-1,i));const x=d[i],wd='日月火水木金土'[pd(x[0]).getDay()];
-  el._info.textContent=`${x[0].slice(5).replace('-','/')}（${wd}） 始値 ${fmt(x[1])} → 終値 ${fmt(x[2])}（${sgn(x[2]-x[1])}）・運動 ${fmt(x[3])}pt`;
-  const r=document.getElementById(el.id+'-sel');if(r){r.setAttribute('x',i*el._slot);r.setAttribute('opacity','.08')}
+function pick(el,i,cross){
+  const d=el._d;if(!d||!d.length)return;i=Math.max(0,Math.min(d.length-1,i));el._i=i;const x=d[i],wd='日月火水木金土'[pd(x[0]).getDay()],c=x[2]-x[1],col=c>0?UP:c<0?DN:'var(--sub)',pc=x[1]>0&&c?`（${c>0?'+':c<0?'−':'±'}${Math.abs(c/x[1]*100).toFixed(1)}%）`:'';
+  const ma=(el._ma||[]).map(m=>`<span style="white-space:nowrap"><i style="background:${m.c}"></i>${m.k}日 ${m.v[i]==null?'—':fmt(Math.round(m.v[i]))}</span>`).join('');
+  el._info.innerHTML=`<b>${x[0].slice(5).replace('-','/')}（${wd}） ${fmt(x[2])}</b> <b style="color:${col}">${sgn(c)}${pc}</b><span class="l2"><span>始値 ${fmt(x[1])}・運動 ${fmt(x[3])}pt</span>${ma}</span>`;
+  const q=k=>el.querySelector(k),r=q('.csel');if(!r)return;r.setAttribute('x',i*el._slot);r.setAttribute('opacity','.08');
+  const g=q('.cx');g.style.display=cross?'':'none';
+  if(cross){const X=i*el._slot+el._slot/2,Y=el._y(x[2]),by=Math.max(0,Math.min(el._hh-18,Y-9));q('.cv').setAttribute('x1',X);q('.cv').setAttribute('x2',X);q('.ch').setAttribute('y1',Y);q('.ch').setAttribute('y2',Y);q('.cb').setAttribute('y',by);q('.ct').setAttribute('y',by+13);q('.ct').textContent=fmt(x[2])}
 }
-function bindChart(el){el.addEventListener('click',e=>{const b=el.getBoundingClientRect(),sv=el.querySelector('svg');if(!sv||!el._slot)return;const sc=(sv.viewBox.baseVal.width||b.width)/b.width;pick(el,Math.floor((e.clientX-b.left)*sc/el._slot))})}
+// 指でなぞると、その日の数字が追いかけて出る。縦方向の動きはページのスクロールのまま
+function bindChart(el){
+  let on=false;
+  const at=e=>{const b=el.getBoundingClientRect(),sv=el.querySelector('svg');if(!sv||!el._slot)return;const sc=(sv.viewBox.baseVal.width||b.width)/b.width,i=Math.max(0,Math.min(el._d.length-1,Math.floor((e.clientX-b.left)*sc/el._slot)));if(i!==el._i||el.querySelector('.cx').style.display==='none')pick(el,i,true)};
+  el.addEventListener('pointerdown',e=>{on=true;at(e)});
+  el.addEventListener('pointermove',e=>{if(on||e.pointerType==='mouse')at(e)});
+  for(const t of ['pointerup','pointercancel'])window.addEventListener(t,()=>{on=false});
+  el.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&el._d&&el._d.length)pick(el,el._d.length-1)});
+}
 // ---------- 滞在時間（チェックアウト＝チェックイン後に付けた最後のトレーニング記録の10分後） ----------
 // 保存はせず毎回計算する。家で後から付けた記録を数えないよう、前の記録から3時間以上空いたらその前で退店とみなす
 const OUT_MIN=10,STAY_GAP=3*36e5;
@@ -1436,7 +1463,7 @@ function renderHome(){
   const tci=S.checkins.filter(x=>x.d===today()).map(x=>x.st).filter(Boolean);
   if(!$('cis').dataset.busy)$('cis').textContent=tci.length?`今日：${tci.join('・')} にチェックイン済み（旅行先など別の店舗でもチェックインできます）`:S.store?`いつもの店舗：${S.store.name||'登録済み'}（全国どのエニタイムでもチェックインできます）`:'全国どのエニタイムでも、店内でチェックインできます';
   $('stk').textContent=streak();$('tci').textContent=S.checkins.length;$('tdp').textContent=fmt(dayPts(today()));
-  if(!$('home').classList.contains('hide'))drawChart($('chart'),$('cinfo'),sr.slice(-cN));
+  if(!$('home').classList.contains('hide'))drawChart($('chart'),$('cinfo'),sr.slice(-cN),sr);
   try{renderSeason()}catch(e){}
   renderStay();try{if(S.menu&&S.menu.d===today()&&!mnMin){mnMin=S.menu.m;mnLite=!!S.menu.lt;mnAvoid=new Set(S.menu.av||[])}renderMenu()}catch(e){console.warn(e)}
 }
@@ -2646,8 +2673,8 @@ function renderProf(){
   $('ptier').classList.toggle('hide',!tr);$('ptier').textContent=tr?tr.label:'';
   const t=new Date(r.t||Date.now());$('pupd').textContent=r.me?'今':`${t.getMonth()+1}/${t.getDate()} ${hm(r.t)}`;
   const cd=(r.cd||[]).map(x=>String(x).split(',')).filter(a=>a.length===4).map(a=>[a[0],+a[1]||0,+a[2]||0,+a[3]||0]);
-  if(r.cd)drawChart($('pchart'),$('pcinfo'),cd.slice(-pN));
-  else{$('pchart').innerHTML=`<p class="muted">${r.cl||r.me?'チャートは非公開です':'このメンバーの詳細はありません（合言葉で同期していません）'}</p>`;$('pcinfo').textContent=''}
+  if(r.cd){const f=r.me?series():cd;drawChart($('pchart'),$('pcinfo'),f.slice(-pN),f)}
+  else{for(const m of document.querySelectorAll('.mabar'))if(m.parentNode.contains($('pchart')))m.classList.add('hide');$('pchart').innerHTML=`<p class="muted">${r.cl||r.me?'チャートは非公開です':'このメンバーの詳細はありません（合言葉で同期していません）'}</p>`;$('pcinfo').textContent=''}
   renderAct(r);
   renderProfExtra(r);
   try{renderHof(r)}catch(e){}
@@ -2791,6 +2818,8 @@ $('mypage').addEventListener('click',()=>openProf('me','home'));
 const seg=(id,set)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of $(id).children)x.classList.toggle('on',x===b);set(+b.dataset.n)});
 seg('crng',n=>{cN=n;renderHome()});seg('prng',n=>{pN=n;renderProf()});
 bindChart($('chart'));bindChart($('pchart'));
+$('chq').addEventListener('click',()=>{const h=$('chqp').classList.toggle('hide');$('chq').setAttribute('aria-expanded',String(!h))});
+for(const m of document.querySelectorAll('.mabar'))m.addEventListener('change',e=>{const v=+e.target.value,a=new Set(S.ma||[5]);e.target.checked?a.add(v):a.delete(v);S.ma=[5,25,75].filter(x=>a.has(x));save();m.parentNode.querySelector('#pchart')?renderProf():renderHome()});
 for(const k of['chart','time','detail','bw'])$('pv'+k).addEventListener('change',e=>{S.pv[k]=e.target.checked;save();toast(e.target.checked?'公開にしました':'非公開にしました')});
 try{new ResizeObserver(()=>{if(!$('home').classList.contains('hide'))renderHome();if(!$('prof').classList.contains('hide'))renderProf()}).observe(document.querySelector('main'))}catch(e){}
 // ---------- 管理者メニュー ----------
