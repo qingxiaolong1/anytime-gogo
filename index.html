@@ -680,7 +680,17 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
   </div>
   <div class="card">
     <div class="chd"><h2>タップの振動</h2><div class="seg" id="hpseg"><button data-h="1">オン</button><button data-h="0">オフ</button></div></div>
-    <p class="muted" style="margin:0 0 14px;font-size:12px">「記録する」などを押した時に短く振動します。iPhoneはiOS 18以降で、機種や設定によって鳴らないことがあります。</p>
+    <p class="muted" style="margin:0 0 14px;font-size:12px">「記録する」と、吹き出しをタップした時に短く振動します。最新のiPhoneでは、長押しの瞬間には鳴りません。</p>
+    <button class="ghost" id="hptgo" style="min-height:40px;font-size:14px;margin:-4px 0 14px">鳴らない時は：振動テスト</button>
+    <div id="hptest" class="hide" style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:16px">
+      <p class="muted" id="hptinfo" style="margin:0;font-size:13px"></p>
+      <p style="margin:6px 0 0;font-size:14px">①〜③を順番にタップして、「コツッ」と鳴ったものを選んでください。</p>
+      <div class="row2"><span>① iPhone標準のスイッチ</span><input type="checkbox" id="hpt1" switch aria-label="iPhone標準のスイッチ"></div>
+      <div class="row2"><span>② ボタン（方式1）</span><div class="hpw" id="hpta"><button class="ghost" type="button">押す</button></div></div>
+      <div class="row2"><span>③ ボタン（方式2）</span><div class="hpw" id="hptb"><button class="ghost" type="button">押す</button></div></div>
+      <div id="hptsel" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button class="ghost" data-r="l" style="min-height:40px;font-size:13px;padding:0 12px">②が鳴った</button><button class="ghost" data-r="s" style="min-height:40px;font-size:13px;padding:0 12px">③が鳴った</button><button class="ghost" data-r="1" style="min-height:40px;font-size:13px;padding:0 12px">①だけ鳴った</button><button class="ghost" data-r="0" style="min-height:40px;font-size:13px;padding:0 12px">どれも鳴らない</button></div>
+      <p id="hptres" aria-live="polite" style="margin:10px 0 0;font-size:14px;font-weight:700"></p>
+    </div>
     <div class="chd"><h2>休憩タイマー</h2><div class="seg" id="rseg"><button data-s="0">なし</button><button data-s="60">60秒</button><button data-s="90">90秒</button><button data-s="120">2分</button><button data-s="180">3分</button></div></div>
     <p class="muted" style="margin:0">筋トレを記録すると自動でカウントダウンが始まり、終わると音と振動で知らせます。</p>
   </div>
@@ -786,6 +796,8 @@ html{overscroll-behavior-y:contain}
 @keyframes lpin{from{opacity:0;transform:scale(.8)}}
 #lpbox svg{display:block;max-height:34vh}#lpbox p{margin:4px 0 0;font-size:13px;line-height:1.5}
 .hpw{position:relative}.hpt{position:absolute;inset:0;width:100%!important;height:100%!important;min-height:0;margin:0;padding:0;opacity:0;z-index:1;cursor:pointer;touch-action:manipulation}
+label.hpt{opacity:1;background:transparent;-webkit-tap-highlight-color:transparent}label.hpt input{position:absolute;left:0;top:0;width:1px!important;height:1px!important;min-height:0;margin:0;padding:0;opacity:0;pointer-events:none}
+#hptest .row2{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;margin-top:8px;font-size:14px}#hptest .row2 button{min-height:44px}#hpt1{width:auto;padding:0;margin:0 14px 0 0;border:0;flex:none;border-radius:0;background:none}
 #hpk{position:fixed;left:0;bottom:0;opacity:0;pointer-events:none;z-index:-1}
 #howdlg{position:fixed;inset:0;z-index:46;background:#0008;display:flex;align-items:flex-end;justify-content:center}
 .hwbox{background:var(--bg);width:100%;max-width:560px;max-height:calc(94vh - env(safe-area-inset-top));border-radius:18px 18px 0 0;display:flex;flex-direction:column}
@@ -1023,11 +1035,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.27.0';
+const BUILD='2.28.0';
 async function checkUpdate(pull){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(pull&&['mntx','txin'].some(x=>$(x)&&$(x).value.trim())){toast('新しい版があります。書きかけの文章を使い終わったら、もう一度引っ張ってください');return true}if(!pull&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]);return true}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.28.0','12/26',['設定に「振動テスト」を追加']],
  ['2.27.0','12/25',['種目名を長押しすると、やり方の動く絵を吹き出しで見られるように','「記録する」などを押した時の振動を追加（設定でオフにできます）']],
  ['2.26.0','12/25',['ジムにいるのに記録できない時、その場で位置情報を取り直して記録できるように']],
  ['2.25.0','12/25',['ケーブルでできる種目を15個追加（正しいやり方つき）']],
@@ -1632,15 +1645,32 @@ $('howplay').addEventListener('click',()=>{hw.play=!hw.play;howLab()});$('howslo
 // iPhoneのブラウザには振動の機能がなく、スイッチ部品に指で直接触れた時だけ鳴る。ボタンの上に透明なスイッチを重ねて、押した動きはボタンへ渡す
 const hpOn=()=>S.hap!==0,hpIOS=(/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1))&&'switch' in HTMLInputElement.prototype;
 const hpSw=()=>{const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.setAttribute('aria-hidden','true');i.tabIndex=-1;return i};
+// 重ね方は2通り。l=透明なラベルをタップ、s=透明なスイッチを直接タップ（どちらが鳴るかは機種で違うので、設定の「振動テスト」で選べる）
+function hpLay(w,fn,m){
+  let o;const go=e=>{e.stopPropagation();setTimeout(fn,0)}; // 先に振動を鳴らしてから本来の動き
+  if(m==='s'){o=hpSw();o.addEventListener('click',go)}
+  else{o=document.createElement('label');o.setAttribute('aria-hidden','true');const i=hpSw();i.addEventListener('click',e=>e.stopPropagation());o.append(i);o.addEventListener('click',e=>{if(e.target===o)go(e)})}
+  o.classList.add('hpt');o.dataset.m=m;w.append(o)}
 function hpSet(){
   for(const b of $('hpseg').children)b.classList.toggle('on',(b.dataset.h==='1')===hpOn());
-  for(const [w,fn] of [['laddw',()=>$('ladd').click()],['lpbox',()=>lpGo()]]){const o=$(w).querySelector('.hpt'),need=hpIOS&&hpOn();
-    if(!need){if(o)o.remove();continue}if(o)continue;
-    const i=hpSw();i.className='hpt';i.addEventListener('click',e=>{e.stopPropagation();fn()});$(w).append(i)}
+  const m=S.hapm==='s'?'s':'l',need=hpIOS&&hpOn();
+  for(const [w,fn] of [['laddw',()=>$('ladd').click()],['lpbox',()=>lpGo()]]){const o=$(w).querySelector('.hpt');
+    if(o&&(!need||o.dataset.m!==m))o.remove();if(need&&!$(w).querySelector('.hpt'))hpLay($(w),fn,m)}
 }
 // 指で触れた瞬間以外の振動：Androidと、iOS 18〜26.4だけで鳴る（ほかの機種では何も起きない）
 function hpTick(){if(!hpOn())return;try{if(navigator.vibrate){navigator.vibrate(12);return}
   if(hpIOS){let l=$('hpk');if(!l){l=document.createElement('label');l.id='hpk';l.setAttribute('aria-hidden','true');l.append(hpSw());document.body.append(l)}l.click()}}catch(e){}}
+// 振動テスト
+$('hptgo').addEventListener('click',()=>{
+  const box=$('hptest');box.classList.toggle('hide');if(box.classList.contains('hide'))return;
+  const v=(navigator.userAgent.match(/Version\/([\d.]+)/)||[])[1];
+  $('hptinfo').textContent=hpIOS?`このiPhoneは振動用の部品に対応しています${v?`（Safari ${v}）`:''}。`:navigator.vibrate?'この端末は、ブラウザの振動機能に対応しています。':'この端末（ブラウザ）は振動に対応していません。';
+  $('hptres').textContent='';for(const [w,m] of [['hpta','l'],['hptb','s']]){const W=$(w),b=W.querySelector('button');let n=0;b.textContent='押す';
+    const o=W.querySelector('.hpt');if(o)o.remove();b.onclick=()=>{b.textContent=`反応 ${++n}回`;if(!hpIOS&&navigator.vibrate)navigator.vibrate(12)};if(hpIOS)hpLay(W,()=>b.click(),m)}
+});
+$('hptsel').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const k=b.dataset.r;
+  if(k==='l'||k==='s'){S.hapm=k;S.hap=1;save();hpSet();$('hptres').textContent='この方式に設定しました。「記録する」を押した時も同じように振動します。';return}
+  $('hptres').textContent=k==='1'?'iPhone側は正常です。アプリのボタンに重ねる方式では鳴らない機種のようです。':'①はiPhone標準の部品なので、これも鳴らない時はiPhoneの設定が原因と考えられます。「設定」→「サウンドと触覚」→「システムの触覚」をオンにして、もう一度試してください。'});
 $('hpseg').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;S.hap=+b.dataset.h;save();hpSet();if(navigator.vibrate)hpTick()});
 if(!hpIOS&&navigator.vibrate)$('laddw').addEventListener('click',hpTick);
 // ---------- 種目名の長押しで、やり方の吹き出し ----------
