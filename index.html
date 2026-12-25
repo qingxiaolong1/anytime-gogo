@@ -293,6 +293,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .act .ex{font-size:13px;color:var(--sub);margin-top:2px}
 .dayd>summary{display:flex;align-items:center;gap:8px;min-height:32px;list-style:none}.dayd>summary::-webkit-details-marker{display:none}.dayd>summary .pt{margin-left:auto}
 .dayd>summary::after{content:"";flex:none;width:7px;height:7px;margin:0 4px;border:solid var(--sub);border-width:0 2px 2px 0;transform:rotate(-45deg)}.dayd[open]>summary::after{transform:rotate(45deg)}
+#admtab button{padding:0 2px;font-size:13px;white-space:nowrap}
 .fld{border-top:1px solid var(--line)}.fld .fld{margin-left:16px}.fld>ul{margin-left:16px}
 .fld>summary{display:flex;align-items:center;gap:8px;min-height:46px;list-style:none}.fld>summary::-webkit-details-marker{display:none}
 .fld>summary small{margin-left:auto;font-size:13px;font-weight:400;color:var(--sub)}
@@ -319,6 +320,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
     <button id="ci">チェックイン</button>
     <div class="muted" id="cis" style="margin-top:8px;text-align:center"></div>
     <div id="cistay" class="hide" style="margin-top:6px;text-align:center;font-size:14px;font-weight:700"></div>
+    <div style="text-align:center"><button class="linkbtn hide" id="cifix" style="font-size:14px">店内にいるのにできない時：位置の修正を申請</button></div>
     <div style="text-align:center"><button class="linkbtn" id="cimap">店舗を地図で選ぶ</button></div>
     <div class="wdays" id="wdays"></div>
     <p class="muted" id="wdnote" style="margin:4px 0 0;font-size:12px;text-align:center"></p>
@@ -413,14 +415,15 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
   </div>
   <div class="card">
     <details>
-      <summary>種目を自分で追加する</summary>
-      <label for="cn">種目名</label><input id="cn" placeholder="例：ケーブルフライ（上部）">
+      <summary>新しい種目を申請する</summary>
+      <p class="muted" style="margin:8px 0 0;font-size:12px">管理者が係数を決めて承認すると、全員の種目に追加されます。</p>
+      <label for="cn">種目名</label><input id="cn" maxlength="30" placeholder="例：ケーブルフライ（上部）">
       <div class="row">
         <div><label for="cp">部位</label><select id="cp"></select></div>
         <div><label for="ct">記録方法</label><select id="ct"><option value="w">重量×回数</option><option value="b">自重×回数</option><option value="t">秒数</option><option value="c">有酸素(分)</option></select></div>
-        <div><label for="cc">係数</label><input type="number" id="cc" value="1" step="0.1" min="0.1" inputmode="decimal"></div>
       </div>
-      <button id="cadd" class="ghost" style="width:100%;margin-top:10px">この種目を登録</button>
+      <label for="cm">管理者へのひとこと（なくてもOK）</label><input id="cm" maxlength="60" placeholder="例：豊田猿投店の奥にあるマシンです">
+      <button id="cadd" class="ghost" style="width:100%;margin-top:10px">この種目を申請する</button>
       <ul class="logs" id="clist"></ul>
     </details>
   </div>
@@ -697,12 +700,18 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <h2>通っている店舗（GPS判定）</h2>
     <p class="muted" style="margin:0" id="ststat">未登録</p>
     <label for="stn">店舗名（入力すると候補が出ます）</label><input id="stn" placeholder="例：豊川" autocomplete="off"><ul class="sug" id="stsug"></ul>
-    <label for="stll">緯度,経度（「地図で選ぶ」で自動入力されます）</label><input id="stll" placeholder="34.8263, 137.3911" inputmode="decimal">
-    <label for="srad">判定する半径(m)</label><input type="number" id="srad" min="30" max="1000" value="150" inputmode="numeric">
+    <p class="muted" id="strad" style="margin:6px 0 0;font-size:12px"></p>
     <label for="sfee">月額料金（円）</label><input type="number" id="sfee" min="0" max="50000" inputmode="numeric" placeholder="空欄なら店舗データの料金">
     <p class="muted" id="sfeenote" style="margin:4px 0 0;font-size:12px"></p>
-    <div class="row" style="margin-top:10px"><button class="ghost" id="stmap">地図で選ぶ</button><button class="ghost" id="sthere">現在地を入力</button></div>
-    <button id="stsave" style="width:100%;margin-top:8px">店舗を保存</button>
+    <div class="row" style="margin-top:10px"><button class="ghost" id="stmap">地図で選ぶ</button><button id="stsave">保存</button></div>
+    <button class="ghost" id="strq" style="width:100%;margin-top:8px">店舗の位置の修正を申請（店内で押す）</button>
+  </div>
+  <div class="card">
+    <h2>申請</h2>
+    <p class="muted" style="margin:0;font-size:13px">種目の追加は「記録」タブの下、店舗の位置は上のボタンから申請できます。それ以外はここに書いて送ってください。</p>
+    <label for="rqtxt">申請の内容</label><input id="rqtxt" maxlength="120" placeholder="例：〇〇店が店舗一覧にないので追加してほしい">
+    <button class="ghost" id="rqsend" style="width:100%;margin-top:8px">申請する</button>
+    <ul class="logs" id="rqlist" style="margin-top:8px"></ul>
   </div>
   <div class="card">
     <details>
@@ -761,7 +770,7 @@ nav button.on{color:var(--pri)}
   <div id="map"></div>
   <div class="bot">
     <div class="row"><button class="ghost" id="mapme">現在地へ</button><button class="ghost" id="mapclose">閉じる</button></div>
-    <button id="mapok" disabled>この場所を店舗にする</button>
+    <button id="mapok" disabled>この店舗にする</button>
   </div>
 </div>
 <div id="dlg2" class="hide" style="position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:15;padding:20px">
@@ -783,7 +792,12 @@ nav button.on{color:var(--pri)}
     </div>
     <div id="admpanel" class="hide" style="margin-top:14px">
       <div class="row"><button class="ghost" id="admreload">再読み込み</button><button class="ghost" id="admout">ログアウト</button></div>
-      <div class="seg" id="admtab" style="margin-top:12px"><button data-t="u" class="on" style="flex:1">ユーザー</button><button data-t="r" style="flex:1">ポイント設定</button><button data-t="s" style="flex:1">試算</button><button data-t="b" style="flex:1">復元</button></div>
+      <div class="seg" id="admtab" style="margin-top:12px"><button data-t="u" class="on" style="flex:1">ユーザー</button><button data-t="q" style="flex:1" id="admqt">申請</button><button data-t="r" style="flex:1">ポイント</button><button data-t="s" style="flex:1">試算</button><button data-t="b" style="flex:1">復元</button></div>
+      <div id="admQ" class="hide" style="margin-top:12px">
+        <h2>承認待ち</h2><ul class="logs" id="admqw"></ul>
+        <h2 style="margin-top:18px">追加済みの種目</h2><ul class="logs" id="admqx"></ul>
+        <h2 style="margin-top:18px">位置を直した店舗</h2><ul class="logs" id="admqs"></ul>
+      </div>
       <div id="admR" class="hide">
         <p class="muted" style="margin:10px 0 0">ここで変えた値は全員のアプリに反映されます。保存済みの記録のポイントは変わらず、これからの記録に効きます（未チェックイン倍率と減衰は過去分にも効きます）。</p>
         <h2 style="margin-top:14px">月替わりチャレンジ</h2>
@@ -928,11 +942,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.10.0';
+const BUILD='2.11.0';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.11.0','12/25',['ジムの判定を公式の店舗データだけにし、半径を50mに（位置が未確認の店舗は150m）','ポイントが増える修正はジムの中だけに。修正した記録には跡が残る','自分で追加した種目を廃止し、「申請→管理者が承認」で全員に追加される仕組みに','店舗の位置の修正や、そのほかの要望も申請できるように']],
  ['2.10.0','12/25',['チェックアウト時刻と滞在時間を追加（最後のトレーニング記録の10分後を自動でチェックアウトに）','マイページに直近・今月平均・今月合計の滞在時間を表示','マイページのトレーニング履歴を、直近3日＋過去は「年→月」のフォルダーに（日付をタップで開閉・行った日だけ）']],
  ['2.9.3','12/24',['軽微な修正の実施']],
  ['2.9.2','12/24',['軽微な修正の実施']],
@@ -1133,18 +1148,21 @@ function cloudInit(){
     if(!u)u=(await au.signInAnonymously()).user;
     uid=u.uid;cloudErr='';renderAcct();au.onAuthStateChanged(()=>renderAcct());
     if(!cfgOn){cfgOn=true;fs.collection('config').doc('admin').onSnapshot(d=>{acfg=Object.assign({blocked:[],names:{},resets:{}},d.exists?d.data():{});if(JSON.stringify(acfg.chal||null)!==JSON.stringify(S.chal||null)){S.chal=acfg.chal||null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}renderHome()}
-  if(JSON.stringify(acfg.rules||null)!==JSON.stringify(S.rules||null)){S.rules=acfg.rules||null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}if(acfg.resets&&shouldWipe(+acfg.resets[uid]||0)){wipeSelf();return}try{applyGrant()}catch(e){console.warn(e)}if(JSON.stringify(acfg.unlock||{})!==JSON.stringify(S.unlockCache||{})||JSON.stringify(acfg.free||{})!==JSON.stringify(S.freeCache||{})){S.unlockCache=acfg.unlock||{};S.freeCache=acfg.free||{};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}listen()},()=>{cfgOn=false})}
+  if(JSON.stringify(acfg.rules||null)!==JSON.stringify(S.rules||null)){S.rules=acfg.rules||null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}if(acfg.resets&&shouldWipe(+acfg.resets[uid]||0)){wipeSelf();return}try{applyGrant()}catch(e){console.warn(e)}if(JSON.stringify(acfg.unlock||{})!==JSON.stringify(S.unlockCache||{})||JSON.stringify(acfg.free||{})!==JSON.stringify(S.freeCache||{})){S.unlockCache=acfg.unlock||{};S.freeCache=acfg.free||{};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}try{applyCfgReq()}catch(e){console.warn(e)}listen()},()=>{cfgOn=false})}
     listen();push();
     return true;
   })().catch(e=>{cloudP=null;cloudErr=e.code||e.message;setSync('同期エラー：'+cloudErr);throw e});
   return cloudP;
 }
 // ---------- 種目 ----------
-const allEx=()=>{const o=rules().ex||{};return EX.map(a=>{const x=o[a[0]]||{};return{id:a[0],name:a[1],part:a[2],type:a[3],coef:typeof x.c==='number'?x.c:a[4],bwr:typeof x.b==='number'?x.b:(a[5]||0)}}).concat(S.custom)};
-const exById=id=>allEx().find(e=>e.id===id);
+const allEx=()=>{const o=rules().ex||{};return EX.map(a=>{const x=o[a[0]]||{};return{id:a[0],name:a[1],part:a[2],type:a[3],coef:typeof x.c==='number'?x.c:a[4],bwr:typeof x.b==='number'?x.b:(a[5]||0)}}).concat(xexList())};
+// 申請→管理者の承認で全員に追加された種目（config/admin.xex）。以前の自作種目(S.custom)は過去の記録の表示にだけ使い、新しい記録には使えない
+const xexList=()=>Object.entries(S.xex||{}).filter(([,v])=>v&&v.n).map(([id,v])=>({id,name:String(v.n),part:v.p,type:v.t,coef:+v.c||1,bwr:+v.b||0,x:1}));
+const exById=id=>allEx().find(e=>e.id===id)||(S.custom||[]).find(e=>e.id===id);
+const exUsable=id=>allEx().some(e=>e.id===id);
 // ---------- ポイントのルール（管理者が編集 → config/admin.rules） ----------
-const RDEF={lock:1,editDays:7,off:0.5,decay:0.02,otB:0.1,nsB:0.05,ciBase:100,ciStep:10,ciWeek:300,ciExtra:0,bRef:65,bExp:0.67,bMin:0.75,bMax:1.3,bStd:22};
-const RLBL={lock:['記録の制限（1＝ジム内のみ記録、0＝制限なし）',1],editDays:['記録を修正できる日数',1],off:['未チェックイン日の倍率',0.05],decay:['サボり減衰（1日あたり）',0.005],otB:['残業日ボーナス（0.1＝10%）',0.01],nsB:['夜勤日ボーナス（0.05＝5%）',0.01],ciBase:['チェックイン基本pt',10],ciStep:['連続ボーナス/日',1],ciWeek:['7日連続ボーナス',10],ciExtra:['同じ日の2店舗目以降pt',10],bRef:['体格の基準体重kg',1],bExp:['体格の効き具合（指数）',0.01],bMin:['体格係数の下限',0.05],bMax:['体格係数の上限',0.05],bStd:['標準体重のBMI',0.5]};
+const RDEF={lock:1,radius:50,radius2:150,editDays:7,off:0.5,decay:0.02,otB:0.1,nsB:0.05,ciBase:100,ciStep:10,ciWeek:300,ciExtra:0,bRef:65,bExp:0.67,bMin:0.75,bMax:1.3,bStd:22};
+const RLBL={lock:['記録の制限（1＝ジム内のみ記録、0＝制限なし）',1],radius:['ジムの判定半径m（位置を確認済みの店舗）',5],radius2:['ジムの判定半径m（位置が未確認の店舗）',10],editDays:['記録を修正できる日数',1],off:['未チェックイン日の倍率',0.05],decay:['サボり減衰（1日あたり）',0.005],otB:['残業日ボーナス（0.1＝10%）',0.01],nsB:['夜勤日ボーナス（0.05＝5%）',0.01],ciBase:['チェックイン基本pt',10],ciStep:['連続ボーナス/日',1],ciWeek:['7日連続ボーナス',10],ciExtra:['同じ日の2店舗目以降pt',10],bRef:['体格の基準体重kg',1],bExp:['体格の効き具合（指数）',0.01],bMin:['体格係数の下限',0.05],bMax:['体格係数の上限',0.05],bStd:['標準体重のBMI',0.5]};
 const rules=()=>acfg.rules||S.rules||{};
 const R=k=>{const v=rules()[k];return typeof v==='number'&&isFinite(v)?v:RDEF[k]};
 // 体格係数：身長から出す標準体重と実際の体重の平均を「実効体重」とし、基準体重との比で補正（重い人ほど小さく、軽い人ほど大きく）
@@ -1153,7 +1171,7 @@ const myK=()=>bodyK(S.ht||170,S.bw||70);
 function renderCoef(){
   const tl={w:'重量',b:'自重',t:'秒数',c:'有酸素'},parts=[...new Set(allEx().map(e=>e.part))];
   $('coeflist').innerHTML=parts.map(p=>`<h3 style="font-size:14px;margin:14px 0 4px">${esc(p)}</h3><table style="width:100%;border-collapse:collapse;font-size:13px">`+
-    allEx().filter(e=>e.part===p).map(e=>`<tr style="border-bottom:1px solid var(--line)"><td style="padding:6px 0">${esc(e.name)}${e.id.startsWith('c_')?'（自分で追加）':''}</td><td style="color:var(--sub);white-space:nowrap;padding-left:6px">${tl[e.type]||''}</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px">×${e.coef}${e.type==='b'?`<span class="muted" style="font-weight:400">（体重${Math.round((e.bwr||0.7)*100)}%）</span>`:''}</td></tr>`).join('')+'</table>').join('');
+    allEx().filter(e=>e.part===p).map(e=>`<tr style="border-bottom:1px solid var(--line)"><td style="padding:6px 0">${esc(e.name)}${e.x?'（申請で追加）':''}</td><td style="color:var(--sub);white-space:nowrap;padding-left:6px">${tl[e.type]||''}</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px">×${e.coef}${e.type==='b'?`<span class="muted" style="font-weight:400">（体重${Math.round((e.bwr||0.7)*100)}%）</span>`:''}</td></tr>`).join('')+'</table>').join('');
 }
 
 // ---------- 計算 ----------
@@ -1264,7 +1282,7 @@ function actDay(d,pv,sts){
   const c=S.checkins.find(x=>x.d===d),ls=S.logs.filter(l=>l.d===d).sort((a,b)=>a.ts-b.ts);
   const a={d,pt:dayPts(d),ci:!!c,n:ls.length};
   if(c&&pv.time){a.ct=hm(c.ts);const st=sts.filter(x=>x.d===d&&x.out);if(st.length){a.co=hm(st[st.length-1].out);a.sm=st.reduce((n,x)=>n+x.min,0)}}
-  if(pv.detail)a.ex=ls.map(l=>({n:l.name,x:desc(l)}));
+  if(pv.detail)a.ex=ls.map(l=>({n:l.name,x:desc(l)+(l.h&&l.h.length?'（修正あり）':'')}));
   const adj=S.checkins.filter(x=>x.d===d&&x.note);if(adj.length){a.ex=(a.ex||[]).concat(adj.map(x=>({n:x.note,x:`${x.pts>=0?'+':''}${x.pts}pt`})))}
   return a;
 }
@@ -1281,6 +1299,7 @@ function pub(){
   o.ev=S.ev.slice(-40).map(e=>({id:e.id,ts:e.ts,k:e.k,x:e.k==='ci'&&!S.pv.time?e.x:e.x}));
   o.lk=S.likes.slice(-300);
   o.fee=myFee()||0;
+  ensureReq();o.rq=S.rq.filter(q=>!q.s).slice(-10);
   o.bwl=S.pv.bw?S.bwlog.slice().sort((a,b)=>a.d<b.d?-1:1).slice(-60).map(x=>`${x.d}|${x.kg}`):[];
   o.tr=Object.keys(S.tr);
   o.ch=S.checkins.slice().sort((a,b)=>a.ts-b.ts).map(c=>`${c.d}|${S.pv.time?hm(c.ts):''}|${shortSt(c.st||'')}${c.note?`（${c.note}）`:''}`+(()=>{const x=S.pv.time&&sts.find(x=>x.c===c);return x&&x.out?`|${hm(x.out)}|${x.min}`:''})());
@@ -1398,18 +1417,16 @@ function locate(ok){
 }
 $('ci').addEventListener('click',()=>{
   locate(async c=>{
-    const slack=Math.min(c.accuracy||0,100),lim=S.radius+slack;
-    // 全国の店舗から一番近いエニタイムを探す（登録店舗以外でもチェックインできる）
-    let best=null;
-    try{await loadStores();for(const st of STORES){const d=hav(c.latitude,c.longitude,st.lat,st.lng);if(!best||d<best.d)best={n:st.n,d}}}catch(e){}
-    if(S.store){const d=hav(c.latitude,c.longitude,S.store.lat,S.store.lng);if(d<=lim&&(!best||d<best.d||best.d>lim))best={n:shortSt(S.store.name),d}}
-    if(!best){toast('先に店舗を登録しましょう');show('set');return}
-    const dist=Math.round(best.d);
+    // 公式の店舗データから一番近いエニタイムを探す（どの店舗でもチェックインできる）
+    try{await loadStores()}catch(e){toast('店舗データを読み込めませんでした。通信を確認してください');$('cis').textContent='店舗データを読み込めませんでした';return}
+    const ns=nearStore(c.latitude,c.longitude,c.accuracy);if(!ns){toast('店舗データがありません');return}
+    let best={n:ns.st.n,d:ns.d};
+    const dist=Math.round(ns.d),far=!ns.in;$('cifix').classList.toggle('hide',!far||dist>3000);
     const abroad=c.latitude<20||c.latitude>46||c.longitude<122||c.longitude>154;
-    if(dist>lim&&abroad){
+    if(far&&abroad){
       if(!await ask('日本国外にいるようです。海外のエニタイムフィットネスの店内にいますか？\n（海外の店舗は自己申告でチェックインします）','海外店舗でチェックイン','やめる'))return;
       best={n:'海外店舗',d:0,ov:1};
-    }else if(dist>lim){$('cis').textContent=`一番近い店舗（${best.n}）まで約${fmt(dist)}m。店舗の${S.radius}m以内で再チェックしてください`;toast('まだ店舗から離れています');return}
+    }else if(far){$('cis').textContent=`一番近い店舗（${best.n}）まで約${fmt(dist)}m。店内（${ns.st.ok?R('radius'):R('radius2')}m以内）でもう一度お試しください`;toast('まだ店舗から離れています');return}
     const td=today(),todays=S.checkins.filter(x=>x.d===td);
     if(todays.some(x=>x.st===best.n)){toast(`${best.n}には今日チェックイン済みです`);$('cis').textContent=`今日は ${todays.map(x=>x.st).join('・')} にチェックイン済み`;return}
     // その日2店舗目以降は「訪問の記録」用（ポイントは管理者設定の追加分のみ）
@@ -1590,28 +1607,27 @@ const lockOn=()=>R('lock')>=1&&!unlocked();
 const canEditLog=l=>!lockOn()||(Date.now()-(l.ts||pd(l.d).getTime()))<=R('editDays')*864e5;
 let recOkUntil=0;
 function getPos(){return new Promise((ok,ng)=>{if(!navigator.geolocation){ng(new Error('この端末では位置情報が使えません'));return}
-  navigator.geolocation.getCurrentPosition(p=>ok(p.coords),e=>ng(new Error({1:'位置情報の許可がありません',2:'位置を取得できませんでした',3:'位置の取得がタイムアウトしました'}[e.code]||'位置情報エラー')),{enableHighAccuracy:true,timeout:20000,maximumAge:60000})})}
+  navigator.geolocation.getCurrentPosition(p=>ok(p.coords),e=>ng(new Error({1:'位置情報の許可がありません',2:'位置を取得できませんでした',3:'位置の取得がタイムアウトしました'}[e.code]||'位置情報エラー')),{enableHighAccuracy:true,timeout:20000,maximumAge:0})})}
 // 新しい記録の前に：今日チェックイン済み＋今ジムの範囲内か（確認できたら15分は再確認しない）
-async function recGuard(d){
+async function recGuard(d,edit){
   if(!lockOn())return true;
   if(d!==today()){toast('新しい記録は当日分だけです（過去の日付は管理者の解除が必要です）');return false}
   const tc=S.checkins.filter(c=>c.d===today());
-  if(!tc.length){toast('先にジムでチェックインしてください');show('home');return false}
+  if(!tc.length){toast(edit?'ポイントが増える修正は、ジムでチェックインした日だけできます':'先にジムでチェックインしてください');if(!edit)show('home');return false}
   if(Date.now()<recOkUntil)return true;
   toast('ジムにいるか確認しています…');
   let c;try{c=await getPos()}catch(e){toast(e.message+'。ジムの中で記録してください');return false}
-  const slack=Math.min(c.accuracy||0,100),lim=S.radius+slack;
   if(tc.some(x=>x.ov)&&(c.latitude<20||c.latitude>46||c.longitude<122||c.longitude>154)){recOkUntil=Date.now()+15*6e4;return true}
-  let best=Infinity;try{await loadStores();for(const st of STORES)best=Math.min(best,hav(c.latitude,c.longitude,st.lat,st.lng))}catch(e){}
-  if(S.store)best=Math.min(best,hav(c.latitude,c.longitude,S.store.lat,S.store.lng));
-  if(best>lim){toast(`ジムの範囲外です（一番近い店舗まで約${fmt(Math.round(best))}m）。ジムの中で記録してください`);return false}
+  try{await loadStores()}catch(e){toast('店舗データを読み込めませんでした。通信を確認してください');return false}
+  const ns=nearStore(c.latitude,c.longitude,c.accuracy);
+  if(!ns||!ns.in){toast(`ジムの範囲外です（一番近い店舗まで約${ns?fmt(Math.round(ns.d)):'—'}m）。${edit?'ポイントが増える修正は':''}ジムの中で${edit?'できます':'記録してください'}`);return false}
   recOkUntil=Date.now()+15*6e4;return true;
 }
 // ---------- 記録する／修正する ----------
 let editId=null,editFrom='';
 // 記録の修正を始める（記録タブ・マイページの両方から）
 function startEdit(id,from){
-  const l=S.logs.find(x=>x.id===id);if(!l||!exById(l.ex)){toast('この種目は修正できません');return}
+  const l=S.logs.find(x=>x.id===id);if(!l||!exUsable(l.ex)){toast('この種目は今の種目一覧にないため修正できません（申請が承認されると修正できます）');return}
   if(!canEditLog(l)){toast(`${R('editDays')}日より前の記録は修正できません（管理者に解除してもらうと修正できます）`);return}
   editFrom=from||'';
   if(from)show('log');
@@ -1633,7 +1649,12 @@ $('ladd').addEventListener('click',async()=>{
   else if(!await recGuard(d))return;
   const cm=chalMul(d,ex),rec={d,ex:ex.id,name:ex.name,type:ex.type,w:f.w,r:f.r,s:f.s,sec:f.sec,min:f.min,lv:f.lv,kmh:SPD[ex.id]?f.kmh:undefined,raw:Math.round(raw*cm*10)/10,cm:cm>1||cm<1?cm:undefined};
   const mul=(ciDays().has(d)?1:R('off'))*cm*dayMul(d);
-  if(editId){const l=S.logs.find(x=>x.id===editId);if(l)Object.assign(l,rec);const back=editFrom==='prof';save();endEdit();render();onEx();toast(`修正しました（+${fmt(raw*mul)}pt）${back?'。自己ベストも更新しました':''}`);return}
+  if(editId){const l=S.logs.find(x=>x.id===editId);
+    if(l){const pv=x=>x.raw*(ciDays().has(x.d)?1:R('off'))*dayMul(x.d);
+      // ポイントが増える修正は、ジムの中でだけできる
+      if(lockOn()&&pv(rec)>pv(l)+.05&&!await recGuard(today(),1))return;
+      if(l.d!==rec.d||l.ex!==rec.ex||desc(l)!==desc(rec))l.h=(l.h||[]).concat({t:Date.now(),n:l.name,x:desc(l),p:l.raw}).slice(-10);
+      Object.assign(l,rec)}const back=editFrom==='prof';save();endEdit();render();onEx();toast(`修正しました（+${fmt(raw*mul)}pt）${back?'。自己ベストも更新しました':''}`);return}
   const before=bestMap(S.logs.filter(l=>l.ex===ex.id));
   const nl=Object.assign({id:rid(),ts:Date.now()},rec);S.logs.push(nl);
   save();render();onEx();toast(`記録しました！ +${fmt(raw*mul)}pt`);
@@ -1641,18 +1662,20 @@ $('ladd').addEventListener('click',async()=>{
   if(pv&&p.v>pv.v){showPR(ex.name,p.v,p.u,pv.v);if(S.pv.detail){addEv('pb',`${ex.name.replace(/（.*?）/g,'')} ${p.v}${p.u}`);save()}}
   if(ex.type!=='c')startRest(S.rest);
 });
+// 修正の跡（前の内容を残す）
+const edMark=l=>l.h&&l.h.length?`<div class="muted" style="font-size:12px;color:#c2410c">修正${l.h.length}回・前は ${esc((l.h[l.h.length-1].n!==l.name?l.h[l.h.length-1].n+' ':'')+l.h[l.h.length-1].x)}（${hm(l.h[l.h.length-1].t)}に変更）</div>`:'';
 function renderLog(){
   renderFood();
-  $('locknote').textContent=lockOn()?`新しい記録は、チェックインした日にジムの中でだけ付けられます。修正・削除は${R('editDays')}日以内の記録だけです。`:(unlocked()?'管理者の許可により、位置情報の判定なしで記録・修正できます':'');
+  $('locknote').textContent=lockOn()?`新しい記録は、チェックインした日にジムの中でだけ付けられます。修正・削除は${R('editDays')}日以内の記録だけで、ポイントが増える修正はジムの中でだけできます。`:(unlocked()?'管理者の許可により、位置情報の判定なしで記録・修正できます':'');
   const d=$('ld').value||today(),ls=S.logs.filter(l=>l.d===d).sort((a,b)=>a.ts-b.ts);
   $('lh').textContent=`${d===today()?'今日':d.slice(5).replace('-','/')}の記録（${fmt(logsShow(ls))}pt）`;
-  $('llist').innerHTML=ls.length?ls.map(l=>`<li data-ed="${l.id}" style="cursor:pointer${l.id===editId?';background:var(--tint)':''}"><div><b>${esc(l.name)}</b><div class="muted">${esc(desc(l))}</div></div><span class="pt">+${fmt(logShow(l))}</span><button class="x" data-del="${l.id}" aria-label="削除">×</button></li>`).join(''):'<li class="muted">まだ記録がありません</li>';
+  $('llist').innerHTML=ls.length?ls.map(l=>`<li data-ed="${l.id}" style="cursor:pointer${l.id===editId?';background:var(--tint)':''}"><div><b>${esc(l.name)}</b><div class="muted">${esc(desc(l))}</div>${edMark(l)}</div><span class="pt">+${fmt(logShow(l))}</span><button class="x" data-del="${l.id}" aria-label="削除">×</button></li>`).join(''):'<li class="muted">まだ記録がありません</li>';
   // 前回のメニュー（選択中の日以外の直近5日）
   const days=[...new Set(S.logs.filter(l=>l.d!==d).map(l=>l.d))].sort().reverse().slice(0,5);
   $('rplist').innerHTML=days.length?days.map(x=>{const xs=S.logs.filter(l=>l.d===x),parts=[...new Set(xs.map(l=>(exById(l.ex)||{}).part).filter(Boolean))];
     return `<li><div><b>${x.slice(5).replace('-','/')}（${'日月火水木金土'[pd(x).getDay()]}）${esc(parts.join('・'))}</b><div class="muted">${xs.length}種目：${esc(xs.slice(0,4).map(l=>l.name.replace(/（.*?）/g,'')).join('、'))}${xs.length>4?' ほか':''}</div></div><button class="ghost" data-rp="${x}" style="min-height:36px;padding:0 10px;font-size:13px;flex:none">この内容で記録</button></li>`}).join('')
     :'<li class="muted">過去の記録がまだありません</li>';
-  $('clist').innerHTML=S.custom.map(c=>`<li><div><b>${esc(c.name)}</b><div class="muted">${esc(c.part)}・係数${c.coef}</div></div><button class="x" data-cdel="${esc(c.id)}" aria-label="削除">×</button></li>`).join('');
+  $('clist').innerHTML=reqHTML(q=>q.k==='ex');
   calcPv();
 }
 $('llist').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');
@@ -1664,19 +1687,62 @@ $('rplist').addEventListener('click',async e=>{const b=e.target.closest('[data-r
   if(!await recGuard(to))return;
   if(!await ask(`${from.slice(5).replace('-','/')}のメニュー（${xs.length}種目）を、${to===today()?'今日':to.slice(5).replace('-','/')}の記録としてコピーしますか？`,'記録する'))return;
   let n=0,t=Date.now();
-  for(const l of xs){const ex=exById(l.ex);if(!ex)continue;const f={w:+l.w||0,r:+l.r||0,s:+l.s||1,sec:+l.sec||0,min:+l.min||0,lv:+l.lv||1.3,kmh:+l.kmh||0};const raw=rawScore(ex,f);if(raw<=0)continue;
+  for(const l of xs){const ex=exUsable(l.ex)&&exById(l.ex);if(!ex)continue;const f={w:+l.w||0,r:+l.r||0,s:+l.s||1,sec:+l.sec||0,min:+l.min||0,lv:+l.lv||1.3,kmh:+l.kmh||0};const raw=rawScore(ex,f);if(raw<=0)continue;
     S.logs.push({id:rid(),d:to,ex:ex.id,name:ex.name,type:ex.type,w:f.w,r:f.r,s:f.s,sec:f.sec,min:f.min,lv:f.lv,kmh:SPD[ex.id]?f.kmh:undefined,raw:Math.round(raw*chalMul(to,ex)*10)/10,ts:t++});n++}
   save();render();toast(`${n}種目を記録しました`)});
-$('clist').addEventListener('click',async e=>{const b=e.target.closest('[data-cdel]');if(!b)return;
-  if(await ask('この種目を削除しますか？（過去の記録は残ります）')){S.custom=S.custom.filter(c=>c.id!==b.dataset.cdel);save();fillEx();render()}});
 $('coefbox').addEventListener('toggle',()=>{if($('coefbox').open)renderCoef()});
 $('cadd').addEventListener('click',()=>{
-  const name=$('cn').value.trim();if(!name){toast('種目名を入力してください');return}
-  const type=$('ct').value,coef=Math.max(0.1,parseFloat($('cc').value)||1);
-  S.custom.push({id:'c_'+rid(),name,part:$('cp').value,type,coef,bwr:type==='b'?0.7:0});
-  save();$('cn').value='';$('lpart').value=$('cp').value;fillEx();
-  $('lex').value=S.custom[S.custom.length-1].id;onEx();render();toast('種目を追加しました');
+  const n=$('cn').value.trim().slice(0,30);if(!n){toast('種目名を入力してください');return}
+  if(allEx().some(e=>nz(e.name)===nz(n))){toast('同じ名前の種目がすでにあります');return}
+  if(addReq({k:'ex',n,p:$('cp').value,ty:$('ct').value,m:$('cm').value.trim().slice(0,60)})){$('cn').value='';$('cm').value=''}
 });
+// ---------- 申請（本人が送る → 管理者が承認／却下 → 全員に反映） ----------
+// 申請は players/{uid}.rq に載せ、結果は config/admin の rqs（結果）・xex（種目）・sfix（店舗の位置）に入る
+const RQK={ex:'種目の追加',st:'店舗の位置',ot:'その他'};
+function ensureReq(){
+  if(!Array.isArray(S.rq))S.rq=[];
+  if(!S.mg27){S.mg27=1; // 以前の自作種目は一覧から外し、自動で申請に回す（過去の記録とポイントはそのまま）
+    for(const c of (S.custom||[]))if(!S.rq.some(q=>q.eid===c.id))S.rq.push({id:rid(),ts:Date.now(),k:'ex',eid:c.id,n:String(c.name).slice(0,30),p:c.part,ty:c.type,c:+c.coef||1,m:'以前に自分で追加した種目'});
+    try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+}
+function addReq(o){
+  ensureReq();
+  if(!gid()){toast('申請するには、設定で「グループ合言葉」を入れてください');return false}
+  const w=S.rq.filter(q=>!q.s);if(w.length>=10){toast('承認待ちの申請が10件あります。結果が出てから送ってください');return false}
+  if(w.some(q=>q.k===o.k&&(q.n||'')===(o.n||'')&&(o.k!=='ot'||q.m===o.m))){toast('同じ内容をすでに申請しています');return false}
+  S.rq.push({id:rid(),ts:Date.now(),...o});
+  const done=S.rq.filter(q=>q.s);if(done.length>20){const cut=new Set(done.slice(0,done.length-20));S.rq=S.rq.filter(q=>!cut.has(q))}
+  save();render();toast('申請しました。管理者が承認すると反映されます');return true;
+}
+function reqHTML(f){
+  ensureReq();const xs=S.rq.filter(f).slice().sort((a,b)=>b.ts-a.ts);
+  return xs.map(q=>{const t=new Date(q.ts),st=q.s==='ok'?'<b style="color:#1f9d55">承認</b>':q.s==='ng'?'<b style="color:#d33">却下</b>':'<b style="color:var(--pri)">承認待ち</b>';
+    return `<li><div><b>${esc(q.k==='ot'?q.m:q.n)}</b><div class="muted">${RQK[q.k]||''}・${t.getMonth()+1}/${t.getDate()}${q.r?`・${esc(q.r)}`:''}</div></div><span style="white-space:nowrap;font-size:13px">${st}</span>${q.s?'':`<button class="x" data-rqdel="${esc(q.id)}" aria-label="申請を取り消す">×</button>`}</li>`}).join('');
+}
+for(const k of['clist','rqlist'])$(k).addEventListener('click',async e=>{const b=e.target.closest('[data-rqdel]');if(!b)return;
+  if(await ask('この申請を取り消しますか？','取り消す')){S.rq=S.rq.filter(q=>q.id!==b.dataset.rqdel);save();render()}});
+$('rqsend').addEventListener('click',()=>{const m=$('rqtxt').value.trim().slice(0,120);if(!m){toast('内容を書いてください');return}if(addReq({k:'ot',m}))$('rqtxt').value=''});
+async function reqStore(){
+  toast('現在地を確認しています…');
+  let c,ns;try{c=await getPos();await loadStores();ns=nearStore(c.latitude,c.longitude,c.accuracy)}catch(e){toast(e.message||'確認できませんでした');return}
+  const ac=Math.round(c.accuracy||0);
+  if(ac>80){toast(`GPSの誤差が大きすぎます（約${ac}m）。Wi-Fiをオンにして、少し待ってからもう一度お試しください`);return}
+  if(!ns||ns.d>3000){toast('近くに登録された店舗がありません。設定の「申請」で店舗名を書いて送ってください');return}
+  const d=Math.round(ns.d);
+  if(!await ask(`「${ns.st.n}」の位置を、今いる場所に直すよう申請しますか？\n（登録位置から約${fmt(d)}m・GPSの誤差 約${ac}m）\n必ず店内で送ってください。`,'申請する'))return;
+  addReq({k:'st',n:ns.st.n,sl:ns.st.s,lat:+c.latitude.toFixed(6),lng:+c.longitude.toFixed(6),d,ac});
+}
+$('strq').addEventListener('click',reqStore);$('cifix').addEventListener('click',reqStore);
+// 管理者の承認結果を受け取る
+function applyCfgReq(){
+  ensureReq();let ch=0,ex=0;
+  for(const k of['xex','sfix'])if(JSON.stringify(acfg[k]||{})!==JSON.stringify(S[k]||{})){S[k]=acfg[k]||{};ch=1;if(k==='xex')ex=1}
+  const rs=acfg.rqs||{},msg=[];
+  for(const q of S.rq){const r=rs[q.id];if(r&&!q.s){q.s=r.s==='ok'?'ok':'ng';if(r.r)q.r=String(r.r).slice(0,60);ch=1;msg.push(`「${q.k==='ot'?String(q.m).slice(0,12):q.n}」の申請が${q.s==='ok'?'承認':'却下'}されました`)}}
+  if(!ch)return;
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  fixStores();if(ex)fillEx();render();pushSoon();if(msg.length)toast(msg[msg.length-1]+(msg.length>1?`（ほか${msg.length-1}件）`:''));
+}
 
 // ---------- ランキング・LINE共有 ----------
 const b64e=s=>{let x='';new TextEncoder().encode(s).forEach(c=>x+=String.fromCharCode(c));return btoa(x).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
@@ -1742,8 +1808,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-snap
   if(!await ask(`「${x.label}」の状態に戻しますか？今のデータは置き換わります（戻す前の状態も自動保存に残ります）。`,'戻す'))return;
   try{const o=JSON.parse(x.js);dailyLocal();S=Object.assign(def(),o);S.pv=Object.assign({chart:true,time:true,detail:true},S.pv);localStorage.setItem(KEY,JSON.stringify(S));pushSoon();render();renderSet();toast('戻しました')}catch(err){toast('戻せませんでした')}});
 function renderSet(){
-  $('sg').value=S.group||'';for(const k of['chart','time','detail','bw'])$('pv'+k).checked=!!S.pv[k];$('sn').value=S.name;$('sbw').value=S.bw;$('srad').value=S.radius;$('sfee').value=+S.fee>0?S.fee:'';$('sfeenote').textContent=storeFee?`店舗データの料金：${yen(storeFee)}（空欄ならこの金額で計算）`:'この店舗の料金はまだ店舗データにありません。入力すると1回あたりの金額が出ます。';
-  if(S.store){$('stn').value=S.store.name||'';$('stll').value=`${S.store.lat}, ${S.store.lng}`;$('ststat').textContent=`登録済み：${S.store.name||'店舗'}`}
+  $('sg').value=S.group||'';for(const k of['chart','time','detail','bw'])$('pv'+k).checked=!!S.pv[k];$('sn').value=S.name;$('sbw').value=S.bw;$('rqlist').innerHTML=reqHTML(()=>true)||'<li class="muted">申請はまだありません</li>';$('strad').textContent=`チェックインと記録は、公式の店舗データの位置から${R('radius')}m以内でできます（位置が未確認の店舗は${R('radius2')}m）。GPSの誤差は50mまで考慮します。`;$('sfee').value=+S.fee>0?S.fee:'';$('sfeenote').textContent=storeFee?`店舗データの料金：${yen(storeFee)}（空欄ならこの金額で計算）`:'この店舗の料金はまだ店舗データにありません。入力すると1回あたりの金額が出ます。';
+  if(S.store){$('stn').value=S.store.name||'';$('ststat').textContent=`登録済み：${S.store.name||'店舗'}`}
   $('sht').value=S.ht||170;$('ssex').value=S.sex||'';$('sage').value=S.age||'';$('sact').value=String(S.act||1.55);
   $('bkinfo').textContent=`体格係数 ×${myK().toFixed(2)}（身長と体重から計算。体格差でポイントが不公平にならないよう、筋トレのポイントに掛けます）`;
   for(const b of $('thseg').children)b.classList.toggle('on',b.dataset.t===(S.theme||'auto'));
@@ -1830,7 +1896,7 @@ let mlM=null,mlD=null;const WDJ='日月火水木金土';
 function mlRender(){const nav=$('mlnav'),lg=$('pmlog');
   if(mlD){$('mlttl').textContent=`${+mlD.slice(5,7)}月${+mlD.slice(8)}日（${WDJ[pd(mlD).getDay()]}）`;nav.innerHTML='';$('mlhint').classList.remove('hide');
     const ls=S.logs.filter(l=>l.d===mlD).sort((a,b)=>a.ts-b.ts);
-    lg.innerHTML=ls.length?ls.map(l=>`<li data-ped="${l.id}" style="cursor:pointer"><div><b>${esc(l.name)}</b><div class="muted">${esc(desc(l))}</div></div><span class="pt">+${fmt(logShow(l))}</span><button class="x" data-pdel="${l.id}" aria-label="削除">×</button></li>`).join(''):'<li class="muted">この日の記録はなくなりました</li>';
+    lg.innerHTML=ls.length?ls.map(l=>`<li data-ped="${l.id}" style="cursor:pointer"><div><b>${esc(l.name)}</b><div class="muted">${esc(desc(l))}</div>${edMark(l)}</div><span class="pt">+${fmt(logShow(l))}</span><button class="x" data-pdel="${l.id}" aria-label="削除">×</button></li>`).join(''):'<li class="muted">この日の記録はなくなりました</li>';
     $('mlback').classList.remove('hide');return}
   lg.innerHTML='';$('mlhint').classList.add('hide');
   if(mlM){$('mlttl').textContent=`${mlM.slice(0,4)}年${+mlM.slice(5)}月`;$('mlback').classList.remove('hide');
@@ -2288,13 +2354,13 @@ $('gbwsave').addEventListener('click',()=>{const v=parseFloat($('gbwin').value);
   setBw(today(),v);save();render();toast('体重を記録しました')});
 $('spsave').addEventListener('click',()=>{S.name=$('sn').value.trim().slice(0,16);S.bw=Math.min(250,Math.max(20,parseFloat($('sbw').value)||70));S.ht=Math.min(230,Math.max(120,parseFloat($('sht').value)||170));S.sex=$('ssex').value;S.age=Math.min(100,Math.max(10,parseInt($('sage').value)||0))||'';S.act=parseFloat($('sact').value)||1.55;S.bwlog=S.bwlog.filter(x=>x.d!==today());S.bwlog.push({d:today(),kg:S.bw});save();render();toast('保存しました')});
 $('sgsave').addEventListener('click',()=>{S.group=normG($('sg').value).slice(0,30);$('sg').value=S.group;save();listen();push();toast(S.group?'合言葉を保存しました。ランキングが同期されます':'合言葉を解除しました')});
-$('sthere').addEventListener('click',()=>locate(c=>{$('stll').value=`${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)}`;toast(`現在地を入力しました（誤差 約${Math.round(c.accuracy)}m）。保存を押してください`)}));
-$('stsave').addEventListener('click',()=>{
-  const m=$('stll').value.match(/(-?\d+(?:\.\d+)?)\s*[,，\s]\s*(-?\d+(?:\.\d+)?)/);
-  if(!m){toast('緯度,経度の形式で入力してください');return}
-  const lat=+m[1],lng=+m[2];if(Math.abs(lat)>90||Math.abs(lng)>180){toast('緯度・経度の値が正しくありません');return}
-  S.store={name:$('stn').value.trim(),lat,lng};S.radius=Math.min(1000,Math.max(30,parseInt($('srad').value)||150));{const fv=parseInt($('sfee').value);S.fee=fv>0?fv:0;}storeFee=null;setTimeout(refreshStoreFee,0);
-  save();render();toast('店舗を保存しました');
+$('stsave').addEventListener('click',async()=>{
+  const n=shortSt($('stn').value.trim());let st=null;
+  try{await loadStores();st=STORES.find(x=>x.n===n)}catch(e){toast('店舗データを読み込めませんでした');return}
+  if(n&&!st){toast('店舗名は候補から選んでください（一覧にない店舗は申請できます）');return}
+  if(st)S.store={name:'エニタイムフィットネス '+st.n,lat:st.lat,lng:st.lng};
+  {const fv=parseInt($('sfee').value);S.fee=fv>0?fv:0;}storeFee=null;setTimeout(refreshStoreFee,0);
+  save();render();toast('保存しました');
 });
 const backup=()=>JSON.stringify(S);
 $('bkcopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(backup());toast('バックアップをコピーしました。メモ等に保存してください')}catch(e){$('bki').value=backup();$('bki').select();toast('欄の文字を手動でコピーしてください')}});
@@ -2343,7 +2409,7 @@ function renderProf(){
   try{renderHof(r)}catch(e){}
 }
 // ---------- マイページ：トレーニング履歴（直近3日はそのまま、それより前は 年 → 月 のフォルダー） ----------
-const actOpen=new Set(),actShut=new Set();let actR=null,actWho='';
+const actOpen=new Set();let actR=null,actWho='';
 const ACT_ALL={time:1,detail:1},FOLDER='<svg width="20" height="20" viewBox="0 0 24 24" fill="var(--tint)" stroke="var(--pri)" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5h6l2 2.5h10v10.5H3z"/></svg>';
 function actLi(a,open){
   const d=String(a.d||''),dd=/^\d{4}-\d\d-\d\d$/.test(d)?`${d.slice(5).replace('-','/')}（${'日月火水木金土'[pd(d).getDay()]}）`:esc(d);
@@ -2358,16 +2424,16 @@ function actSrc(r){
   return{ds:Object.keys(m).sort().reverse(),get:d=>m[d]};
 }
 function renderAct(r){
-  const who=r.me?'me':r.i;if(who!==actWho){actOpen.clear();actShut.clear();actWho=who}
+  const who=r.me?'me':r.i;if(who!==actWho){actOpen.clear();actWho=who}
   const x=actR=actSrc(r),old=x.ds.slice(3),ys={};
-  $('pact').innerHTML=x.ds.length?x.ds.slice(0,3).map(d=>actLi(x.get(d),!actShut.has(d))).join(''):'<li class="muted">トレーニングの履歴はまだありません</li>';
+  $('pact').innerHTML=x.ds.length?x.ds.slice(0,3).map(d=>actLi(x.get(d),actOpen.has(d))).join(''):'<li class="muted">トレーニングの履歴はまだありません</li>';
   for(const d of old){const y=d.slice(0,4),m=d.slice(0,7);((ys[y]=ys[y]||{})[m]=ys[y][m]||[]).push(d)}
   $('pactold').innerHTML=old.length?'<p class="muted" style="margin:14px 0 2px;font-size:13px">過去の履歴</p>'+Object.keys(ys).sort().reverse().map(y=>{const ms=Object.keys(ys[y]).sort().reverse(),n=ms.reduce((a,m)=>a+ys[y][m].length,0);
     return `<details class="fld" data-f="${y}"${actOpen.has(y)?' open':''}><summary>${FOLDER}<span>${y}年</span><small>${n}日</small></summary>${ms.map(m=>`<details class="fld" data-f="${m}"${actOpen.has(m)?' open':''}><summary>${FOLDER}<span>${+m.slice(5)}月</span><small>${ys[y][m].length}日</small></summary><ul class="logs act">${actOpen.has(m)?ys[y][m].map(d=>actLi(x.get(d),actOpen.has(d))).join(''):''}</ul></details>`).join('')}</details>`}).join(''):'';
   $('pactnote').classList.toggle('hide',!!r.me);
 }
-// 直近3日は開いた状態で表示（日付タップで閉じられる）。過去の日は閉じた状態で、日付タップで開く
-$('pact').addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.f;if(k){if(e.target.open)actShut.delete(k);else actShut.add(k)}},true);
+// どの日も最初は閉じた状態。日付タップで開閉する
+$('pact').addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.f;if(k){if(e.target.open)actOpen.add(k);else actOpen.delete(k)}},true);
 $('pactold').addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.f;if(!k||!actR)return;
   if(e.target.open)actOpen.add(k);else{actOpen.delete(k);return}
   if(k.length===7){const u=e.target.querySelector('ul');if(!u.children.length)u.innerHTML=actR.ds.slice(3).filter(d=>d.startsWith(k)).map(d=>actLi(actR.get(d),actOpen.has(d))).join('')}},true);
@@ -2561,8 +2627,44 @@ async function admLoad(){
       <label class="ck" style="margin-top:6px;font-size:14px"><input type="checkbox" data-free="${i}"${(cfg.free||{})[r.id]?' checked':''}>位置情報の判定なしで記録・修正を許可</label>
       <div class="ar"><button class="ghost" data-a="ren" data-i="${i}">表示名を変更</button><button class="ghost" data-a="adj" data-i="${i}">ポイント調整</button><button class="ghost" data-a="unl" data-i="${i}">${(cfg.unlock||{})[r.id]>Date.now()?'制限の解除を取り消す':'記録の制限を24時間解除'}</button><button class="ghost" data-a="wipe" data-i="${i}">削除（再登録OK）</button><button class="ghost" data-a="del" data-i="${i}" style="color:#d33">削除して除外</button></div></li>`}).join('')||'<li class="muted">データはありません</li>';
     $('admblocked').innerHTML=cfg.blocked.length?cfg.blocked.map(u=>`<li style="display:flex;justify-content:space-between;align-items:center"><span>ID ${esc(u.slice(0,10))}…</span><button class="ghost" data-a="unb" data-u="${esc(u)}" style="min-height:34px;font-size:13px">除外を解除</button></li>`).join(''):'<li class="muted">なし</li>';
+    admReq(cfg);
   }catch(e){$('admsum').textContent='読み込めませんでした：'+(e.code||e.message)}
 }
+// ---------- 管理者：申請の承認 ----------
+let qRows=[];
+const TYL={w:'重量×回数',b:'自重×回数',t:'秒数',c:'有酸素(分)'};
+function admReq(cfg){
+  const seen=new Set(),rs=cfg.rqs||{};qRows=[];
+  for(const r of aRows)for(const q of (Array.isArray(r.x.rq)?r.x.rq:[])){if(!q||!q.id||!/^[a-z0-9]+$/i.test(q.id)||rs[q.id]||seen.has(q.id)||cfg.blocked.includes(r.id))continue;seen.add(q.id);qRows.push({q,who:cfg.names[r.id]||r.x.n||'名無し'})}
+  qRows.sort((a,b)=>(+a.q.ts||0)-(+b.q.ts||0));
+  $('admqt').textContent=qRows.length?`申請(${qRows.length})`:'申請';
+  $('admqw').innerHTML=qRows.map(({q,who},i)=>{const t=new Date(+q.ts||0);let b='';
+    if(q.k==='ex')b=`<label>種目名</label><input data-qn value="${esc(q.n)}" maxlength="30"><div class="row"><div><label>部位</label><select data-qp>${PARTS.map(p=>`<option${p===q.p?' selected':''}>${p}</option>`).join('')}</select></div><div><label>係数</label><input data-qc type="number" step="0.05" min="0.05" max="10" inputmode="decimal" value="${+q.c||1}"></div></div><p class="muted" style="margin:4px 0 0;font-size:12px">記録方法：${TYL[q.ty]||'重量×回数'}${q.c?`・本人が付けていた係数 ${+q.c}`:''}${allEx().some(e=>nz(e.name)===nz(q.n||''))?'・<b style="color:#d33">同じ名前の種目があります</b>':''}</p>`;
+    else if(q.k==='st')b=`<p style="margin:6px 0 0;font-size:14px">登録位置から<b${+q.d>300?' style="color:#d33"':''}>約${fmt(+q.d||0)}m</b>・GPSの誤差 約${+q.ac||0}m　<a href="https://www.google.com/maps?q=${+q.lat},${+q.lng}" target="_blank" rel="noopener">申請された場所を地図で見る</a></p>`;
+    return `<li style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><b>${RQK[q.k]||'申請'}${q.k==='st'?'：'+esc(q.n):''}</b><span class="muted">${esc(who)}・${t.getMonth()+1}/${t.getDate()}</span></div>${b}${q.m?`<p style="margin:6px 0 0;font-size:14px">${esc(q.m)}</p>`:''}<div class="row" style="margin-top:8px"><button class="ghost" data-q="ng" data-i="${i}">却下</button><button data-q="ok" data-i="${i}">${q.k==='ot'?'対応済みにする':'承認する'}</button></div></li>`}).join('')||'<li class="muted">承認待ちの申請はありません</li>';
+  $('admqx').innerHTML=Object.entries(cfg.xex||{}).map(([id,v])=>`<li><div style="flex:1"><b>${esc(v.n)}</b><div class="muted">${esc(v.p)}・${TYL[v.t]||''}</div></div><input type="number" step="0.05" min="0.05" max="10" inputmode="decimal" value="${+v.c||1}" style="width:72px;padding:8px" aria-label="係数"><button class="ghost" data-q="xs" data-id="${esc(id)}" style="min-height:36px;font-size:13px;flex:none">保存</button><button class="x" data-q="xd" data-id="${esc(id)}" aria-label="削除">×</button></li>`).join('')||'<li class="muted">なし</li>';
+  $('admqs').innerHTML=Object.entries(cfg.sfix||{}).map(([id,v])=>`<li><div style="flex:1"><b>${esc(v.n||id)}</b><div class="muted"><a href="https://www.google.com/maps?q=${+v.lat},${+v.lng}" target="_blank" rel="noopener">地図で見る</a></div></div><button class="x" data-q="sd" data-id="${esc(id)}" aria-label="元に戻す">×</button></li>`).join('')||'<li class="muted">なし</li>';
+}
+$('admQ').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-q]');if(!b)return;const a=b.dataset.q,id=b.dataset.id,li=b.closest('li'),del=firebase.firestore.FieldValue.delete;
+  try{
+    if(a==='ok'||a==='ng'){
+      const {q}=qRows[+b.dataset.i],o={rqs:{[q.id]:{s:a,t:Date.now()}}};
+      if(a==='ok'&&q.k==='ex'){const n=li.querySelector('[data-qn]').value.trim().slice(0,30),c=parseFloat(li.querySelector('[data-qc]').value);
+        if(!n||!(c>=.05&&c<=10)){toast('種目名と係数（0.05〜10）を入れてください');return}
+        o.xex={[/^c_[a-z0-9]+$/i.test(q.eid||'')?q.eid:'x_'+q.id]:{n,p:li.querySelector('[data-qp]').value,t:TYL[q.ty]?q.ty:'w',c,b:q.ty==='b'?.7:0}}}
+      if(a==='ok'&&q.k==='st'){if(!/^[\w-]+$/.test(q.sl||'')||!isFinite(q.lat)||!isFinite(q.lng)){toast('位置の情報が正しくありません');return}
+        if(!await ask(`「${q.n}」の位置を、申請された場所に変えますか？\n全員のチェックイン判定に使われます。地図で店舗の場所か確認してください。`,'承認する'))return;
+        o.sfix={[q.sl]:{n:q.n,lat:+q.lat,lng:+q.lng}}}
+      if(a==='ng'){if(!await ask('この申請を却下しますか？','却下する'))return}
+      await cfgRef().set(o,{merge:true});toast(a==='ok'?'承認しました。全員に反映されます':'却下しました');
+    }else if(a==='xs'){const c=parseFloat(li.querySelector('input').value);if(!(c>=.05&&c<=10)){toast('係数は0.05〜10で入れてください');return}
+      await cfgRef().set({xex:{[id]:{c}}},{merge:true});toast('係数を保存しました');
+    }else if(a==='xd'){if(!await ask('この種目を一覧から削除しますか？（過去の記録とポイントは残ります）','削除する'))return;await cfgRef().set({xex:{[id]:del()}},{merge:true});toast('削除しました');
+    }else if(a==='sd'){if(!await ask('この店舗の位置を元に戻しますか？','戻す'))return;await cfgRef().set({sfix:{[id]:del()}},{merge:true});toast('元に戻しました')}
+    admLoad();
+  }catch(err){toast('失敗しました：'+(err.code||err.message))}
+});
 $('adm').addEventListener('change',async e=>{
   const c=e.target.closest('[data-free]');if(!c)return;const r=aRows[+c.dataset.free];if(!r)return;
   try{
@@ -2624,7 +2726,7 @@ $('adm').addEventListener('click',async e=>{
 // ---------- 管理者：ポイント設定とシミュレーション ----------
 $('admtab').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;
   for(const x of $('admtab').children)x.classList.toggle('on',x===b);
-  $('admU').classList.toggle('hide',b.dataset.t!=='u');$('admR').classList.toggle('hide',b.dataset.t!=='r');$('admS').classList.toggle('hide',b.dataset.t!=='s');$('admB').classList.toggle('hide',b.dataset.t!=='b');if(b.dataset.t==='b'){try{renderSnaps();$('gdrvid').textContent=S.id}catch(e){}}
+  $('admU').classList.toggle('hide',b.dataset.t!=='u');$('admQ').classList.toggle('hide',b.dataset.t!=='q');$('admR').classList.toggle('hide',b.dataset.t!=='r');$('admS').classList.toggle('hide',b.dataset.t!=='s');$('admB').classList.toggle('hide',b.dataset.t!=='b');if(b.dataset.t==='b'){try{renderSnaps();$('gdrvid').textContent=S.id}catch(e){}}
   if((b.dataset.t==='r'||b.dataset.t==='s')&&!$('admG').children.length)admRules();if(b.dataset.t==='r')admChalFill();if(b.dataset.t==='s')simRun()});
 function admRules(){
   const r=rules();
@@ -2691,13 +2793,26 @@ $('instclose').addEventListener('click',()=>$('dlg2').classList.add('hide'));
 $('instgo').addEventListener('click',async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('dlg2').classList.add('hide')});
 
 // ---------- 全国店舗データ（stores.json）と予測検索 ----------
-// 形式: [店舗名, 都道府県, 住所, 緯度, 経度, フラグ(1=準備中,2=位置が町名レベル), URL識別子, 月額料金(円・未登録はnull)]
+// 形式: [店舗名, 都道府県, 住所, 緯度, 経度, フラグ(1=準備中,2=位置が町名レベル,4=位置を確認済み), URL識別子, 月額料金(円・未登録はnull)]
 let STORES=null,storesP=null;
 function loadStores(){
   if(STORES)return Promise.resolve(STORES);
   if(!storesP)storesP=fetch('stores.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(a=>{
-    STORES=a.map(x=>({n:x[0],p:x[1],a:x[2],lat:x[3],lng:x[4],f:x[5],s:x[6],fee:x[7]||null,k:nz(x[0]+x[1]+x[2]+x[6])}));return STORES}).catch(e=>{storesP=null;throw e});
+    STORES=a.map(x=>({n:x[0],p:x[1],a:x[2],lat:x[3],lng:x[4],f:x[5],s:x[6],fee:x[7]||null,la0:x[3],lg0:x[4],k:nz(x[0]+x[1]+x[2]+x[6])}));fixStores();return STORES}).catch(e=>{storesP=null;throw e});
   return storesP;
+}
+// 承認された位置の修正を店舗データに重ねる。ok=位置を確認済み（判定半径が狭くなる）
+function fixStores(){
+  if(!STORES)return;
+  for(const st of STORES){const f=(S.sfix||{})[st.s],on=f&&isFinite(f.lat)&&isFinite(f.lng);st.lat=on?+f.lat:st.la0;st.lng=on?+f.lng:st.lg0;st.ok=!!(on||st.f&4)}
+  if(S.store){const h=STORES.find(x=>x.n===shortSt(S.store.name));if(h){S.store.lat=h.lat;S.store.lng=h.lng}}
+}
+// 判定に使うのは公式の店舗データだけ（本人が登録した場所や半径は使わない）。GPSの誤差は50mまで考慮
+const stLim=(st,ac)=>(st.ok?R('radius'):R('radius2'))+Math.min(ac||0,50);
+function nearStore(lat,lng,ac){
+  let hit=null,near=null;
+  for(const st of STORES||[]){const d=hav(lat,lng,st.lat,st.lng);if(!near||d<near.d)near={st,d};if(d<=stLim(st,ac)&&(!hit||d<hit.d))hit={st,d,in:1}}
+  return hit||near;
 }
 const nz=t=>String(t).normalize('NFKC').toLowerCase().replace(/[\s　・\-‐－]/g,'').replace(/[ァ-ン]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/エニタイムフィットネス|えにたいむふぃっとねす|anytimefitness|エニタイム|えにたいむ|anytime/g,'');
 function kmTo(st,ref){if(!ref)return null;const R=6371,r=Math.PI/180,dl=(st.lat-ref.lat)*r,dn=(st.lng-ref.lng)*r;const h=Math.sin(dl/2)**2+Math.cos(st.lat*r)*Math.cos(ref.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
@@ -2721,7 +2836,7 @@ function applyStore(st){
   S.store={name:'エニタイムフィットネス '+st.n,lat:st.lat,lng:st.lng};
   refPos={lat:st.lat,lng:st.lng};
   save();render();
-  toast(st.f&2?'店舗を登録しました。この店舗は位置がやや大まかです。店内で「現在地を入力」→保存すると判定が正確になります':'店舗を登録しました：'+st.n);
+  toast(st.f&2?'店舗を登録しました。この店舗は位置が大まかです。店内でチェックインできない時は、位置の修正を申請してください':'店舗を登録しました：'+st.n);
 }
 function bindSug(inp,ul,onPick){
   let cur=[];
@@ -2734,7 +2849,7 @@ function bindSug(inp,ul,onPick){
   inp.addEventListener('input',upd);inp.addEventListener('focus',()=>{loadStores().catch(()=>{});if(inp.value)upd()});
   ul.addEventListener('click',e=>{const li=e.target.closest('[data-i]');if(!li)return;const st=cur[+li.dataset.i];ul.innerHTML='';onPick(st)});
 }
-bindSug($('stn'),$('stsug'),st=>{$('stn').value='エニタイムフィットネス '+st.n;$('stll').value=`${st.lat}, ${st.lng}`;applyStore(st)});
+bindSug($('stn'),$('stsug'),st=>{$('stn').value='エニタイムフィットネス '+st.n;applyStore(st)});
 if(S.store)refPos={lat:S.store.lat,lng:S.store.lng};
 
 // ---------- 地図で店舗を選ぶ（OpenStreetMap / Leaflet・APIキー不要） ----------
@@ -2748,11 +2863,11 @@ function loadLeaflet(){
 }
 function setPin(lat,lng,name){
   pick2={lat:+lat.toFixed(6),lng:+lng.toFixed(6),name:name||pick2?.name||''};
-  const ll=[pick2.lat,pick2.lng];
-  if(!lpin){lcirc=L.circle(ll,{radius:S.radius,color:'#5b2fc9',weight:1,fillOpacity:.1,interactive:false}).addTo(lmap);lpin=L.circleMarker(ll,{radius:11,color:'#e5383b',weight:3,fill:false,interactive:false}).addTo(lmap)}
-  else{lpin.setLatLng(ll);lcirc.setLatLng(ll);lcirc.setRadius(S.radius)}
-  $('mapinfo').textContent=`${pick2.name?pick2.name+'　':''}${pick2.lat}, ${pick2.lng}（円はチェックインできる範囲 ${S.radius}m）`;
-  $('mapok').disabled=false;
+  const ll=[pick2.lat,pick2.lng],ost=(STORES||[]).find(x=>x.n===shortSt(pick2.name)),rr=ost?(ost.ok?R('radius'):R('radius2')):R('radius');
+  if(!lpin){lcirc=L.circle(ll,{radius:rr,color:'#5b2fc9',weight:1,fillOpacity:.1,interactive:false}).addTo(lmap);lpin=L.circleMarker(ll,{radius:11,color:'#e5383b',weight:3,fill:false,interactive:false}).addTo(lmap)}
+  else{lpin.setLatLng(ll);lcirc.setLatLng(ll);lcirc.setRadius(rr)}
+  $('mapinfo').textContent=ost?`${pick2.name}（円はチェックインできる範囲 ${rr}m）`:'紫の点（エニタイムの店舗）をタップして選んでください';
+  $('mapok').disabled=!ost;
 }
 async function openMap(){
   $('mapdlg').classList.remove('hide');
@@ -2760,13 +2875,12 @@ async function openMap(){
   if(!lmap){
     lmap=L.map('map',{zoomControl:true}).setView(S.store?[S.store.lat,S.store.lng]:[35.0,137.0],S.store?14:6);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(lmap);
-    lmap.on('click',e=>setPin(e.latlng.lat,e.latlng.lng));
     lmap.on('popupopen',e=>{const b=e.popup.getElement().querySelector('[data-pick]');if(b)b.onclick=()=>{const st=STORES[+b.dataset.pick];lmap.closePopup();setPin(st.lat,st.lng,'エニタイムフィットネス '+st.n);applyStore(st);$('mapdlg').classList.add('hide')}});
     loadStores().then(a=>{
       const rd=L.canvas({padding:.5});
       a.forEach((st,i)=>{L.circleMarker([st.lat,st.lng],{renderer:rd,radius:7,color:'#fff',weight:2,fillColor:st.f&1?'#a78bfa':'#5b2fc9',fillOpacity:1})
         .bindPopup(`<div class="lpop"><b>${esc(st.n)}</b>${st.f&1?'<span class="tag">オープン準備中</span>':''}<p>${esc(st.a)}</p><button data-pick="${i}">この店舗にする</button></div>`).addTo(lmap)});
-    }).catch(()=>{$('mapinfo').textContent='店舗データを読み込めませんでした。地図をタップして位置を選べます'});
+    }).catch(()=>{$('mapinfo').textContent='店舗データを読み込めませんでした。通信状況を確認してください'});
   }
   setTimeout(()=>lmap.invalidateSize(),60);
   if(S.store)setPin(S.store.lat,S.store.lng,S.store.name);else goMe();
@@ -2785,11 +2899,11 @@ async function mapSearch(){
     const c=lmap?lmap.getCenter():null;
     const u='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=jp&accept-language=ja&q='+encodeURIComponent(q);
     const r=await fetch(u).then(r=>r.json());
-    if(!r.length){$('mapres').innerHTML='<li class="muted">見つかりませんでした。地名（例：豊川市）で探して地図をタップしてください</li>';return}
+    if(!r.length){$('mapres').innerHTML='<li class="muted">見つかりませんでした。地名（例：豊川市）で探して紫の点をタップしてください</li>';return}
     $('mapres').innerHTML=r.map((x,i)=>`<li data-n="${i}">${esc(x.display_name)}</li>`).join('');
     $('mapres').onclick=e=>{const li=e.target.closest('[data-n]');if(!li)return;const x=r[+li.dataset.n];
-      lmap.setView([+x.lat,+x.lon],17);setPin(+x.lat,+x.lon,String(x.name||x.display_name.split(',')[0]).slice(0,40));$('mapres').innerHTML=''};
-  }catch(e){$('mapres').innerHTML='<li class="muted">検索できませんでした。地図をタップして選んでください</li>'}
+      lmap.setView([+x.lat,+x.lon],17);$('mapinfo').textContent='近くの紫の点（エニタイムの店舗）をタップして選んでください';$('mapres').innerHTML=''};
+  }catch(e){$('mapres').innerHTML='<li class="muted">検索できませんでした。地図の紫の点をタップして選んでください</li>'}
 }
 $('stmap').addEventListener('click',openMap);
 $('cimap').addEventListener('click',openMap);
@@ -2799,12 +2913,11 @@ $('mapsearch').addEventListener('click',mapSearch);
 bindSug($('mapq'),$('mapres'),st=>{if(!lmap)return;lmap.setView([st.lat,st.lng],16);setPin(st.lat,st.lng,'エニタイムフィットネス '+st.n);$('mapinfo').textContent=`${st.n}　${st.a}　→ 下のボタンで決定`});
 $('mapq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(STORES&&findStores($('mapq').value).length)return;mapSearch()}});
 $('mapok').addEventListener('click',()=>{
-  if(!pick2)return;
-  S.store={name:pick2.name||(S.store&&S.store.name)||'店舗',lat:pick2.lat,lng:pick2.lng};
-  save();render();$('mapdlg').classList.add('hide');toast('店舗を保存しました');
+  const st=pick2&&(STORES||[]).find(x=>x.n===shortSt(pick2.name));if(!st)return;
+  applyStore(st);$('mapdlg').classList.add('hide');
 });
 
-function render(){renderHome();renderLog();renderRank();renderSet();renderAcct();if(!$('prof').classList.contains('hide'))renderProf()}
+function render(){ensureReq();renderHome();renderLog();renderRank();renderSet();renderAcct();if(!$('prof').classList.contains('hide'))renderProf()}
 fillEx();render();cloudInit().catch(()=>{});
 if(!S.name)setTimeout(()=>toast('まずは設定でニックネームと店舗を登録しよう'),600);
 }
