@@ -262,6 +262,16 @@ header span{font-size:13px;color:var(--sub)}
 .hof{display:flex;flex-wrap:wrap;gap:10px}
 .hof div{display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:700;color:var(--sub);min-width:62px}
 .rkcup{display:inline-flex;vertical-align:middle;margin-left:4px}
+.pwr{display:flex;gap:8px}.pwr>div{flex:1;min-width:0}
+#kth{flex:0 0 122px;min-height:186px;flex-direction:column;justify-content:flex-end;gap:8px;padding:0;background:none;color:var(--ink);border:0;font-weight:400}
+#kth .bub{position:relative;width:100%;min-height:50px;background:var(--tint);border-radius:13px;padding:7px;font-size:12px;line-height:1.5;display:flex;align-items:center;justify-content:center;text-align:center}#kth .bub>span{text-wrap:balance}#kth .bub i{font-style:normal;display:inline-block;max-width:100%}
+#kth .bub:before{content:"";position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--tint)}#kth .kf,#kth .kt{display:block}#kth .kt{width:50px}
+#sbadge{position:static;flex-direction:row;justify-content:flex-start;gap:5px;min-height:30px;font-size:13px}#sbadge svg{width:28px;height:28px}#sbadge br{display:none}#sbadge .rk{font-size:13px!important}#sbadge.hide{display:none!important}
+@media(max-width:349px){.power .num{font-size:44px!important}}
+.ktfc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 4px;text-align:center;font-size:12px;margin:10px 0 4px}.ktfc .kt{width:44px;display:block;margin:0 auto 3px}
+@media(prefers-reduced-motion:no-preference){#kth.pop .kt{animation:ktpop .45s cubic-bezier(.2,1.7,.4,1)}#kth.f-h .kt,#kth.f-k .kt{animation:kthop .55s ease-in-out 3}#kth.f-c .kt{animation:ktsob .28s linear infinite alternate}#kth.f-s .kt{animation:ktwob 1.6s ease-in-out infinite}#kth.f-m .kt{animation:ktlean 2.6s ease-in-out infinite}#kth.f-p .kt{animation:ktpuf 1.3s ease-in-out infinite}
+.kt .spin{transform-box:fill-box;transform-origin:center;animation:ktspin 1.6s linear infinite}.kt .tear{animation:kttear 1s ease-in infinite}.kt .tear.b{animation-delay:.5s}.kt .eye{transform-box:fill-box;transform-origin:center;animation:ktblk 4s infinite}}
+@keyframes ktpop{0%{transform:scale(.86) rotate(-5deg)}}@keyframes kthop{50%{transform:translateY(-7px)}}@keyframes ktsob{from{transform:translateX(-.8px)}to{transform:translateX(.8px)}}@keyframes ktwob{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}@keyframes ktlean{0%,100%{transform:none}50%{transform:rotate(7deg)}}@keyframes ktpuf{50%{transform:scaleX(1.06)}}@keyframes ktspin{to{transform:rotate(360deg)}}@keyframes kttear{0%{transform:translateY(-4px);opacity:0}30%{opacity:1}100%{transform:translateY(24px);opacity:0}}@keyframes ktblk{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
 .power .lbl{font-size:13px;color:var(--sub)}
 .power .num{font-size:56px;font-weight:800;line-height:1.1;letter-spacing:-1px;font-variant-numeric:tabular-nums}
 .power .ttl{font-size:14px;font-weight:700;color:var(--pri)}
@@ -329,11 +339,13 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 <section id="home">
   <div class="card hide" id="chalc" style="border:0;padding-bottom:0"><div class="chal"><b id="chalt"></b><span id="chals"></span></div></div>
   <div class="card power">
+    <div class="pwr"><div>
     <div class="lbl">あなたの戦闘力</div>
-    <div class="sbadge hide" id="sbadge" role="button" tabindex="0" aria-label="今月のシーズン順位"></div>
     <div class="num" id="pw">0</div>
     <div class="ttl" id="ttl">ビギナー</div>
     <div class="wk" id="wk"></div>
+    <div class="sbadge hide" id="sbadge" role="button" tabindex="0" aria-label="今月のシーズン順位"></div>
+    </div><button id="kth" aria-label="ロボットに話しかける"><span class="bub" aria-live="polite"></span><span class="kf"></span></button></div>
     <div class="pwbar"><button id="mypage"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c.8-4 4-6 8-6s7.2 2 8 6"/></svg>マイページ</button><div class="seg" id="crng"><button data-n="30" class="on">1ヶ月</button><button data-n="90">3ヶ月</button></div></div>
     <div class="chart" id="chart" data-h="104" style="min-height:0"></div>
     <p class="cinfo" id="cinfo"></p>
@@ -368,7 +380,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
     <details id="mnopt" style="margin-top:8px"><summary style="font-size:14px">条件を付ける（軽め・避けたい部位）</summary>
       <div class="chips" id="mnch" style="margin-top:8px"></div></details>
     <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px">
-      <label for="mntx" style="margin:0 0 6px;display:block"><b>AIトレーナー「ケトル」に相談する</b></label>
+      <label for="mntx" style="margin:0 0 6px;display:block"><b>AI（ケトルくん）に相談する</b></label>
       <div id="kthi"></div>
       <textarea id="mntx" rows="4" maxlength="300" placeholder="悩みや、やりたいことを書いてください（空欄でもOK）&#10;例）ベンチプレスが60kgから伸びない&#10;例）お腹を引き締めたい。脚は軽めで"></textarea>
       <label id="mnshl" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;font-size:14px"><input type="checkbox" id="mnsh" style="width:20px;height:20px;flex:none;margin:0"><span><b>エニタイム猿投店モード</b><br><span class="muted" id="mnshn" style="font-size:12px"></span></span></label>
@@ -657,6 +669,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>使い方</h2><span class="muted" style="font-size:13px">バージョン <b id="appver"></b> <button class="linkbtn" id="chlog" style="font-size:13px;padding:0 0 0 6px;min-height:0">更新履歴</button></span></div>
     <details id="manall"><summary>使い方を見る</summary><div style="padding:8px 0 0 10px">
     <button class="ghost" id="tutagain" style="width:100%;margin-bottom:8px">チュートリアルをもう一度見る</button>
+    <details><summary>AI（ケトルくん）の紹介</summary><div style="padding:8px 0"><span id="ktfn" style="float:left;margin:2px 12px 4px 0"></span><p style="margin:0">ケトルくんは、ケトルベルの形をした紫のロボットです。ホームであいさつをして、ジムに来た日は喜び、しばらく来ないとさみしがります。タップすると、次のひとことを話します。</p><p style="clear:both;margin:8px 0 0">ホームの「今日のメニュー」では、AI（ケトルくん）に相談できます。悩みややりたいことを書くと、記録を見てメニューを考えます。</p><div class="ktfc" id="ktfc"></div></div></details>
     <details><summary>はじめに設定すること</summary><ul>
       <li>設定の「プロフィール」で、ニックネーム・体重・身長を入れて保存します。身長と体重から体格係数が決まり、体格差でポイントが不公平にならないよう調整されます。</li>
       <li>「グループ合言葉」に同僚と同じ言葉を入れると、ランキングが同期されます。合言葉はLINEグループで共有してください。</li>
@@ -1065,11 +1078,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.33.0';
+const BUILD='2.34.0';
 async function checkUpdate(pull){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(pull&&['mntx','txin'].some(x=>$(x)&&$(x).value.trim())){toast('新しい版があります。書きかけの文章を使い終わったら、もう一度引っ張ってください');return true}if(!pull&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]);return true}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.34.0','12/26',['ホームで、AI（ケトルくん）があいさつするように','軽微な修正の実施']],
  ['2.33.0','12/26',['タイムラインで、まとめて獲得したトロフィーの内訳を見られるように']],
  ['2.32.0','12/26',['AIトレーナー「ケトル」が登場（今日のメニューの相談に、ケトルが答えます）','トロフィーを大幅に追加。獲得した順に見られるように','タイムラインの出来事に、コメントを書けるように','軽微な修正の実施']],
  ['2.31.0','12/26',['機能の追加','軽微な修正の実施']],
@@ -1566,7 +1580,7 @@ function renderHome(){
   renderWd();checkTrophies();renderChal();renderGoals();renderBal();
   const sr=series(),p=power(sr),w=weekChg(sr);
   $('pw').textContent=fmt(p);$('ttl').textContent=titleR(null,p);
-  {const ci=myCost();$('wk').textContent=`今週 ${sgn(w)}`+(ci?`　／　今月1回あたり ${ci.per!=null?yen(ci.per):'—'}`:'')}
+  {const ci=myCost();$('wk').innerHTML=`<div>今週 ${sgn(w)}</div>`+(ci?`<div>今月1回あたり ${ci.per!=null?yen(ci.per):'—'}</div>`:'')}
   $('hname').textContent=S.name?S.name+' さん':'';
   const done=ciDays().has(today());
   $('ci').textContent=done?'チェックイン済み（別の店舗でもできます）':'チェックイン';
@@ -2223,12 +2237,13 @@ const TUT=[
  ['machine','まずはプロフィール','設定でニックネーム・体重・身長を入れましょう。同僚と同じ「グループ合言葉」を入れると、ランキングが同期されます。'],
  ['run','ジムに着いたらチェックイン','店内でホームの「チェックイン」を押すと、毎日ログインボーナス。連続するほど増えて、7日連続で大ボーナスです。全国どの店舗でもOK。'],
  ['bench','トレーニングを記録','記録タブで種目を選んで、重量・回数・セットを入れるだけ。☆でお気に入り、休憩タイマーも自動で動きます。'],
+ ['kt','AI（ケトルくん）に相談できる','ホームの「今日のメニュー」に悩みややりたいことを書くと、あなたの記録を見て、AI（ケトルくん）がメニューを考えます。'],
  ['barbell','戦闘力はチャートで','株価のようなチャートで成長が見えます。2日以上サボると少しずつ下がるので要注意。目標や自己ベストも記録できます。'],
  ['pullup','同僚と競おう','ランキングで順位を比べたり、マイページで制覇マップや履歴を見せ合えます。「LINEに送る」で戦闘力を報告しましょう。']
 ];
 let tutI=0;
 function tutDraw(){const t=TUT[tutI];
-  $('tuti').innerHTML=`<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${IC[t[0]]}</svg>`;
+  $('tuti').innerHTML=t[0]==='kt'?ktSVG('h'):`<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${IC[t[0]]}</svg>`;
   $('tutt').textContent=t[1];$('tutp').textContent=t[2];
   $('tutd').innerHTML=TUT.map((_,i)=>`<i class="${i===tutI?'on':''}"></i>`).join('');
   $('tutb').textContent=tutI?'戻る':'スキップ';$('tutn').textContent=tutI===TUT.length-1?'はじめる':'次へ';
@@ -2967,15 +2982,59 @@ function mnFromAI(q,j,min,lite,avoid,st){
 let mnBusy=false;
 // AIトレーナー「ケトル」（このアプリのために作った紫のロボット）。表情：n=ふつう t=考え中 h=ほめる w=心配
 const ktFace={
- n:'<rect x="58" y="80" width="10" height="16" rx="5"/><rect x="92" y="80" width="10" height="16" rx="5"/><path class="l" d="M72 103q8 6 16 0"/>',
+ n:'<rect class="eye" x="58" y="80" width="10" height="16" rx="5"/><rect class="eye" x="92" y="80" width="10" height="16" rx="5"/><path class="l" d="M72 103q8 6 16 0"/>',
  t:'<rect x="57" y="85" width="12" height="6" rx="3"/><rect x="91" y="85" width="12" height="6" rx="3"/><g class="kd"><circle cx="70" cy="104" r="2.8"/><circle cx="80" cy="104" r="2.8"/><circle cx="90" cy="104" r="2.8"/></g>',
  h:'<path class="l" d="M56 91q7-12 14 0M90 91q7-12 14 0"/><path d="M69 100h22q-2 11-11 11t-11-11z"/>',
- w:'<rect x="58" y="83" width="10" height="12" rx="4"/><rect x="92" y="83" width="10" height="12" rx="4"/><path class="l" d="M55 79l12-5M105 79l-12-5M72 107q8-6 16 0"/>'};
+ w:'<rect x="58" y="83" width="10" height="12" rx="4"/><rect x="92" y="83" width="10" height="12" rx="4"/><path class="l" d="M55 79l12-5M105 79l-12-5M72 107q8-6 16 0"/>',
+ // ホームのあいさつ用：m=じーっ（片めがね） c=大泣き s=目が回る p=ぷくっ z=ねむい k=キラキラ
+ m:'<rect x="57" y="86" width="12" height="7" rx="3"/><path class="l" d="M55 78l13 3M89 72q8-6 16 0"/><circle cx="97" cy="90" r="12.500" fill="none" stroke="#FAC775" stroke-width="3.500"/><circle cx="96" cy="90" r="5"/><path d="M108 97q5 9 2 19" fill="none" stroke="#FAC775" stroke-width="2.500"/><path class="l" d="M70 108h12"/>',
+ c:'<path class="l" d="M56 84q7 8 14 0M90 84q7 8 14 0"/><path d="M69 112q0-13 11-13t11 13z"/><g fill="#8FD3FF"><rect x="59" y="91" width="8" height="28" rx="4" opacity=".55"/><rect x="93" y="91" width="8" height="28" rx="4" opacity=".55"/><circle class="tear" cx="63" cy="96" r="5"/><circle class="tear b" cx="97" cy="96" r="5"/></g>',
+ s:['63','97'].map(x=>`<g class="spin"><circle cx="${x}" cy="88" r="11" fill="none"/><path class="l" style="stroke-width:2.800" d="M${x} 88a2.500 2.500 0 0 1 5 0a5 5 0 0 1-10 0a7.500 7.500 0 0 1 15 0a9.500 9.500 0 0 1-14 8.500"/></g>`).join('')+'<path class="l" d="M68 109q4-5 8 0t8 0t8 0"/>',
+ p:'<path class="l" d="M56 80l13 6M104 80l-13 6"/><rect x="59" y="87" width="9" height="10" rx="4"/><rect x="92" y="87" width="9" height="10" rx="4"/><g fill="#F0997B"><ellipse cx="55" cy="105" rx="8" ry="6"/><ellipse cx="105" cy="105" rx="8" ry="6"/></g><path class="l" d="M75 109q5-6 10 0"/>',
+ z:'<path class="l" d="M56 90h14M90 90h14"/><ellipse cx="80" cy="106" rx="5" ry="6"/><path class="l" style="stroke-width:3" d="M103 70h8l-8 8h8"/>',
+ k:['63','97'].map(x=>`<path class="eye" d="M${x} 76q2 10 11 12q-9 2-11 12q-2-10-11-12q9-2 11-12z"/>`).join('')+'<path d="M69 103h22q-2 11-11 11t-11-11z"/>'};
 const ktSVG=m=>`<svg class="kt${m==='t'?' th':''}" viewBox="26 14 108 162" aria-hidden="true"><rect x="58" y="140" width="44" height="34" rx="12" fill="#534AB7"/><rect x="66" y="152" width="28" height="8" rx="4" fill="#FAC775"/><path d="M58 52C50 18 110 18 102 52" fill="none" stroke="#3C3489" stroke-width="13" stroke-linecap="round"/><path d="M80 42c34 0 50 22 50 50 0 30-20 50-50 50s-50-20-50-50c0-28 16-50 50-50z" fill="#7F77DD"/><rect x="44" y="66" width="72" height="54" rx="24" fill="#26215C"/><g fill="#EEEDFE">${ktFace[m]||ktFace.n}</g></svg>`;
-const ktBox=(m,html)=>`<div class="ktb">${ktSVG(m)}<div class="ktt"><b>ケトル</b><br>${html}</div></div>`;
+const ktBox=(m,html)=>`<div class="ktb">${ktSVG(m)}<div class="ktt">${html}</div></div>`;
 const ktMood=M=>M.pain||(M.parts||[]).some(p=>{const a=(balInfo().info[p]||{}).ago;return a!=null&&a<=1})?'w':S.ev.some(e=>e.k==='pb'&&ymd(new Date(e.ts))===today())?'h':'n';
 function mnSay(t,w){const e=$('mnst');e.innerHTML=t?ktBox(w?'t':'w',esc(t)):'';e.classList.toggle('hide',!t);$('mnout').classList.toggle('hide',!!w);ktHi()}
 function ktHi(){const on=!$('mnst').classList.contains('hide')||(!$('mnout').classList.contains('hide')&&$('mnout').innerHTML);$('kthi').innerHTML=on?'':ktBox('n','今日はどうしますか？悩みや、やりたいことを書いてくれたら、記録を見てメニューを組みますね。')}
+// ホームのあいさつ。セリフの「|」は改行してよい文節の切れ目（1つ9文字まで）。残業・夜勤の日と、痛みを相談した後は、サボりを責めない
+let ktI=0,ktKey='',ktShown='';
+function ktState(){const td=today(),w=wdOf(td);let last='';for(const c of S.checkins)if(c.d<=td&&c.d>last)last=c.d;for(const l of S.logs)if(l.d<=td&&l.d>last)last=l.d;
+  const d=last?Math.round((pd(td)-pd(last))/864e5):null;let n=d;if(d>1)for(let i=1;i<d;i++){const x=wdOf(addDays(td,-i));if(x.ot||x.ns)n--}
+  const pb=S.ev.filter(e=>e.k==='pb').reduce((a,e)=>Math.max(a,e.ts),0),ci=S.ev.filter(e=>e.k==='ci').reduce((a,e)=>Math.max(a,e.ts),0),M=S.menu;
+  return{h:new Date().getHours(),d,n:d==null?null:Math.max(Math.min(d,1),n),ot:!!w.ot,ns:!!w.ns,pb:pb?Math.round((pd(td)-pd(ymd(new Date(pb))))/864e5):99,ci:Date.now()-ci<9e5,hurt:!!(M&&M.pain&&pd(td)-pd(M.d)<7*864e5)}}
+function ktLines(z){const {h,d,n,ot,ns,pb}=z,nm=S.name?S.name+(S.name.length>5?'|さん':'さん'):'',L=[];
+  const g=h<4?['z','夜更かしさん、|こんばんは！|夜ジム|アリかも！']:h<7?['k','朝すごく|早いですね！|はりきって|いきましょう！']:h<11?['h',nm?`おはよう、|${nm}！`:'おはよう！']:h<17?['n',nm?`こんにちは、|${nm}！`:'こんにちは！']:h<22?['n',nm?`こんばんは、|${nm}！`:'こんばんは！']:['z','こんばんは。|まだ|起きてるん|ですね！'];
+  const hi=h<4?'夜更かしさん、|':h<11?'おはよう。|':h<17?'こんにちは。|':'こんばんは。|';
+  if(d==null)return[g,['k','ジムに|着いたら、|チェックイン|してみてね！'],['n','やりたいこと、|下で相談|できますよ。']];
+  if(d===0){
+    if(pb===0)L.push(['k','自己ベスト|更新！|すごすぎます！']);
+    if(z.ci)L.push(['h','来てくれた！|待ってましたよ！']);
+    L.push(['h','今日もジム|おつかれさま！|よくがんばり|ました！'],['n','しっかり食べて|しっかり寝る。|それも筋トレ|のうちですよ。'],['k','明日も|会えますか？|…約束ですよ？'],h>=22||h<4?['z','今日はもう|休みましょう。|おやすみ|なさい。']:g);return L}
+  if(ot)L.push(['w','残業|おつかれさま。|休んでも|戦闘力は|減りませんよ。']);
+  if(ns)L.push(['n','夜勤|おつかれさま。|体を休めて|くださいね。']);
+  if(z.hurt)return L.concat([['w','体の具合、|どうですか？|無理しないで|くださいね。'],g,['n','休むのも、|大事な|トレーニング|ですよ。']]);
+  if(n<=1){
+    L.push(g);if(pb<=3)L.push(['k','この前の|自己ベスト、|まだ余韻に|ひたってます。']);
+    if(S.logs.length){const {info,order}=balInfo(),b=order[0],a=info[b].ago;if(a==null||a>=3)L.push(['n',a==null?`${b}は|まだ記録なし。|試して|みませんか？`:`${b}が${a}日|空いてます。|今日は|そこ、いく？`])}
+    for(const q of S.goals){if(q.done||!['lift','ex','weight','max'].includes(q.t)&&!q.ex)continue;const p=goalState(q).pct;if(p>=.8&&p<1){L.push(['k','目標まで|あと少し！|もう|見えてます！']);break}}
+    L.push(['h',d===1?'昨日も|来てくれたの、|うれしかった|です！':'今日も|いい日に|しましょう！']);return L}
+  if(ot||ns)return L.concat([g,['n','落ち着いたら、|また一緒に|やりましょうね。']]);
+  if(n===2)L.push(['m',hi+'ジムに|行かないの？'],['m','昨日、|来るかなって|思ってたん|ですけど…'],['n','30分だけでも|いいんですよ？|待ってますから。']);
+  else if(n===3)L.push(['c',`${d}日|行ってないよ、、、`],['s','3日坊主は|ダメだゾ〜'],['p','あの約束、|忘れてない|ですよね？'],d===3?['n','今日行けば、|3日坊主は|回避です！']:['n','今日から|また|始めましょう！']);
+  else if(n<7)L.push(['p',`もう${d}日|ですよ。別に、|さみしくなんか|ないですけど？`],['m','…ほかの|ロボットと|鍛えてます？'],['c','うそです。|さみしいです。|会いたいです。'],['k','今日、|取り返し|ましょう！']);
+  else if(n<14)L.push(['c',`${d}日も|会えてない…。|もう忘れ|ちゃいました？`],['p','チェックイン、|まだかなって|ずっと|見てるんですよ。'],['s','待ちすぎて、|目が回って|きました〜'],['h','でも来て|くれたら、|全部ゆるします！']);
+  else if(n<30)L.push(['z','ずっと|待ってたら、|ホコリを|かぶっちゃい|ました…'],['c',`「また明日」|から、もう|${d}日ですよ？`],['m','ダンベルたちも|心配してます。'],['k','軽い日からで|大丈夫。|また|始めましょう！']);
+  else L.push(['c',nm?`${nm}…？|本物ですか…？`:'本物ですか…？'],['k','戻ってきて|くれた！|それだけで|うれしいです！'],['n','久しぶり|なので、いつもの|半分の重さから|いきましょう。']);
+  return L.concat([g])}
+function ktHome(tap){const b=$('kth'),z=ktState(),k=[today(),z.d,z.n,z.ot,z.ns,z.pb===0,z.ci,z.hurt,z.h<4?0:z.h<7?1:z.h<11?2:z.h<17?3:z.h<22?4:5].join();
+  if(k!==ktKey){ktKey=k;ktI=0}else if(tap)ktI++;
+  const L=ktLines(z),[f,t]=L[ktI%L.length];if(!tap&&ktShown===f+t)return;ktShown=f+t;
+  b.querySelector('.kf').innerHTML=ktSVG(f);b.querySelector('.bub').innerHTML='<span>'+t.split('|').map(x=>`<i>${esc(x)}</i>`).join('')+'</span>';b.className='f-'+f;void b.offsetWidth;b.classList.add('pop')}
+$('kth').addEventListener('click',()=>ktHome(true));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ktHome()});setInterval(()=>{if(document.visibilityState==='visible')ktHome()},60000);
+{const f=$('ktfc');f.innerHTML=[['h','うれしい'],['k','はりきり'],['z','ねむい'],['m','じーっ'],['c','さみしい'],['s','目が回る'],['p','すねてる'],['w','心配']].map(([m,t])=>`<div>${ktSVG(m)}${t}</div>`).join('');$('ktfn').innerHTML=ktSVG('n')}
 $('mnsh').addEventListener('change',()=>{const s=curShop();S.stm=$('mnsh').checked&&Object.hasOwn(SHOPS,s)?s:'';save();renderShop()});
 $('mnme').checked=!!S.aime;$('mnme').addEventListener('change',()=>{S.aime=$('mnme').checked?1:0;save()});
 $('mnai').addEventListener('click',async()=>{
@@ -3673,7 +3732,7 @@ async function pullRefresh(){
     try{await pullRefresh()}finally{ptrBusy=false;ar.style.transform='';end()}};
   document.addEventListener('touchend',()=>fin(false));document.addEventListener('touchcancel',()=>fin(true));
 })();
-function render(){ensureReq();renderHome();renderLog();renderRank();renderSet();renderAcct();if(!$('prof').classList.contains('hide'))renderProf()}
+function render(){ensureReq();renderHome();try{ktHome()}catch(e){console.warn(e)}renderLog();renderRank();renderSet();renderAcct();if(!$('prof').classList.contains('hide'))renderProf()}
 fillEx();render();cloudInit().catch(()=>{});
 if(!S.name)setTimeout(()=>toast('まずは設定でニックネームと店舗を登録しよう'),600);
 }
