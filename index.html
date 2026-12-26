@@ -272,8 +272,14 @@ html[data-theme=dark] :is(.bw b,.bc,.bme span){filter:brightness(1.5)}@media(pre
 #gate{position:fixed;inset:0;z-index:17;background:var(--bg);overflow:auto;padding:calc(28px + env(safe-area-inset-top)) 0 calc(32px + env(safe-area-inset-bottom))}#gate .wrap{max-width:420px;text-align:center}#gate :is(label,input,details){text-align:left}
 #gtk .kt{width:84px}#gth{font-size:22px;margin:10px 0 6px}#gtm{margin:0 0 12px;line-height:1.7;text-wrap:balance}#gate :is(#gts,#gti){display:flex;min-width:230px;min-height:50px;margin:18px auto 0;border-radius:25px}#gtl{margin-top:26px;border-top:1px solid var(--line);padding-top:14px}#gta{margin-top:20px;font-size:13px;color:var(--sub)}
 body.gated :is(main,#nav,#tut,#gfx,body>header){display:none!important}body.gated #toast{bottom:32px}
+/* プロテインの記録 */
+.ptb{border:2px solid var(--pri);border-radius:16px;padding:14px;background:var(--tint)}.ptb .h{display:flex;gap:12px;align-items:center}.ptb .h .kt{width:56px;display:block}.ptb .n{font-weight:700;line-height:1.35}.ptb .n b{font-size:40px;letter-spacing:-1px;color:var(--pri);font-variant-numeric:tabular-nums}
+.ptb .q{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px}.ptb .q button{width:48px;height:48px;min-height:48px;padding:0;border-radius:50%;font-size:24px;line-height:1;flex:none}.ptb .q b{min-width:4.6em;text-align:center;font-size:20px}
+.ptb :is(.w,details){margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.ptb details{margin-top:10px}.ptb summary{font-size:14px;font-weight:700}.ptb .wh{display:flex;justify-content:space-between;font-size:14px}
+.ptb .w ul{list-style:none;margin:0;padding:0}.ptb .w li{display:flex;align-items:center;gap:8px;padding:7px 0;font-size:14px;border-bottom:1px solid var(--line)}.ptb .w li:last-child{border:0}.ptb .w li>div{flex:1;min-width:0}.ptb .w li small{display:block;color:var(--sub);font-size:12px}.ptb .w li>b{flex:none}
+.ptb dl{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin:8px 0 0;font-size:13px}.ptb dt{color:var(--sub)}.ptb dd{margin:0;font-weight:700;text-align:right}.ptb .f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}.ptb .f input{width:100%}
 /* ボタン：横いっぱいに広げず、文字に合わせた幅で中央に置く */
-main button[style*="width:100%"]:not(.exbtn),#ci{display:flex;width:fit-content!important;min-width:230px;max-width:100%;min-height:50px!important;margin:16px auto 6px!important;padding:0 30px;border-radius:25px;font-size:16px}
+main button:is([style*="width:100%"],[style*="width: 100%"]):not(.exbtn),#ci{display:flex;width:fit-content!important;min-width:230px;max-width:100%;min-height:50px!important;margin:16px auto 6px!important;padding:0 30px;border-radius:25px;font-size:16px}
 #ci{min-width:250px;min-height:56px!important;margin-top:4px!important;border-radius:28px;font-size:18px}
 #laddw{width:fit-content;max-width:100%;margin:16px auto 6px!important}#laddw>button{margin:0!important}
 main .row:not(:has(input,select,textarea)):has(>button,>.btn){max-width:320px;margin-left:auto;margin-right:auto;gap:12px}main .row:not(:has(input,select,textarea))>:is(button,.btn){min-height:50px;border-radius:25px;font-size:16px}
@@ -527,9 +533,11 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <ul class="logs" id="wblist" style="margin-top:8px"></ul>
   </div>
   <div id="lgF" class="hide">
+  <div id="fdv">
   <div class="card">
     <div class="chd"><h2 id="fdh">今日の食事</h2><input type="date" id="fdd" style="width:auto;min-height:36px;padding:4px 8px"></div>
     <div id="fsum"></div>
+    <button class="ghost" id="ptop" style="width:100%">プロテインを飲んだ記録はこちら</button>
   </div>
   <div class="card">
     <h2>食べたものを記録</h2>
@@ -546,6 +554,22 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
   <div class="card">
     <h2>この日の食事</h2>
     <ul class="logs" id="flist"></ul>
+  </div>
+  </div>
+  <div id="ptv" class="hide">
+    <button class="ghost" id="ptbk" style="margin:14px 0;min-height:44px">← 食事に戻る</button>
+    <h2 style="font-size:18px;margin:0">プロテインの記録</h2><p class="muted" id="ptt" style="margin:0 0 12px"></p>
+    <div class="ptb">
+      <div class="h"><span id="ptk"></span><div><div class="n" id="ptn"></div><div class="muted" id="pts"></div></div></div>
+      <div class="q"><button class="ghost" id="ptm" aria-label="半分減らす">−</button><b id="ptq" aria-live="polite"></b><button class="ghost" id="ptp" aria-label="半分増やす">＋</button></div>
+      <button id="ptgo" style="width:100%">プロテインを飲む</button><p class="muted" id="pta" style="margin:0;text-align:center"></p>
+      <div class="w"><div class="wh"><b id="pth"></b><b id="ptg"></b></div><ul id="ptl"></ul><p class="muted" id="pte" style="margin:2px 0 0;font-size:12px"></p></div>
+      <details><summary>計算のしかた</summary><dl id="pthow"></dl><p class="muted" style="margin:8px 0 0;font-size:12px">たんぱく質の摂り方の目安です。腎臓の病気などで食事の指示を受けている人は、医師の指示を優先してください。</p></details>
+      <details><summary>使っているプロテインの設定（<span id="ptone"></span>）</summary><p class="muted" style="margin:4px 0 0;font-size:12px">袋の「栄養成分表示」の1食分をそのまま入れてください。</p>
+        <div class="f"><div><label for="pt1">1食分のスプーン（杯）</label><input id="pt1" type="number" inputmode="decimal" step="0.5" min="0.5"></div><div><label for="pt2">1食分の粉（g）</label><input id="pt2" type="number" inputmode="decimal" step="0.1" min="1"></div><div><label for="pt3">たんぱく質（g）</label><input id="pt3" type="number" inputmode="decimal" step="0.1" min="0.1"></div><div><label for="pt4">エネルギー（kcal）</label><input id="pt4" type="number" inputmode="decimal" min="0"></div></div>
+        <p id="ptr" style="margin:8px 0 0;font-size:13px;font-weight:700"></p><button class="linkbtn" id="ptrs" style="font-size:13px">最初の設定に戻す</button></details>
+    </div>
+    <h2 style="margin-top:22px" id="ptdh">今日飲んだプロテイン</h2><ul class="logs" id="ptd"></ul>
   </div>
   </div>
 </section>
@@ -712,6 +736,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <details><summary>食事とカロリー</summary><ul>
       <li>記録タブの上で「食事」に切り替えます。「牛丼大盛りと味噌汁、コーラ」のように文章で書いて「カロリーを計算」を押すと、おおよそのカロリーが出ます。「2杯」「大盛り」「半分」も読み取ります。</li>
       <li>見つからなかった料理は、カロリーを自分で入れれば記録できます。料理名での検索もできます。</li>
+      <li>「プロテインを飲んだ記録はこちら」を開くと、その日の種目の記録と身長・体重から、スプーン何杯飲むかが出ます。運動がない日は、1日の不足分から計算します。「プロテインを飲む」を押すと、その日の食事に入ります。使っている商品の成分は、同じ画面で変えられます。</li>
       <li>設定のプロフィールで性別・年齢・普段の運動量を入れると、1日の目安カロリーとたんぱく質の目標が出ます。目標体重を立てていると、減量は−500kcal、増量は＋300kcalで計算します。</li>
       <li>食事の記録は同僚には公開されません。</li></ul></details>
     <details><summary>戦闘力とチャート</summary><ul>
@@ -1115,11 +1140,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.37.1';
+const BUILD='2.38.0';
 async function checkUpdate(pull){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(pull&&['mntx','txin'].some(x=>$(x)&&$(x).value.trim())){toast('新しい版があります。書きかけの文章を使い終わったら、もう一度引っ張ってください');return true}if(!pull&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]);return true}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.38.0','12/26',['食事に、プロテインの計算と記録を追加']],
  ['2.37.1','12/26',['軽微な修正の実施']],
  ['2.37.0','12/26',['新しく使う人と新しいグループを、管理者の承認制に','Googleドライブへの手動バックアップを追加']],
  ['2.36.1','12/26',['軽微な修正の実施']],
@@ -2729,8 +2755,39 @@ function kcalTarget(){
   const bmr=10*S.bw+6.25*(S.ht||170)-5*S.age+(S.sex==='m'?5:-161),tdee=bmr*(S.act||1.55);
   const wg=S.goals.find(g=>(g.t==='wdown'||g.t==='wup')&&!g.done);
   const t=wg?(wg.t==='wdown'?Math.max(bmr*1.1,tdee-500):tdee+300):tdee;
-  return{bmr:Math.round(bmr),tdee:Math.round(tdee),t:Math.round(t/10)*10,why:wg?(wg.t==='wdown'?'減量中なので−500kcal':'増量中なので＋300kcal'):'体重維持',pro:Math.round(S.bw*(wg&&wg.t==='wup'?2:1.6))};
+  return{bmr:Math.round(bmr),tdee:Math.round(tdee),t:Math.round(t/10)*10,why:wg?(wg.t==='wdown'?'減量中なので−500kcal':'増量中なので＋300kcal'):'体重維持',pro:proGoal()};
 }
+// ---------- プロテインの記録 ----------
+// 計算に使う体重＝今の体重。BMI25を超える人は、身長から見たBMI25の体重を上限にする
+const PTDEF={sp:4,g:28,p:20,k:111},r1=x=>Math.round(x*10)/10;
+const proBase=()=>Math.min(S.bw,25*((S.ht||170)/100)**2);
+const proGoal=()=>Math.round(proBase()*(S.goals.some(g=>g.t==='wup'&&!g.done)?2:1.6));
+const isPt=f=>!!f.pt||/^プロテイン1杯/.test(f.n||'');
+const ptPr=()=>{const x=S.pt||{},o={};for(const k in PTDEF)o[k]=+x[k]>0||(k==='k'&&+x[k]===0&&x[k]!=null)?+x[k]:PTDEF[k];return o};
+// 運動量：筋トレはセット数、有酸素は10分を1セットと数える
+const ptSets=l=>l.type==='c'?r1((+l.min||0)/10):+l.s||1;
+function ptCalc(d){
+  const fs=S.food.filter(f=>f.d===d),eat=fs.reduce((a,f)=>a+(+f.p||0),0),done=fs.filter(isPt).reduce((a,f)=>a+(+f.p||0),0),logs=S.logs.filter(l=>l.d===d),sets=r1(logs.reduce((a,l)=>a+ptSets(l),0));
+  const base=proBase(),goal=proGoal(),pr=ptPr(),one=pr.p/pr.sp,left=Math.max(0,goal-eat),co=sets>=15?.4:sets>=6?.3:.25,lim=x=>Math.min(40,Math.max(20,x));
+  const need=sets?lim(base*co):Math.min(lim(base*.25),left),want=sets?Math.min(Math.max(0,need-done),left):need;
+  return{logs,sets,eat,done,base,goal,pr,one,left,co,need,want,sp:want<3?0:Math.max(.5,Math.round(want/one*2)/2)}}
+let ptAdj=0,ptCur=null;
+function renderPt(){
+  if($('ptv').classList.contains('hide'))return;
+  const d=fDate(),c=ptCalc(d),n=Math.max(0,c.sp+ptAdj),ap=n*c.one,ak=n*c.pr.k/c.pr.sp,dd=d===today()?'今日':d.slice(5).replace('-','/'),full=c.left<3,dn=c.sets>0&&c.done>0&&c.want<3,ok=full||dn;
+  ptCur={d,n,ap,ak};
+  $('ptt').innerHTML=`${dd}のたんぱく質 <b style="color:var(--ink)">${fmt(c.eat)} / ${c.goal}g</b>`;$('ptk').innerHTML=ktSVG(ok?'h':'n');
+  $('ptn').innerHTML=full?'たんぱく質は、もう足りています':dn?'運動後の分は、もう飲めています':`スプーン <b>${n}</b> 杯`;$('pts').textContent=ok?'飲まなくても大丈夫です。':c.sets?`${dd}の種目分　たんぱく質 約${fmt(ap)}g`:`1日の不足分から　約${fmt(ap)}g`;
+  $('ptq').textContent=n+' 杯';$('ptm').disabled=n<=0;$('ptgo').disabled=n<=0;$('ptgo').style.opacity=n<=0?.4:1;$('pta').textContent=n?`${dd}の食事に +${fmt(ap)}g・${fmt(ak)}kcal`:'＋で杯数を選ぶと、追加で記録できます';
+  $('pth').textContent=c.logs.length?`${dd}の種目分`:`${dd}は運動の記録がありません`;$('ptg').textContent=c.sets?`${fmt(c.need)}g`:'';
+  $('ptl').innerHTML=c.logs.map(l=>`<li><div>${esc(l.name)}<small>${esc(desc(l))}</small></div><b>${l.type==='c'?`＝${ptSets(l)}セット分`:`${ptSets(l)}セット`}</b></li>`).join('');
+  $('pte').textContent=c.logs.length?`記録タブから自動で入ります（合計${c.sets}セット分）。`:`身長・体重から出した1日の目標 ${c.goal}g に、あと${fmt(c.left)}g です。1回で飲む分だけを出しています。`;
+  $('pthow').innerHTML=[['計算に使う体重'+(S.bw>c.base?'（身長から見た上限）':''),r1(c.base)+'kg'],['1日の目標',c.goal+'g'],['食べたたんぱく質','−'+fmt(c.eat)+'g'],['1日の目標までの残り',fmt(c.left)+'g'],...(c.sets?[[`種目分（体重×${c.co.toFixed(2)}g・20〜40g）`,fmt(c.need)+'g'],...(c.done?[['すでに飲んだ分','−'+fmt(c.done)+'g']]:[])]:[['1回で飲む分（体重×0.25g・20〜40g）',fmt(c.need)+'g']]),['スプーン1杯のたんぱく質',r1(c.one)+'g'],['飲む量',c.sp+'杯']].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+  $('ptone').textContent=`1杯 ${r1(c.one)}g`;$('ptr').textContent=`含有量 ${fmt(c.pr.p/c.pr.g*100)}%　スプーン1杯＝粉${r1(c.pr.g/c.pr.sp)}g・たんぱく質${r1(c.one)}g・${fmt(c.pr.k/c.pr.sp)}kcal`;
+  for(const [i,k] of [['pt1','sp'],['pt2','g'],['pt3','p'],['pt4','k']])if(document.activeElement!==$(i))$(i).value=c.pr[k];
+  $('ptdh').textContent=`${dd}飲んだプロテイン`;$('ptd').innerHTML=S.food.filter(f=>f.d===d&&isPt(f)).map(f=>`<li><div><b>${esc(f.n)}</b><div class="muted">たんぱく質${fmt(+f.p||0)}g</div></div><span class="muted">${fmt(f.k)}kcal</span><button class="x" data-fdel="${esc(f.id)}" aria-label="削除">×</button></li>`).join('')||'<li class="muted">まだ記録がありません</li>';
+}
+function ptOpen(o){ptAdj=0;$('ptv').classList.toggle('hide',!o);$('fdv').classList.toggle('hide',o)}
 // 運動で消費した目安（METs × 体重 × 時間）
 function burnOf(d){let k=0;for(const l of S.logs.filter(x=>x.d===d)){const bw=S.bw;
   if(l.type==='c'){const met=l.kmh?(l.ex==='tm'?Math.max(2.5,l.kmh*0.7):Math.max(6,l.kmh*1.0)):({bk:6,rw:7,stc:8,ct:5,tm:3.5,tmr:8}[l.ex]||6)*(l.lv||1.3)/1.3;k+=met*bw*(l.min||0)/60}
@@ -2766,12 +2823,12 @@ function renderFood(){
     <div class="gb" style="height:12px;background:var(--track);border-radius:6px;overflow:hidden;margin-top:6px"><i style="display:block;height:100%;width:${Math.min(100,pct*100)}%;background:${over?'#e5383b':'var(--pri)'}"></i></div>
     <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:14px"><span>たんぱく質 <b>${fmt(pro)}</b> / ${tg.pro} g</span><span class="muted">運動で消費 約${fmt(burn)}kcal</span></div>
     <p class="muted" style="margin:8px 0 0;font-size:12px">目安 ${fmt(tg.t)}kcal（基礎代謝 ${fmt(tg.bmr)}・活動込み ${fmt(tg.tdee)}・${tg.why}）</p>`}
-  else h+=`<b style="font-size:30px">${fmt(tot)} kcal</b><p class="muted" style="margin:6px 0 0">設定のプロフィールで性別・年齢を入れると、1日の目安カロリーが出ます。</p><button class="ghost" id="fgoset" style="width:100%;margin-top:8px">プロフィールを設定する</button>`;
+  else h+=`<b style="font-size:30px">${fmt(tot)} kcal</b><p class="muted" style="margin:6px 0 0">設定のプロフィールで性別・年齢を入れると、1日の目安カロリーが出ます。</p><p style="margin:6px 0 0;font-size:14px">たんぱく質 <b>${fmt(pro)}</b> / ${proGoal()} g</p><button class="ghost" id="fgoset" style="width:100%;margin-top:8px">プロフィールを設定する</button>`;
   const by={};for(const f of fs)by[f.m]=(by[f.m]||0)+f.k;
   if(fs.length)h+=`<div class="tiles" style="margin-top:10px">${['朝','昼','夕','間食'].map(m=>`<div><b style="font-size:16px">${fmt(by[m]||0)}</b><span>${m}</span></div>`).join('')}</div>`;
   $('fsum').innerHTML=h;
   $('flist').innerHTML=fs.length?['朝','昼','夕','間食'].flatMap(m=>fs.filter(f=>f.m===m).map(f=>`<li><div><b>${esc(f.n)}${f.q&&f.q!==1?` ×${f.q}`:''}</b><div class="muted">${m}${f.p?`・たんぱく質${fmt(f.p)}g`:''}</div></div><input type="number" data-fk="${f.id}" value="${f.k}" style="width:84px;padding:8px;text-align:right" inputmode="numeric" aria-label="カロリー"><span class="muted" style="font-size:12px">kcal</span><button class="x" data-fdel="${f.id}" aria-label="削除">×</button></li>`)).join(''):'<li class="muted">まだ記録がありません</li>';
-  drawPend();
+  drawPend();renderPt();
 }
 function drawPend(){
   $('fpend').innerHTML=fPend.map((x,i)=>x.miss?`<li><div><b>${esc(x.n)}</b><div class="muted">見つかりませんでした。カロリーを入れると記録できます</div></div><input type="number" data-pk="${i}" value="${x.k||''}" placeholder="kcal" style="width:84px;padding:8px" inputmode="numeric"><button class="x" data-prm="${i}" aria-label="外す">×</button></li>`
@@ -2779,7 +2836,13 @@ function drawPend(){
   $('fsave').classList.toggle('hide',!fPend.length);
   if(fPend.length)$('fsave').textContent=`${fMeal}ごはんとして記録（合計 ${fmt(fPend.reduce((a,x)=>a+pendK(x),0))}kcal）`.replace('間食ごはん','間食');
 }
-$('lmode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;for(const x of $('lmode').children)x.classList.toggle('on',x===b);
+$('ptop').addEventListener('click',()=>{ptOpen(true);renderFood();scrollTo(0,0)});$('ptbk').addEventListener('click',()=>{ptOpen(false);renderFood();scrollTo(0,0)});
+$('ptm').addEventListener('click',()=>{ptAdj-=.5;renderPt()});$('ptp').addEventListener('click',()=>{ptAdj+=.5;renderPt()});
+$('ptgo').addEventListener('click',()=>{const c=ptCur;if(!c||!(c.n>0))return;S.food.push({id:rid(),d:c.d,m:'間食',n:`プロテイン（スプーン${c.n}杯）`,k:Math.round(c.ak),p:r1(c.ap),q:1,pt:1,ts:Date.now()});ptAdj=0;save();renderFood();toast(`記録しました（たんぱく質 +${fmt(c.ap)}g）`)});
+for(const [i,k] of [['pt1','sp'],['pt2','g'],['pt3','p'],['pt4','k']])$(i).addEventListener('change',e=>{const v=parseFloat(e.target.value);if(v>0||(k==='k'&&v===0)){const o={...ptPr(),[k]:Math.min(v,2000)};if(o.p>o.g){toast('たんぱく質が粉の重さより多くなっています');e.target.value=ptPr()[k];return}S.pt=o;ptAdj=0;save()}else e.target.value=ptPr()[k];renderPt()});
+$('ptrs').addEventListener('click',()=>{S.pt={...PTDEF};ptAdj=0;save();renderPt();toast('最初の設定に戻しました')});
+$('ptd').addEventListener('click',async e=>{const b=e.target.closest('[data-fdel]');if(!b||!await ask('このプロテインの記録を削除しますか？','削除する'))return;S.food=S.food.filter(f=>f.id!==b.dataset.fdel);ptAdj=0;save();renderFood()});
+$('lmode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;ptOpen(false);for(const x of $('lmode').children)x.classList.toggle('on',x===b);
   $('lgT').classList.toggle('hide',b.dataset.m!=='t');$('lgW').classList.toggle('hide',b.dataset.m!=='w');$('lgF').classList.toggle('hide',b.dataset.m!=='f');if(b.dataset.m==='w')renderBw();if(b.dataset.m==='f'){if(!$('fdd').value)$('fdd').value=today();loadFoods().then(renderFood).catch(()=>toast('料理データを読み込めませんでした'));renderFood()}});
 // ---------- 体重の記録（記録タブ） ----------
 function setBw(d,v){S.bwlog=S.bwlog.filter(x=>x.d!==d);S.bwlog.push({d,kg:v});S.bwlog.sort((a,b)=>a.d<b.d?-1:1);
