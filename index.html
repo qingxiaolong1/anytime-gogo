@@ -679,6 +679,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
       <li>1日1回、ログインボーナス（100pt＋連続日数ボーナス、7日連続で＋300pt）がもらえます。</li>
       <li>旅行先など別の店舗なら同じ日に何店舗でもチェックインでき、制覇マップに訪問済みとして残ります（ボーナスはその日の1店舗目だけ）。</li></ul></details>
     <details><summary>トレーニングの記録</summary><ul>
+      <li>記録タブとランキングタブは、画面を左右にスワイプすると、隣の項目（体重・食事、タイムラインなど）に移動できます。</li>
       <li>記録タブで種目をタップすると、絵付きの一覧から選べます。☆を押すとお気に入りとして一番上に出ます。</li>
       <li>重量・回数・セットを入れて「記録する」。チェックインしていない日の記録は50%になります。</li>
       <li>記録すると休憩タイマーが自動で始まります（秒数は設定で変更）。</li>
@@ -1078,11 +1079,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.34.0';
+const BUILD='2.35.0';
 async function checkUpdate(pull){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(pull&&['mntx','txin'].some(x=>$(x)&&$(x).value.trim())){toast('新しい版があります。書きかけの文章を使い終わったら、もう一度引っ張ってください');return true}if(!pull&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]);return true}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.35.0','12/26',['記録とランキングの項目を、左右のスワイプで移動できるように']],
  ['2.34.0','12/26',['ホームで、AI（ケトルくん）があいさつするように','軽微な修正の実施']],
  ['2.33.0','12/26',['タイムラインで、まとめて獲得したトロフィーの内訳を見られるように']],
  ['2.32.0','12/26',['AIトレーナー「ケトル」が登場（今日のメニューの相談に、ケトルが答えます）','トロフィーを大幅に追加。獲得した順に見られるように','タイムラインの出来事に、コメントを書けるように','軽微な修正の実施']],
@@ -3730,6 +3732,29 @@ async function pullRefresh(){
     if(c||d<TH){end();return}
     ptrBusy=true;el.className='on ok go';put(56,true);
     try{await pullRefresh()}finally{ptrBusy=false;ar.style.transform='';end()}};
+  document.addEventListener('touchend',()=>fin(false));document.addEventListener('touchcancel',()=>fin(true));
+})();
+// 左右スワイプ：記録（トレーニング・体重・食事）とランキング（ランキング・タイムライン）の項目を移動する
+(()=>{
+  const PG=[['log','lmode',()=>[...$('log').children].filter(e=>e.id!=='lmode')],['rank','rview',()=>[$('rkbox'),$('tlist')]]];
+  const calm=matchMedia('(prefers-reduced-motion:reduce)');let st=0,x0=0,y0=0,t0=0,dx=0,pg=null,no=0;
+  // 画面の端（iPhoneの「戻る」）・チャート・横に動く欄・入力中の欄・開いている小窓では働かせない
+  const skip=t=>{if(!t.closest||t.closest('.chart,canvas,.leaflet-container,input[type=range],[data-h]')||(t===document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return true;
+    for(let e=t;e&&e!==document.body;e=e.parentElement){const c=getComputedStyle(e);if(c.position==='fixed'||(/auto|scroll/.test(c.overflowX)&&e.scrollWidth>e.clientWidth+2))return true}return false};
+  const put=(v,an)=>{for(const e of pg[2]()){e.style.transition=an?'transform .2s ease-out,opacity .2s':'';e.style.transform=v?`translateX(${v}px)`:'';e.style.opacity=v?String(1-Math.min(.5,Math.abs(v)/400)):''}};
+  const clean=p=>{const k=++no;setTimeout(()=>{if(k===no&&st!==2)for(const e of p[2]())e.style.transition=e.style.transform=e.style.opacity=''},230)};
+  const idx=()=>{const b=[...$(pg[1]).children];return[b,b.findIndex(x=>x.classList.contains('on'))]};
+  document.addEventListener('touchstart',e=>{st=0;const t=e.touches[0];if(e.touches.length!==1||ptrBusy||lp||t.clientX<24||t.clientX>innerWidth-24)return;
+    pg=PG.find(p=>$(p[0]).contains(e.target));if(!pg||skip(e.target))return;st=1;dx=0;x0=t.clientX;y0=t.clientY;t0=Date.now()},{passive:true});
+  document.addEventListener('touchmove',e=>{if(!st)return;if(e.touches.length!==1||lp){if(st===2){put(0,true);clean(pg)}st=0;return}
+    const x=e.touches[0].clientX-x0,y=e.touches[0].clientY-y0;
+    if(st===1){if(Math.abs(x)<12&&Math.abs(y)<12)return;if(Math.abs(x)<Math.abs(y)*1.6||!e.cancelable){st=0;return}st=2;no++}
+    if(e.cancelable)e.preventDefault();dx=x;const [b,i]=idx();put(b[i+(x<0?1:-1)]?x*.6:x*.18)},{passive:false});
+  const fin=c=>{if(st!==2){st=0;return}st=0;const [b,i]=idx(),n=b[i+(dx<0?1:-1)],p=pg;
+    if(c||!n||!(Math.abs(dx)>70||(Math.abs(dx)>30&&Math.abs(dx)/(Date.now()-t0)>.4))){put(0,true);clean(p);return}
+    n.click();const h=document.querySelector('header').offsetHeight,y=$(p[1]).getBoundingClientRect().top+scrollY-h-8;if(scrollY>y)scrollTo(0,Math.max(0,y));
+    if(calm.matches){put(0);clean(p);return}
+    put(dx<0?90:-90);void $(p[0]).offsetWidth;put(0,true);clean(p)};
   document.addEventListener('touchend',()=>fin(false));document.addEventListener('touchcancel',()=>fin(true));
 })();
 function render(){ensureReq();renderHome();try{ktHome()}catch(e){console.warn(e)}renderLog();renderRank();renderSet();renderAcct();if(!$('prof').classList.contains('hide'))renderProf()}
