@@ -414,7 +414,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
       <textarea id="mntx" aria-label="相談の内容" rows="4" maxlength="300" placeholder="悩みや、やりたいことを書いてください（空欄でもOK）&#10;例）ベンチプレスが60kgから伸びない&#10;例）お腹を引き締めたい。脚は軽めで"></textarea>
       <details id="mnopt" style="margin-top:6px"><summary style="font-size:14px">条件を付ける（軽め・避けたい部位）</summary>
         <div class="chips" id="mnch" style="margin-top:8px"></div></details>
-      <label id="mnshl" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;font-size:14px"><input type="checkbox" id="mnsh" style="width:20px;height:20px;flex:none;margin:0"><span><b>エニタイム猿投店モード</b><br><span class="muted" id="mnshn" style="font-size:12px"></span></span></label>
+      <label id="mnshl" style="display:none;gap:8px;align-items:flex-start;margin:8px 0 0;font-size:14px"><input type="checkbox" id="mnsh" style="width:20px;height:20px;flex:none;margin:0"><span><b id="mnsht">エニタイム猿投店モード</b><br><span class="muted" id="mnshn" style="font-size:12px"></span></span></label>
       <label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;font-size:14px"><input type="checkbox" id="mnme" style="width:20px;height:20px;flex:none;margin:0"><span>体重・身長・年齢・性別・目標・直近4週間の記録も伝える</span></label>
       <button id="mnai" style="width:100%;margin-top:10px">AIに考えてもらう</button>
       <p class="muted" style="margin:6px 0 0;font-size:12px">1日3回まで。書いた文章と、種目・重さ・回数をGoogleのAIに送ります。名前と店舗はアプリからは送りません。内容はGoogleのサービス改善に使われ、人が読むことがあるので、名前や連絡先は書かないでください。</p>
@@ -726,6 +726,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <details><summary>チェックイン</summary><ul>
       <li>エニタイムの店内でホームの「チェックイン」を押します。全国どの店舗でもOKで、一番近い店舗が自動で記録されます。</li>
       <li>1日1回、ログインボーナス（100pt＋連続日数ボーナス、7日連続で＋300pt）がもらえます。</li>
+      <li>同じ店舗に次にチェックインできるのは、日付が変わっていて、前回から12時間たった後です。日付をまたいでトレーニングしている間は、同じ日の続きとして記録されます。</li>
       <li>旅行先など別の店舗なら同じ日に何店舗でもチェックインでき、制覇マップに訪問済みとして残ります（ボーナスはその日の1店舗目だけ）。</li></ul></details>
     <details><summary>トレーニングの記録</summary><ul>
       <li>記録タブとランキングタブは、画面を左右にスワイプすると、隣の項目（体重・食事、タイムラインなど）に移動できます。</li>
@@ -1137,6 +1138,13 @@ const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const today=()=>ymd(new Date());
+// チェックインしてから、記録が続いている間（最後の動きから6時間・最長12時間）は、日付をまたいでも同じ日の続きとして扱う
+const CI_GAP=12*36e5,SES_GAP=6*36e5;
+function sesCi(){const n=Date.now();let c=null;for(const x of S.checkins)if(!x.adj&&x.ts&&x.ts<=n+6e4&&(!c||x.ts>c.ts))c=x;
+  if(!c||c.d>=today()||n-c.ts>=CI_GAP)return null;
+  let a=c.ts;for(const l of S.logs)if(l.ts>a&&l.ts<=n+6e4)a=l.ts;if(S.sgo&&S.sgo.c===c.ts&&S.sgo.t>a&&S.sgo.t<=n+6e4)a=S.sgo.t;
+  return n-a<SES_GAP?c:null}
+function tday(){const c=sesCi();return c?c.d:today()}
 const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
 const weekStart=()=>{const d=new Date();const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return ymd(d)};
 
@@ -1144,17 +1152,26 @@ const weekStart=()=>{const d=new Date();const w=(d.getDay()+6)%7;d.setDate(d.get
 const def=()=>({v:1,id:rid(),name:'',bw:70,store:null,radius:150,checkins:[],logs:[],custom:[],friends:{},pv:{chart:true,time:true,detail:true}});
 let S;
 try{const j=JSON.parse(localStorage.getItem(KEY));S=j&&j.v?Object.assign(def(),j):def()}catch(e){S=def()}
+// 日付をまたいだ直後の重複チェックイン（3男・12/27 0:05・豊川末広通店）を取り消す。同じ来店の続きなので、その後の記録は12/26の分にする
+function fixDup(){if(S.id!=='mxw08ygzpe87q')return false;const hit=t=>t>=1798297514000&&t<1798297515000,n=S.checkins.length;
+  S.checkins=S.checkins.filter(c=>!hit(c.ts));if(S.checkins.length===n)return false;
+  S.ev=(S.ev||[]).filter(e=>!hit(e.ts));for(const k of['st7','early'])if(S.tr&&S.tr[k]==='2026-12-27'){delete S.tr[k];if(S.trt)delete S.trt[k]}
+  S.tiMax=null;for(const l of S.logs)if(l.d==='2026-12-27'&&l.ts<1798318800000)l.d='2026-12-26';
+  if(S.menu&&S.menu.d==='2026-12-27')S.menu.d='2026-12-26';if(Array.isArray(S.bon)&&!S.bon.some(b=>b.d==='2026-12-26'))for(const b of S.bon)if(b.d==='2026-12-27')b.d='2026-12-26';
+  return true}
+if(fixDup()){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}setTimeout(()=>{save();render()},1500)}
 if(!S.since){const ds=[...S.checkins.map(c=>c.d),...S.logs.map(l=>l.d)].filter(Boolean).sort();S.since=ds[0]||new Date(Date.now()+9*36e5).toISOString().slice(0,10)}
 S.pv=Object.assign({chart:true,time:true,detail:true},S.pv);
 const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'').trim();
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.bon=Array.isArray(S.bon)?S.bon:[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.40.1';
+const BUILD='2.40.2';
 async function checkUpdate(pull){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(pull&&['mntx','txin'].some(x=>$(x)&&$(x).value.trim())){toast('新しい版があります。書きかけの文章を使い終わったら、もう一度引っ張ってください');return true}if(!pull&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]);return true}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.40.2','12/27',['軽微な修正の実施']],
  ['2.40.1','12/27',['軽微な修正の実施']],
  ['2.40.0','12/26',['戦闘力が下がったときに、理由と止め方の説明が出るように','チュートリアルと使い方にも、戦闘力が下がる仕組みの説明を追加','残業・夜勤の日は、おばけの日数に数えないように','プレート計算を、スクワットやデッドリフト、スミスマシンなど重りを付ける種目すべてに追加','軽微な修正の実施']],
  ['2.39.0','12/26',['AIのメニューは、こなした種目が一覧から消えるように','AIのメニューを全部こなすとボーナス100pt。達成のトロフィーも追加']],
@@ -1320,7 +1337,7 @@ $('aclogin').addEventListener('click',async()=>{
     try{nu=(await au.signInWithEmailAndPassword(email,v.pw)).user}catch(e){push();throw e}
     uid=nu.uid;apDoc=null;
     const d=await fs.collection('users').doc(uid).get();
-    if(d.exists&&d.data().s){S=Object.assign(def(),JSON.parse(d.data().s));S.pv=Object.assign({chart:true,time:true,detail:true},S.pv)}
+    if(d.exists&&d.data().s){S=Object.assign(def(),JSON.parse(d.data().s));fixDup();S.pv=Object.assign({chart:true,time:true,detail:true},S.pv)}
     S.login=v.n;$('acpw').value='';
     try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
     gateEval();render();renderAcct();listen();push();toast('ログインしました');
@@ -1580,7 +1597,7 @@ function stays(){
 }
 const durT=m=>{m=Math.max(0,Math.round(m));return m>=60?`${Math.floor(m/60)}時間${m%60?m%60+'分':''}`:`${m}分`};
 function renderStay(){
-  const el=$('cistay'),x=stays().filter(x=>x.d===today()||x.live).pop();
+  const el=$('cistay'),x=stays().filter(x=>x.d===tday()||x.live).pop();
   el.classList.toggle('hide',!x);if(!x)return;
   el.textContent=!x.out?`チェックイン ${hm(x.in)}・チェックアウトは最後の記録の${OUT_MIN}分後に自動で付きます`
     :x.live?`滞在中 ${durT((Date.now()-x.in)/6e4)}（${hm(x.in)}〜）・チェックアウト予定 ${hm(x.out)}`
@@ -1704,6 +1721,9 @@ function show(v){
 }
 $('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
 
+// ---------- 時計の確認（サーバーの時刻と比べる） ----------
+const CLK_MAX=10*6e4,CLK_MSG='端末の日付・時刻（またはタイムゾーン）がずれています。iPhoneは「設定」→「一般」→「日付と時刻」で「自動設定」をオンにして、もう一度押してください';
+async function clockNow(){for(let i=0;i<2;i++){try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),6000),r=await fetch('manifest.json?t='+Date.now(),{method:'HEAD',cache:'no-store',signal:ac.signal});clearTimeout(t);const d=Date.parse(r.headers.get('date')||'');if(d)return d+(+r.headers.get('age')||0)*1000}catch(e){}}return null}
 // ---------- ホーム ----------
 function renderHome(){
   renderWd();checkTrophies();renderChal();renderGoals();renderBal();
@@ -1711,15 +1731,15 @@ function renderHome(){
   $('pw').textContent=fmt(p);$('ttl').textContent=titleR(null,p);
   {const ci=myCost();$('wk').innerHTML=`<div>今週 ${sgn(w)}</div>`+(ci?`<div>今月1回あたり ${ci.per!=null?yen(ci.per):'—'}</div>`:'')}
   $('hname').textContent=S.name?S.name+' さん':'';
-  const done=ciDays().has(today());
+  const done=ciDays().has(tday());
   $('ci').textContent=done?'チェックイン済み（別の店舗でもできます）':'チェックイン';
   $('ci').classList.toggle('done',done);
-  const tci=S.checkins.filter(x=>x.d===today()).map(x=>x.st).filter(Boolean);
-  if(!$('cis').dataset.busy)$('cis').textContent=tci.length?`今日：${tci.join('・')} にチェックイン済み（旅行先など別の店舗でもチェックインできます）`:S.store?`いつもの店舗：${S.store.name||'登録済み'}（全国どのエニタイムでもチェックインできます）`:'全国どのエニタイムでも、店内でチェックインできます';
-  $('stk').textContent=streak();$('tci').textContent=S.checkins.length;$('tdp').textContent=fmt(dayPts(today()));
+  const tci=S.checkins.filter(x=>x.d===tday()).map(x=>x.st).filter(Boolean);
+  if(!$('cis').dataset.busy&&Date.now()>cisHold)$('cis').textContent=tci.length?`${tday()===today()?'今日':'日付をまたいで続行中'}：${tci.join('・')} にチェックイン済み（旅行先など別の店舗でもチェックインできます）`:S.store?`いつもの店舗：${S.store.name||'登録済み'}（全国どのエニタイムでもチェックインできます）`:'全国どのエニタイムでも、店内でチェックインできます';
+  $('stk').textContent=streak();$('tci').textContent=S.checkins.length;$('tdp').textContent=fmt(dayPts(tday()));
   if(!$('home').classList.contains('hide'))drawChart($('chart'),$('cinfo'),sr.slice(-cN),sr);
   try{renderSeason()}catch(e){}
-  renderStay();try{if(S.menu&&S.menu.d===today()&&!mnMin){mnMin=S.menu.m;mnLite=!!S.menu.lt;mnAvoid=new Set(S.menu.av||[])}renderMenu()}catch(e){console.warn(e)}
+  renderStay();try{if(S.menu&&S.menu.d===tday()&&!mnMin){mnMin=S.menu.m;mnLite=!!S.menu.lt;mnAvoid=new Set(S.menu.av||[])}renderMenu()}catch(e){console.warn(e)}
 }
 const hav=(a,b,c,d)=>{const R=6371000,r=x=>x*Math.PI/180,x=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 async function locate(ok){
@@ -1729,10 +1749,11 @@ async function locate(ok){
   catch(e){delete $('cis').dataset.busy;$('cis').textContent=e.message;toast(e.message.split('\n')[0]);return}
   delete $('cis').dataset.busy;ok(c);
 }
+let cisHold=0;const cisSay=t=>{cisHold=Date.now()+2e4;$('cis').textContent=t}; // 案内文は20秒残す
 $('ci').addEventListener('click',()=>{
   locate(async c=>{
     // 公式の店舗データから一番近いエニタイムを探す（どの店舗でもチェックインできる）
-    try{await loadStores()}catch(e){toast('店舗データを読み込めませんでした。通信を確認してください');$('cis').textContent='店舗データを読み込めませんでした';return}
+    try{await loadStores()}catch(e){toast('店舗データを読み込めませんでした。通信を確認してください');cisSay('店舗データを読み込めませんでした');return}
     const ns=nearStore(c.latitude,c.longitude,c.accuracy);if(!ns){toast('店舗データがありません');return}
     let best={n:ns.st.n,d:ns.d};
     const dist=Math.round(ns.d),far=!ns.in;$('cifix').classList.toggle('hide',!far||dist>3000);
@@ -1740,16 +1761,25 @@ $('ci').addEventListener('click',()=>{
     if(far&&abroad){
       if(!await ask('日本国外にいるようです。海外のエニタイムフィットネスの店内にいますか？\n（海外の店舗は自己申告でチェックインします）','海外店舗でチェックイン','やめる'))return;
       best={n:'海外店舗',d:0,ov:1};
-    }else if(far){$('cis').textContent=`一番近い店舗（${best.n}）まで約${fmt(dist)}m。店内（${ns.st.ok?R('radius'):R('radius2')}m以内）で、もう一度チェックインを押すと位置を取り直します`+(c.accuracy>150?roughNote(c).trim():'');toast('まだ店舗から離れています');return}
-    const td=today(),todays=S.checkins.filter(x=>x.d===td);
-    if(todays.some(x=>x.st===best.n)){toast(`${best.n}には今日チェックイン済みです`);$('cis').textContent=`今日は ${todays.map(x=>x.st).join('・')} にチェックイン済み`;return}
+    }else if(far){cisSay(`一番近い店舗（${best.n}）まで約${fmt(dist)}m。店内（${ns.st.ok?R('radius'):R('radius2')}m以内）で、もう一度チェックインを押すと位置を取り直します`+(c.accuracy>150?roughNote(c).trim():''));toast('まだ店舗から離れています');return}
+    // 端末の時計をずらして日付を変える抜け道をふさぐ
+    const ck=await clockNow();
+    if(ck==null){cisSay('通信できないため、時刻を確認できませんでした。電波の良い所で、もう一度押してください');toast('時刻を確認できませんでした');return}
+    if(Math.abs(ck-Date.now())>CLK_MAX||!abroad&&new Date().getTimezoneOffset()!==-540){cisSay(CLK_MSG);toast('端末の時刻がずれています');return}
+    const td=tday(),todays=S.checkins.filter(x=>x.d===td),now=Date.now();
+    // 同じ店舗は、日付が変わっても12時間たつまでチェックインできない
+    const same=S.checkins.filter(x=>!x.adj&&x.st===best.n&&(x.d===td||Math.abs(now-(+x.ts||0))<CI_GAP)).sort((a,b)=>b.ts-a.ts)[0];
+    if(same){const left=same.ts+CI_GAP-now,nx=new Date(same.ts+CI_GAP),on=same.d===td;
+      if(!on&&left>0){S.sgo={c:same.ts,t:now};save();rollDay();render()} // 間が空いて日付が切り替わっていても、同じ来店の続きとして記録できるようにする
+      cisSay(`${best.n}には${ymd(new Date(same.ts))===today()?'今日':'昨日'} ${hm(same.ts)} にチェックイン済みです。`+(left>0?`次は12時間後（${ymd(nx)===today()?'今日':'明日'} ${hm(+nx)}以降）からできます。`:'次は日付が変わってからできます。')+'記録は、このまま続けられます');
+      toast(`${best.n}にはチェックイン済みです`);return}
     // その日2店舗目以降は「訪問の記録」用（ポイントは管理者設定の追加分のみ）
     const gone=ghostOf(null); // チェックインで外れるサボり称号
     const extra=todays.length>0,s=extra?streak():streak()+1;
     const pts=extra?R('ciExtra'):R('ciBase')+Math.min(s-1,9)*R('ciStep')+(s%7===0?R('ciWeek'):0);
     S.checkins.push({d:td,pts,ts:Date.now(),dist:best.ov?0:dist,st:best.n,ov:best.ov?1:undefined});addEv('ci',best.n);save();render();
     $('pw').classList.remove('bump');void $('pw').offsetWidth;$('pw').classList.add('bump');
-    $('cis').textContent=extra?`${best.n}にもチェックインしました（今日${todays.length+1}店舗目${pts?` +${pts}pt`:''}）`:`${best.n}にチェックインしました +${pts}pt（${s}日連続）`;
+    rollDay();$('cis').textContent=extra?`${best.n}にもチェックインしました（今日${todays.length+1}店舗目${pts?` +${pts}pt`:''}）`:`${best.n}にチェックインしました +${pts}pt（${s}日連続）`;
     const msg=()=>toast(extra?`${best.n} を訪問済みにしました`:`ログインボーナス +${pts}pt`);
     if(gone)gfxBye(gone,msg);else msg();
   });
@@ -1758,10 +1788,10 @@ $('ci').addEventListener('click',()=>{
 // ---------- 記録 ----------
 $('lpart').innerHTML='<option value="">すべて</option>'+PARTS.map(p=>`<option>${p}</option>`).join('');
 $('cp').innerHTML=PARTS.map(p=>`<option>${p}</option>`).join('');
-$('ld').value=today();
+$('ld').value=tday();
 // 開いたまま日付が変わったら、記録日も今日に進める（自分で選んだ過去の日付と、修正中はそのまま）
-let ldDay=today();
-function rollDay(){const t=today();if(t===ldDay)return;const was=ldDay;ldDay=t;recOkUntil=0;if($('ld').value===was&&!editId){$('ld').value=t;try{render()}catch(e){}}}
+let ldDay=tday();
+function rollDay(){const t=tday();if(t===ldDay)return;const was=ldDay;ldDay=t;recOkUntil=0;if($('ld').value===was&&!editId){$('ld').value=t;try{render()}catch(e){}}}
 setInterval(rollDay,20000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')rollDay()});
 // ---------- 種目のアイコン ----------
 const IC={
@@ -2017,9 +2047,9 @@ function desc(l){
 }
 function calcPv(){
   const ex=exById($('lex').value);if(!ex)return;
-  const raw=rawScore(ex,form()),ci=ciDays().has($('ld').value||today());
-  const cmv=chalMul($('ld').value||today(),ex);$('pvv').textContent='+'+fmt(raw*(ci?1:R('off'))*cmv*dayMul($('ld').value||today()));
-  $('pvn').textContent=(ci?'チェックイン済み：100%加算':`未チェックインの日：${Math.round(R('off')*100)}%加算`)+(ex.type!=='c'?`・体格係数×${myK().toFixed(2)}`:'')+(cmv!==1?`・チャレンジ×${cmv}`:'')+(dayMul($('ld').value||today())>1?`・${wdOf($('ld').value||today()).ot?'残業':''}${wdOf($('ld').value||today()).ot&&wdOf($('ld').value||today()).ns?'・':''}${wdOf($('ld').value||today()).ns?'夜勤':''}ボーナス×${dayMul($('ld').value||today()).toFixed(2)}`:'');
+  const raw=rawScore(ex,form()),ci=ciDays().has($('ld').value||tday());
+  const cmv=chalMul($('ld').value||tday(),ex);$('pvv').textContent='+'+fmt(raw*(ci?1:R('off'))*cmv*dayMul($('ld').value||tday()));
+  $('pvn').textContent=(ci?'チェックイン済み：100%加算':`未チェックインの日：${Math.round(R('off')*100)}%加算`)+(ex.type!=='c'?`・体格係数×${myK().toFixed(2)}`:'')+(cmv!==1?`・チャレンジ×${cmv}`:'')+(dayMul($('ld').value||tday())>1?`・${wdOf($('ld').value||tday()).ot?'残業':''}${wdOf($('ld').value||tday()).ot&&wdOf($('ld').value||tday()).ns?'・':''}${wdOf($('ld').value||tday()).ns?'夜勤':''}ボーナス×${dayMul($('ld').value||tday()).toFixed(2)}`:'');
 }
 $('lpart').addEventListener('change',fillEx);
 $('lex').addEventListener('change',onEx);
@@ -2107,8 +2137,8 @@ function recHere(c,tc){const ns=nearStore(c.latitude,c.longitude,c.accuracy);if(
 // 新しい記録の前に：今日チェックイン済み＋今ジムの範囲内か（確認できたら15分は再確認しない）
 async function recGuard(d,edit){
   if(!lockOn())return true;
-  if(d!==today()){toast('新しい記録は当日分だけです（過去の日付は管理者の解除が必要です）');return false}
-  const tc=S.checkins.filter(c=>c.d===today());
+  if(d!==tday()){toast('新しい記録は当日分だけです（過去の日付は管理者の解除が必要です）');return false}
+  const tc=S.checkins.filter(c=>c.d===tday());
   if(!tc.length){toast(edit?'ポイントが増える修正は、ジムでチェックインした日だけできます':'先にジムでチェックインしてください');if(!edit)show('home');return false}
   if(Date.now()<recOkUntil)return true;
   try{await loadStores()}catch(e){toast('店舗データを読み込めませんでした。通信を確認してください');return false}
@@ -2117,7 +2147,7 @@ async function recGuard(d,edit){
     toast('ジムにいるか確認しています…（最長15秒）',16000);
     let c=null,m;try{c=await getPos(good)}catch(e){m=e.message}
     toast('',1);
-    if(c&&good(c)){recOkUntil=Date.now()+15*6e4;return true}
+    if(c&&good(c)){const k=await clockNow();if(k!=null&&Math.abs(k-Date.now())>CLK_MAX){toast('端末の時刻がずれているため、記録できません。日付と時刻を「自動設定」にしてください',5000);return false}recOkUntil=Date.now()+15*6e4;return true}
     if(c){const ns=nearStore(c.latitude,c.longitude,c.accuracy);m=`ジムの中にいることを確認できませんでした（一番近い店舗まで約${ns?fmt(Math.round(ns.d)):'—'}m）。${roughNote(c)}`}
     if(!await ask(m,'位置を再取得','やめる'))return false;
   }
@@ -2144,16 +2174,16 @@ async function addLog(){
   const ex=exById($('lex').value);if(!ex)return;
   const f=form(),raw=rawScore(ex,f);
   if(raw<=0){toast('回数や重量・時間を入力してください');return}
-  const d=$('ld').value||today();
+  const d=$('ld').value||tday();
   if(d>today()){toast('未来の日付には記録できません');return}
-  if(editId){const el=S.logs.find(x=>x.id===editId);if(el&&!canEditLog(el)){toast(`${R('editDays')}日より前の記録は修正できません`);return}if(lockOn()&&d!==(el&&el.d)&&d!==today()){toast('日付を過去に動かすことはできません');return}}
+  if(editId){const el=S.logs.find(x=>x.id===editId);if(el&&!canEditLog(el)){toast(`${R('editDays')}日より前の記録は修正できません`);return}if(lockOn()&&d!==(el&&el.d)&&d!==tday()){toast('日付を過去に動かすことはできません');return}}
   else if(!await recGuard(d))return;
   const cm=chalMul(d,ex),rec={d,ex:ex.id,name:ex.name,type:ex.type,w:f.w,r:f.r,s:f.s,sec:f.sec,min:f.min,lv:f.lv,kmh:SPD[ex.id]?f.kmh:undefined,raw:Math.round(raw*cm*10)/10,cm:cm>1||cm<1?cm:undefined};
   const mul=(ciDays().has(d)?1:R('off'))*cm*dayMul(d);
   if(editId){const l=S.logs.find(x=>x.id===editId);
     if(l){const pv=x=>x.raw*(ciDays().has(x.d)?1:R('off'))*dayMul(x.d);
       // ポイントが増える修正は、ジムの中でだけできる
-      if(lockOn()&&pv(rec)>pv(l)+.05&&!await recGuard(today(),1))return;
+      if(lockOn()&&pv(rec)>pv(l)+.05&&!await recGuard(tday(),1))return;
       if(l.d!==rec.d||l.ex!==rec.ex||desc(l)!==desc(rec))l.h=(l.h||[]).concat({t:Date.now(),n:l.name,x:desc(l),p:l.raw}).slice(-10);
       Object.assign(l,rec)}const back=editFrom==='prof';save();endEdit();render();onEx();toast(`修正しました（+${fmt(raw*mul)}pt）${back?'。自己ベストも更新しました':''}`);return}
   const before=bestMap(S.logs.filter(l=>l.ex===ex.id));
@@ -2169,8 +2199,8 @@ const edMark=l=>l.h&&l.h.length?`<div class="muted" style="font-size:12px;color:
 function renderLog(){
   renderFood();
   $('locknote').textContent=lockOn()?`新しい記録は、チェックインした日にジムの中でだけ付けられます。修正・削除は${R('editDays')}日以内の記録だけで、ポイントが増える修正はジムの中でだけできます。`:(unlocked()?'管理者の許可により、位置情報の判定なしで記録・修正できます':'');
-  const d=$('ld').value||today(),ls=S.logs.filter(l=>l.d===d).sort((a,b)=>a.ts-b.ts);
-  $('lh').textContent=`${d===today()?'今日':d.slice(5).replace('-','/')}の記録（${fmt(logsShow(ls))}pt）`;
+  const d=$('ld').value||tday(),ls=S.logs.filter(l=>l.d===d).sort((a,b)=>a.ts-b.ts);
+  $('lh').textContent=`${d===tday()?'今日':d.slice(5).replace('-','/')}の記録（${fmt(logsShow(ls))}pt）`;
   $('llist').innerHTML=ls.length?ls.map(l=>`<li data-ed="${l.id}" style="cursor:pointer${l.id===editId?';background:var(--tint)':''}"><div><b>${esc(l.name)}</b><div class="muted">${esc(desc(l))}</div>${edMark(l)}</div><span class="pt">+${fmt(logShow(l))}</span><button class="x" data-del="${l.id}" aria-label="削除">×</button></li>`).join(''):'<li class="muted">まだ記録がありません</li>';
   // 前回のメニュー（選択中の日以外の直近5日）
   const days=[...new Set(S.logs.filter(l=>l.d!==d).map(l=>l.d))].sort().reverse().slice(0,5);
@@ -2185,9 +2215,9 @@ $('llist').addEventListener('click',async e=>{const b=e.target.closest('[data-de
   {const dl=S.logs.find(l=>l.id===b.dataset.del);if(dl&&!canEditLog(dl)){toast(`${R('editDays')}日より前の記録は削除できません`);return}}
   if(await ask('この記録を削除しますか？','削除する')){S.logs=S.logs.filter(l=>l.id!==b.dataset.del);if(editId===b.dataset.del)endEdit();save();render()}});
 $('rplist').addEventListener('click',async e=>{const b=e.target.closest('[data-rp]');if(!b)return;
-  const from=b.dataset.rp,to=$('ld').value||today(),xs=S.logs.filter(l=>l.d===from);
+  const from=b.dataset.rp,to=$('ld').value||tday(),xs=S.logs.filter(l=>l.d===from);
   if(!await recGuard(to))return;
-  if(!await ask(`${from.slice(5).replace('-','/')}のメニュー（${xs.length}種目）を、${to===today()?'今日':to.slice(5).replace('-','/')}の記録としてコピーしますか？`,'記録する'))return;
+  if(!await ask(`${from.slice(5).replace('-','/')}のメニュー（${xs.length}種目）を、${to===tday()?'今日':to.slice(5).replace('-','/')}の記録としてコピーしますか？`,'記録する'))return;
   let n=0,t=Date.now();
   for(const l of xs){const ex=exUsable(l.ex)&&exById(l.ex);if(!ex)continue;const f={w:+l.w||0,r:+l.r||0,s:+l.s||1,sec:+l.sec||0,min:+l.min||0,lv:+l.lv||1.3,kmh:+l.kmh||0};const raw=rawScore(ex,f);if(raw<=0)continue;
     S.logs.push({id:rid(),d:to,ex:ex.id,name:ex.name,type:ex.type,w:f.w,r:f.r,s:f.s,sec:f.sec,min:f.min,lv:f.lv,kmh:SPD[ex.id]?f.kmh:undefined,raw:Math.round(raw*chalMul(to,ex)*10)/10,ts:t++});n++}
@@ -2229,7 +2259,7 @@ for(const k of['clist','rqlist'])$(k).addEventListener('click',async e=>{const b
 $('txsend').addEventListener('click',async()=>{
   const m=$('txin').value.trim().slice(0,800);if(m.length<3){toast('やった種目と回数を書いてください');return}
   if(!gid()){toast('申請するには、設定で「グループ合言葉」を入れてください');return}
-  if(!await recGuard(today()))return;
+  if(!await recGuard(tday()))return;
   if(addReq({k:'tx',m,d:today()}))$('txin').value='';
 });
 // AIの読み取り結果（rqs[id].l）を、申請した日のトレーニング記録として1回だけ追加する
@@ -2330,7 +2360,7 @@ $('syncnow').addEventListener('click',()=>{cloudInit().then(()=>{push(true);list
 // ---------- 設定 ----------
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-snap]');if(!b)return;const x=($('bksnap')._xs||[])[+b.dataset.snap];if(!x)return;
   if(!await ask(`「${x.label}」の状態に戻しますか？今のデータは置き換わります（戻す前の状態も自動保存に残ります）。`,'戻す'))return;
-  try{const o=JSON.parse(x.js);dailyLocal();S=Object.assign(def(),o);S.pv=Object.assign({chart:true,time:true,detail:true},S.pv);localStorage.setItem(KEY,JSON.stringify(S));pushSoon();render();renderSet();toast('戻しました')}catch(err){toast('戻せませんでした')}});
+  try{const o=JSON.parse(x.js);dailyLocal();S=Object.assign(def(),o);fixDup();S.pv=Object.assign({chart:true,time:true,detail:true},S.pv);localStorage.setItem(KEY,JSON.stringify(S));pushSoon();render();renderSet();toast('戻しました')}catch(err){toast('戻せませんでした')}});
 // 保存済みのプロフィールと合言葉は小さく表示し、変更する時だけ開く
 let pfOpen=false,sgOpen=false;
 function foldSet(){
@@ -2658,7 +2688,7 @@ const HIDDEN=[
  ].map(([a,b,c,ic,f])=>[a,b,c,TRI[ic],f])
 ];
 function emptyVisits(){const ld=new Set(S.logs.map(l=>l.d)),home=S.store?shortSt(S.store.name):'';
-  return S.checkins.filter(c=>c.d<today()&&!c.adj&&!ld.has(c.d)).map(c=>({d:c.d,away:!!(home&&c.st&&shortSt(c.st)!==home)}))}
+  return S.checkins.filter(c=>c.d<tday()&&!c.adj&&!ld.has(c.d)).map(c=>({d:c.d,away:!!(home&&c.st&&shortSt(c.st)!==home)}))}
 const hiddenCell=([id,nm,ds,ic])=>`<div class="tr on hid" title="${esc(ds)}"><div class="tb" style="background:linear-gradient(145deg,#6b6b78,#3d3d48 60%,#26262e)">${trIcon('_'+id)}<span class="num" style="background:#f5b301;color:#3b1a99;white-space:nowrap;bottom:-6px">隠し</span></div>${esc(nm)}</div>`;
 for(const h of HIDDEN)TRI['_'+h[0]]=h[3];
 const ghostCell=()=>`<div class="tr ghost"><div class="tb">${GHOST_TR}</div>サボり王</div>`;
@@ -2980,7 +3010,7 @@ $('fsum').addEventListener('click',e=>{if(e.target.id==='fgoset')show('set')});
 
 // ---------- 残業日・夜勤日 ----------
 function renderWd(){
-  const td=today(),w0=wdOf(td);
+  const td=tday(),w0=wdOf(td);
   $('wdays').innerHTML=`<label><input type="checkbox" data-wd="${td}" data-k="ot"${w0.ot?' checked':''}>今日は残業</label><label><input type="checkbox" data-wd="${td}" data-k="ns"${w0.ns?' checked':''}>今日は夜勤</label>`;
   const w=wdOf(td),msg=[];if(w.ot)msg.push(`残業日：今日のポイント+${Math.round(R('otB')*100)}%・休んでも戦闘力は減りません`);if(w.ns)msg.push(`夜勤日：今日のポイント+${Math.round(R('nsB')*100)}%`);
   $('wdnote').textContent=msg.join('　');
@@ -3074,14 +3104,15 @@ const mnSec=(it,ex)=>{const rest=S.rest>0?S.rest:90,g=mgOf(ex.id);if(ex.type==='
 // ---------- 店舗モード：その店舗に器具がある種目だけを出す ----------
 // 店舗ごとに「できる種目」を登録する。登録のない店舗では選べない（写真で器具を確認できた店舗から順に追加）。新しい種目を増やした時は、ここにも足す
 const SHOPS={'豊田猿投店':{n:'猿投店',ok:new Set('bp ibp dbp idp dfl cpm pec cco smb sib dip pu dl hdl lpd chin bor odr sro pul bex shr sbo ssh ivr ohp c_mxy8qbutum85j dsp msp sr fr rr c_mxzxkd97hw9cz c_mxzxl1ros2y13 ssp sup ur fp sq ssq lp bsq lun lex lc rdl ht add abd cr bwsq slu sbg srd sht scr bc dc hc pc cc tpd c_mxzxhw1q8y7o4 frp sc cgb scg kb lte dle ohe rpd bdp crn ll hlr ar ccr amc rto rt pl spl tm tmr bk ct cfl ccp sap ocr cfr crf cur cpt cgk cha rhc hcc ckb cwc plf dro brc dbg hlt bdg hol bhd'.split(' '))}};
-// いまチェックインしている店舗：今日（日付をまたいだ時は6時間以内）の一番新しいチェックイン。管理者が付与した記録は数えない
-function curShop(){const c=S.checkins.filter(c=>!c.adj&&(c.d===today()||Date.now()-(+c.ts||0)<216e5)).sort((a,b)=>(+b.ts||0)-(+a.ts||0))[0];return c&&c.st||''}
+// いまチェックインしている店舗：今日（日付をまたいで続けている時はその日）の一番新しいチェックイン。管理者が付与した記録は数えない
+function curShop(){const c=S.checkins.filter(c=>!c.adj&&c.d===tday()).sort((a,b)=>(+b.ts||0)-(+a.ts||0))[0];return c&&c.st||''}
 const mnShop=()=>{const s=curShop();return Object.hasOwn(SHOPS,s)&&S.stm===s?s:''};
 const shopOK=(st,id)=>!st||!Object.hasOwn(SHOPS,st)||SHOPS[st].ok.has(id);
 function renderShop(){
   const s=curShop(),on=Object.hasOwn(SHOPS,s);
-  $('mnsh').disabled=!on;$('mnsh').checked=!!mnShop();$('mnshl').style.opacity=on?'':'.6';
-  $('mnshn').textContent=on?'猿投店にある器具でできる種目だけを出します':(s?`いまは${s}にチェックイン中です。`:'')+'豊田猿投店にチェックインすると選べます';
+  $('mnshl').style.display=on?'flex':'none';if(!on)return; // その店舗にチェックインしている時だけ、チェック欄を出す
+  $('mnsh').checked=!!mnShop();
+  $('mnsht').textContent=`エニタイム${SHOPS[s].n}モード`;$('mnshn').textContent=`${SHOPS[s].n}にある器具でできる種目だけを出します`;
 }
 // 文章に名前が出てきた種目
 const mnNamed=text=>{const t=(text||'').normalize('NFKC');return t?allEx().filter(e=>!/左腕|右腕/.test(e.name)&&(/腹圧/.test(t)&&/腹圧/.test(e.name))||!/左腕|右腕/.test(e.name)&&e.name.normalize('NFKC').replace(/\(.*?\)/g,'').split('/').some(n=>n.trim().length>=3&&t.includes(n.trim()))):[]};
@@ -3113,25 +3144,25 @@ function buildMenu(min,lite,avoid,text,st){
   if(!items.length){const c=cand[parts[0]][0];if(c){const it=mnPlan(c.ex,lite);it.s=2;items.push(it);t+=mnSec(it,c.ex)}}
   const ps=[...new Set(items.map(i=>exById(i.e).part))],note=[];
   for(const p of parts)note.push(info[p].ago==null?`${p}はまだ記録なし`:`${p}は${info[p].ago===0?'今日もやっています':info[p].ago===1?'昨日もやっています':info[p].ago+'日空き'}`);
-  return{d:today(),st:st||'',wst:wst?1:0,m:min,lt:lite?1:0,av:[...avoid],parts:ps,items,note:note.join('・')+(fresh.length?'':'。どの部位も休めていないので、軽めがおすすめです')+mnMiss(text,st)+(pain?'。痛みやしびれが続く時は、運動を休んで医療機関に相談してください':'')+(newbie?'。記録がたまるほど、重さが正確になります':'')};
+  return{d:tday(),st:st||'',wst:wst?1:0,m:min,lt:lite?1:0,av:[...avoid],parts:ps,items,note:note.join('・')+(fresh.length?'':'。どの部位も休めていないので、軽めがおすすめです')+mnMiss(text,st)+(pain?'。痛みやしびれが続く時は、運動を休んで医療機関に相談してください':'')+(newbie?'。記録がたまるほど、重さが正確になります':'')};
 }
 const mnTxt=(it,ex)=>ex.type==='w'?`${it.w}kg × ${it.r}回 × ${it.s}セット`:ex.type==='b'?`${it.w>0?`自重+${it.w}kg`:'自重'} × ${it.r}回 × ${it.s}セット`:ex.type==='t'?`${it.sec}秒 × ${it.s}セット`:`${it.min}分`;
 // AIメニューの進み具合。必要なセット数を記録した種目は「こなした」とする
 const MNB=50,mnDone=(d,e)=>S.logs.filter(l=>l.d===d&&l.ex===e).reduce((a,l)=>a+(+l.s||1),0);
 const mnNeed=(it,ex)=>ex.type==='c'?1:Math.max(1,+it.s||1);
-function mnProg(){const M=S.menu;if(!M||!M.ai||M.d!==today()||!Array.isArray(M.items))return null;
+function mnProg(){const M=S.menu;if(!M||!M.ai||M.d!==tday()||!Array.isArray(M.items))return null;
   const L=M.items.map(it=>({it,ex:exById(it.e)})).filter(x=>x.ex).map(x=>({e:x.ex.id,n:mnNeed(x.it,x.ex)}));return{L,left:L.filter(x=>mnDone(M.d,x.e)<x.n).length}}
 // 全部こなしたら1日1回だけ+50pt。あとで記録を消して足りなくなったら、ボーナスも取り消す
 function mnBonus(){
   const from=addDays(today(),-40),keep=S.bon.filter(b=>b.d<from||!Array.isArray(b.i)||b.i.every(x=>mnDone(b.d,x.e)>=x.n));let r='';
   if(keep.length!==S.bon.length){const ng=new Set(S.bon.filter(b=>!keep.includes(b)).map(b=>b.ev));S.bon=keep;S.ev=S.ev.filter(e=>!ng.has(e.id));r='del'}
-  const p=mnProg();if(p&&p.L.length&&!p.left&&!S.bon.some(b=>b.d===today())){addEv('mn',MNB);S.bon.push({id:rid(),d:today(),pts:MNB,k:'mn',ts:Date.now(),i:p.L,ev:S.ev[S.ev.length-1].id});r='add'}
+  const p=mnProg();if(p&&p.L.length&&!p.left&&!S.bon.some(b=>b.d===tday())){addEv('mn',MNB);S.bon.push({id:rid(),d:tday(),pts:MNB,k:'mn',ts:Date.now(),i:p.L,ev:S.ev[S.ev.length-1].id});r='add'}
   if(r){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}return r}
 function renderMenu(){
   renderShop();
   for(const b of $('mnmin').children)b.classList.toggle('on',+b.dataset.m===mnMin);
   $('mnch').innerHTML=`<button data-l="1" class="${mnLite?'on':''}">軽めにする</button>`+BPARTS.map(p=>`<button data-p="${p}" class="${mnAvoid.has(p)?'on':''}">${p}を避ける</button>`).join('');
-  const M=S.menu&&S.menu.ai&&S.menu.d===today()&&Array.isArray(S.menu.items)?S.menu:null;
+  const M=S.menu&&S.menu.ai&&S.menu.d===tday()&&Array.isArray(S.menu.items)?S.menu:null;
   if(!M){$('mnout').innerHTML='';ktHi();return}
   const its=M.items.map((it,i)=>({it,i,ex:exById(it.e)})).filter(x=>x.ex),tot=its.reduce((a,x)=>a+mnSec(x.it,x.ex),300);
   const card=({it,i,ex})=>{const dn=mnDone(M.d,ex.id),need=mnNeed(it,ex),ok=dn>=need,f=S.feel&&S.feel[ex.id],fv=f&&f.d===M.d?f.v:'';
@@ -3193,7 +3224,7 @@ function mnFromAI(q,j,min,lite,avoid,st){
   for(const it of items){const ex=exById(it.e);if(!lite&&ex.type!=='c'&&it.s<4&&t<budget-360){t-=mnSec(it,ex);it.s++;t+=mnSec(it,ex)}}
   if(!items.length||(!q.text&&(items.length<2||t<budget*.45)))return null;
   const ps=[...new Set(items.map(i=>exById(i.e).part))],{info}=balInfo();
-  return{d:today(),st:st||'',m:min,lt:lite?1:0,av:[...avoid],parts:ps,items,ai:1,adv:String(j.advice||'').slice(0,300),pain:mnPain(q.text)?1:0,wst:mnPain(q.text)&&/腰|ヘルニア/.test(q.text)?1:0,note:ps.map(p=>info[p].ago==null?`${p}はまだ記録なし`:info[p].ago<=1?`${p}は${agoT(info[p].ago)}もやっています`:`${p}は${info[p].ago}日空き`).join('・')+mnMiss(q.text,st)};
+  return{d:tday(),st:st||'',m:min,lt:lite?1:0,av:[...avoid],parts:ps,items,ai:1,adv:String(j.advice||'').slice(0,300),pain:mnPain(q.text)?1:0,wst:mnPain(q.text)&&/腰|ヘルニア/.test(q.text)?1:0,note:ps.map(p=>info[p].ago==null?`${p}はまだ記録なし`:info[p].ago<=1?`${p}は${agoT(info[p].ago)}もやっています`:`${p}は${info[p].ago}日空き`).join('・')+mnMiss(q.text,st)};
 }
 let mnBusy=false;
 // AIトレーナー「ケトル」（このアプリのために作った紫のロボット）。表情：n=ふつう t=考え中 h=ほめる w=心配
@@ -3216,7 +3247,7 @@ function mnSay(t,w){const e=$('mnst');e.innerHTML=t?ktBox(w?'t':'w',esc(t)):'';e
 function ktHi(){if(!$('kthi').innerHTML)$('kthi').innerHTML=ktBox('n','今日はどうしますか？時間を選んで、悩みや、やりたいことを書いてください。記録を見てメニューを組みますね。')}
 // ホームのあいさつ。セリフの「|」は改行してよい文節の切れ目（1つ9文字まで）。残業・夜勤の日と、痛みを相談した後は、サボりを責めない
 let ktI=0,ktKey='',ktShown='';
-function ktState(){const td=today(),w=wdOf(td);let last='';for(const c of S.checkins)if(c.d<=td&&c.d>last)last=c.d;for(const l of S.logs)if(l.d<=td&&l.d>last)last=l.d;
+function ktState(){const td=tday(),w=wdOf(td);let last='';for(const c of S.checkins)if(c.d<=td&&c.d>last)last=c.d;for(const l of S.logs)if(l.d<=td&&l.d>last)last=l.d;
   const d=last?Math.round((pd(td)-pd(last))/864e5):null;let n=d;if(d>1)for(let i=1;i<d;i++){const x=wdOf(addDays(td,-i));if(x.ot||x.ns)n--}
   const pb=S.ev.filter(e=>e.k==='pb').reduce((a,e)=>Math.max(a,e.ts),0),ci=S.ev.filter(e=>e.k==='ci').reduce((a,e)=>Math.max(a,e.ts),0),M=S.menu;
   return{h:new Date().getHours(),d,n:d==null?null:Math.max(Math.min(d,1),n),ot:!!w.ot,ns:!!w.ns,pb:pb?Math.round((pd(td)-pd(ymd(new Date(pb))))/864e5):99,ci:Date.now()-ci<9e5,hurt:!!(M&&M.pain&&pd(td)-pd(M.d)<7*864e5)}}
@@ -3244,7 +3275,7 @@ function ktLines(z){const {h,d,n,ot,ns,pb}=z,nm=S.name?S.name+(S.name.length>5?'
   else if(n<30)L.push(['z','ずっと|待ってたら、|ホコリを|かぶっちゃい|ました…'],['c',`「また明日」|から、もう|${d}日ですよ？`],['m','ダンベルたちも|心配してます。'],['k','軽い日からで|大丈夫。|また|始めましょう！']);
   else L.push(['c',nm?`${nm}…？|本物ですか…？`:'本物ですか…？'],['k','戻ってきて|くれた！|それだけで|うれしいです！'],['n','久しぶり|なので、いつもの|半分の重さから|いきましょう。']);
   return L.concat([g])}
-function ktHome(tap){const b=$('kth'),z=ktState(),k=[today(),z.d,z.n,z.ot,z.ns,z.pb===0,z.ci,z.hurt,z.h<4?0:z.h<7?1:z.h<11?2:z.h<17?3:z.h<22?4:5].join();
+function ktHome(tap){const b=$('kth'),z=ktState(),k=[tday(),z.d,z.n,z.ot,z.ns,z.pb===0,z.ci,z.hurt,z.h<4?0:z.h<7?1:z.h<11?2:z.h<17?3:z.h<22?4:5].join();
   if(k!==ktKey){ktKey=k;ktI=0}else if(tap)ktI++;
   const L=ktLines(z),[f,t]=L[ktI%L.length];if(!tap&&ktShown===f+t)return;ktShown=f+t;
   b.querySelector('.kf').innerHTML=ktSVG(f);b.querySelector('.bub').innerHTML='<span>'+t.split('|').map(x=>`<i>${esc(x)}</i>`).join('')+'</span>';b.className='f-'+f;void b.offsetWidth;b.classList.add('pop')}
@@ -3281,7 +3312,7 @@ $('mnout').addEventListener('click',e=>{const hb=e.target.closest('[data-how]');
     if(!n){toast('この部位の別の種目がありません');return}
     const it=mnPlan(n.ex,!!M.lt);it.sk=cs.some(c=>!sk.includes(c.ex.id))?sk.concat(n.ex.id):[n.ex.id];M.items[i]=it;save();renderMenu();return}
   if(b.dataset.go){const it=M.items[+b.dataset.go],ex=exById(it.e);if(!exUsable(ex.id)){toast('この種目は今の種目一覧にありません');return}
-    if(editId)endEdit();show('log');for(const x of $('lmode').children)if(x.dataset.m==='t')x.click();$('ld').value=today();pickEx(ex.id);
+    if(editId)endEdit();show('log');for(const x of $('lmode').children)if(x.dataset.m==='t')x.click();$('ld').value=tday();pickEx(ex.id);
     // 1セットずつ記録する人には1セットで入れる
     const rc=S.logs.filter(l=>l.type!=='c').slice(-10),one=rc.length>2&&rc.filter(l=>+l.s===1).length>rc.length/2;
     if(ex.type==='w'||ex.type==='b'){$('fw').value=it.w||'';$('fr').value=it.r}if(ex.type==='t')$('fsec').value=it.sec;if(ex.type==='c')$('fmin').value=it.min;$('fs').value=one?1:it.s;
@@ -3366,7 +3397,7 @@ $('bkdl').addEventListener('click',()=>{const a=document.createElement('a');a.hr
 $('bkf').addEventListener('change',async e=>{const f=e.target.files[0];if(f)$('bki').value=await f.text()});
 $('bkres').addEventListener('click',async()=>{
   let j;try{j=JSON.parse($('bki').value);if(!j.v||!Array.isArray(j.logs))throw 0}catch(e){toast('バックアップの形式が正しくありません');return}
-  if(await ask('今のデータをバックアップの内容で置き換えます。よろしいですか？')){S=Object.assign(def(),j);save();fillEx();render();$('bki').value='';toast('復元しました')}
+  if(await ask('今のデータをバックアップの内容で置き換えます。よろしいですか？')){S=Object.assign(def(),j);fixDup();save();fillEx();render();$('bki').value='';toast('復元しました')}
 });
 $('reset').addEventListener('click',async()=>{if(await ask('この端末の全データを削除します。（消す直前の状態は自動バックアップから戻せます）本当に削除しますか？')){dailyLocal();try{localStorage.setItem(KEY+'_wiped_'+Date.now(),JSON.stringify(S))}catch(e){}await driveSave();const id=S.id;S=def();S.id=id;save();fillEx();render();try{renderSnaps()}catch(e){}toast('削除しました')}});
 
@@ -3632,7 +3663,7 @@ $('admgdays').addEventListener('click',async e=>{
     const o=JSON.parse(r.s);if(!Array.isArray(o.logs))throw 0;
     if(!await ask(`この端末のデータを「${label}」に戻しますか？\n記録${o.logs.length}件・来店${(o.checkins||[]).length}回の状態になります。今の状態もドライブに保存してから戻します。`,'戻す'))return;
     await driveSave();dailyLocal();
-    const myId=S.id;S=Object.assign(def(),o);S.id=myId;S.pv=Object.assign({chart:true,time:true,detail:true},S.pv);localStorage.setItem(KEY,JSON.stringify(S));
+    const myId=S.id;S=Object.assign(def(),o);S.id=myId;fixDup();S.pv=Object.assign({chart:true,time:true,detail:true},S.pv);localStorage.setItem(KEY,JSON.stringify(S));
     pushSoon();driveSoon();fillEx();render();toast(`${label}に戻しました`)}
   catch(err){toast('取り出せませんでした')}});
 async function admLoad(){
