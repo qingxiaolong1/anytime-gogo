@@ -142,6 +142,7 @@ body:has(#rest:not(.hide)){padding-bottom:calc(130px + env(safe-area-inset-botto
 .tl .av{width:34px;height:34px;border-radius:50%;background:var(--tint);color:var(--pri);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
 .tl .tx{flex:1;font-size:14px;line-height:1.5}.tl .tx small{display:block;color:var(--sub);font-size:12px}
 .tl li[data-ev]{flex-wrap:wrap;cursor:pointer}.cmb{display:inline-flex;align-items:center;gap:5px;background:transparent;color:var(--sub);border:0;padding:0;min-height:32px;font-size:12px;font-weight:600}.cmb svg{width:15px;height:15px}.tl li.op .cmb{color:var(--pri)}
+.tnp{font-size:13px;color:var(--sub)}.tnp b{color:var(--pri);font-size:12px!important;white-space:nowrap}.tnl{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 4px}.tnl span{background:var(--tint);color:var(--pri);border-radius:10px;padding:3px 9px;font-size:12px;font-weight:600;overflow-wrap:anywhere}
 .cmx{flex:1 0 100%!important;box-sizing:border-box;padding-left:44px;cursor:auto}.cms{max-height:216px;overflow:auto}.cmr{display:flex;align-items:flex-start;gap:8px;background:var(--soft);border-radius:12px;padding:7px 11px;margin:0 0 6px;font-size:14px;line-height:1.5}.cmr>div{flex:1;min-width:0;overflow-wrap:anywhere}.cmr b{font-size:13px!important}.cmr small{display:inline;margin-left:8px;color:var(--sub);font-size:11px}.cmr button{font-size:12px;min-height:28px;padding:0;flex:none}
 #cmf{display:flex;gap:8px;margin:2px 0 4px}#cmf input{flex:1;min-width:0;min-height:44px;font-size:16px}#cmf button{min-height:44px;padding:0 16px;flex:none}.cmq{background:var(--soft);border-radius:10px;padding:5px 10px;margin-top:5px;font-size:13px;overflow-wrap:anywhere}.cmq b{font-size:12px!important}
 .lk{background:transparent;color:var(--sub);min-height:34px;padding:0 8px;font-size:14px;font-weight:600;border:1px solid var(--line);border-radius:17px;flex:none}
@@ -1064,11 +1065,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.32.0';
+const BUILD='2.33.0';
 async function checkUpdate(pull){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(pull&&['mntx','txin'].some(x=>$(x)&&$(x).value.trim())){toast('新しい版があります。書きかけの文章を使い終わったら、もう一度引っ張ってください');return true}if(!pull&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]);return true}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.33.0','12/26',['タイムラインで、まとめて獲得したトロフィーの内訳を見られるように']],
  ['2.32.0','12/26',['AIトレーナー「ケトル」が登場（今日のメニューの相談に、ケトルが答えます）','トロフィーを大幅に追加。獲得した順に見られるように','タイムラインの出来事に、コメントを書けるように','軽微な修正の実施']],
  ['2.31.0','12/26',['機能の追加','軽微な修正の実施']],
  ['2.30.0','12/26',['種目の検索を強化（「腹圧」「お尻」「ダンベル 肩」など、鍛えたい所や器具の言葉でも探せます）']],
@@ -1466,7 +1468,7 @@ function pub(){
   o.gl=S.goals.map(g=>{const st=goalState(g);return{t:st.title,p:Math.round(Math.max(0,Math.min(1,st.pct))*100),d:g.due||''}});
   o.mo=String(S.motto||'').slice(0,60);
   if(S.pv.detail)o.pb=Object.values(bestMap(S.logs)).filter(b=>b.u!=='回'||b.v>0).sort((a,b)=>(a.u==='kg'?0:1)-(b.u==='kg'?0:1)||b.v-a.v).slice(0,15).map(b=>({n:b.name.replace(/（.*?）/g,''),v:b.v,u:b.u,d:b.d}));
-  o.ev=S.ev.slice(-40).map(e=>({id:e.id,ts:e.ts,k:e.k,x:e.k==='ci'&&!S.pv.time?e.x:e.x}));
+  o.ev=S.ev.slice(-40).map(e=>({id:e.id,ts:e.ts,k:e.k,x:e.k==='ci'&&!S.pv.time?e.x:e.x,...(Array.isArray(e.l)?{l:e.l}:{})}));
   o.lk=S.likes.slice(-300);o.cm=(S.cm||[]).slice(-100);
   o.fee=myFee()||0;
   if(S.gm&&S.gm.n)o.gm={d:+S.gm.d||0,p:+S.gm.p||0};
@@ -2451,7 +2453,7 @@ function checkTr0(){
   if(vp){for(const p of vp){const id='pf_'+p;if(!S.tr[id]){S.tr[id]=today();got.push(p+'に初来店');addEv('tr',p+'に初来店')}}
     for(const [rid2,nm,ps] of REGIONS){const id='rg_'+rid2;if(!S.tr[id]&&ps.every(p=>vp.has(p))){S.tr[id]=today();got.push(nm);addEv('tr',nm)}}}
   if(!S.tr.abroad&&S.checkins.some(c=>c.ov)){S.tr.abroad=today();got.push('海外の店舗に来店');addEv('tr','海外の店舗に来店')}
-  if(tl.length>=3)addEvReal('trn',String(tl.length));else for(const x of tl)addEvReal('tr',x);
+  if(tl.length>=3){addEvReal('trn',String(tl.length));S.ev[S.ev.length-1].l=tl.slice(0,60).map(x=>x.slice(0,40))}else for(const x of tl)addEvReal('tr',x);
   if(got.length){save();setTimeout(()=>{$('prv').textContent=got[0];$('prs').textContent=got.length>1?`ほか${got.length-1}個`:'';$('pr').querySelector('.big').textContent='トロフィー獲得！';$('pr').classList.remove('hide');clearTimeout(prTimer);prTimer=setTimeout(()=>{$('pr').classList.add('hide');$('pr').querySelector('.big').textContent='新高値更新！'},2800)},300)}
 }
 // 不名誉トロフィー（最後の来店から10日で付与）：透けたトロフィー＋幽霊
@@ -2531,6 +2533,10 @@ $('chDel').addEventListener('click',async()=>{if(!await ask('チャレンジを�
 let rview='r';
 $('rview').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;rview=b.dataset.v;for(const x of $('rview').children)x.classList.toggle('on',x===b);$('rkbox').classList.toggle('hide',rview!=='r');$('tlist').classList.toggle('hide',rview!=='t');renderTL()});
 const EVT={ci:(x)=>`${x}にチェックイン`,pb:(x)=>`自己ベスト更新！ ${x}`,tr:(x)=>`トロフィー獲得 ${x}`,trn:(x)=>`トロフィーを${x}件獲得しました`,ti:(x)=>`称号「${x}」を獲得しました`,goal:(x)=>`目標達成！ ${x}`};
+// まとめて獲得した時の内訳。2.32.0で流れたものは名前を持たないので、獲得した時刻が同じものから出す
+function trnList(p,e){if(e.k!=='trn')return[];if(Array.isArray(e.l))return e.l.slice(0,60).map(x=>String(x).slice(0,40));
+  const tt=(p.me?S.trt:p.tt)||{},nm=id=>{const t=TROPHY.find(t=>t[0]===id);if(t)return t[2];const h=HIDDEN.find(h=>h[0]===id);if(h)return'隠しトロフィー「'+h[1]+'」';if(id==='ghost10')return'サボり王';if(id.startsWith('pf_'))return id.slice(3)+'に初来店';return id.startsWith('rg_')?(REGIONS.find(r=>'rg_'+r[0]===id)||[])[1]:''};
+  return Object.keys(tt).filter(id=>Math.abs(+tt[id]-e.ts)<3000).map(nm).filter(Boolean)}
 function ago(ts){const m=Math.round((Date.now()-ts)/6e4);return m<1?'たった今':m<60?m+'分前':m<1440?Math.round(m/60)+'時間前':Math.round(m/1440)+'日前'}
 // 自分の出来事に付いた「いいね」。S.lseen は確認済みの「出来事:相手」。ランキングを開くまで、下のメニューに件数を出す
 let lkNew=new Set(),lkAll=false;
@@ -2562,7 +2568,7 @@ function renderTL(){
   const items=[];for(const p of ppl)for(const e of p.ev||[]){if(!EVT[e.k])continue;items.push({p,e,key:(p.me?(uid||'me'):p.i)+':'+e.id})}
   items.sort((a,b)=>b.e.ts-a.e.ts);
   $('tlist').innerHTML=items.length?items.slice(0,80).map(({p,e,key})=>{const lk=likes[key]||[],mine=S.likes.includes(key);
-    const nc=(cms[key]||[]).length,op=cmOpen===key;return `<li data-ev="${esc(key)}"${op?' class="op"':''}><div class="av">${esc((p.n||'?').slice(0,1))}</div><div class="tx"><b>${esc(p.n)}${p.me?'（あなた）':''}</b>　${esc(EVT[e.k](e.x))}<small>${ago(e.ts)}${lk.length?`・👍 ${esc(lk.slice(0,3).join('、'))}${lk.length>3?` ほか${lk.length-3}人`:''}`:''}</small><button class="cmb" aria-expanded="${op}">${CMI}${nc?`コメント ${nc}`:'コメントする'}</button></div>${p.me?'':`<button class="lk${mine?' on':''}" data-lk="${esc(key)}">👍 ${lk.length||''}</button>`}${op?`<div class="cmx"><div class="cms">${cmList(key)}</div><form id="cmf"><input id="cmi" data-k="${esc(key)}" maxlength="100" placeholder="${esc(p.me?'返事を書く':p.n+'さんへメッセージ')}" aria-label="コメント" autocomplete="off" enterkeyhint="send" value="${esc(cmDraft)}"><button>送信</button></form></div>`:''}</li>`}).join('')
+    const nc=(cms[key]||[]).length,op=cmOpen===key,tn=trnList(p,e);return `<li data-ev="${esc(key)}"${op?' class="op"':''}><div class="av">${esc((p.n||'?').slice(0,1))}</div><div class="tx"><b>${esc(p.n)}${p.me?'（あなた）':''}</b>　${esc(EVT[e.k](e.x))}${tn.length?op?`<div class="tnl">${tn.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:`<div class="tnp">${esc(tn.slice(0,2).join('、'))}${tn.length>2?` <b>ほか${tn.length-2}件を見る</b>`:''}</div>`:''}<small>${ago(e.ts)}${lk.length?`・👍 ${esc(lk.slice(0,3).join('、'))}${lk.length>3?` ほか${lk.length-3}人`:''}`:''}</small><button class="cmb" aria-expanded="${op}">${CMI}${nc?`コメント ${nc}`:'コメントする'}</button></div>${p.me?'':`<button class="lk${mine?' on':''}" data-lk="${esc(key)}">👍 ${lk.length||''}</button>`}${op?`<div class="cmx"><div class="cms">${cmList(key)}</div><form id="cmf"><input id="cmi" data-k="${esc(key)}" maxlength="100" placeholder="${esc(p.me?'返事を書く':p.n+'さんへメッセージ')}" aria-label="コメント" autocomplete="off" enterkeyhint="send" value="${esc(cmDraft)}"><button>送信</button></form></div>`:''}</li>`}).join('')
     :'<li class="muted" style="display:block">まだ出来事がありません。チェックインや自己ベスト更新がここに流れます。</li>';
 }
 let cmOpen='',cmDraft='';
