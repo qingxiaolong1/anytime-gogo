@@ -961,7 +961,7 @@ label.hpt{opacity:1;background:transparent;-webkit-tap-highlight-color:transpare
 </div>
 <div id="exsheet" class="hide" role="dialog" aria-label="種目を選ぶ">
   <div class="top">
-    <div style="display:flex;gap:8px;align-items:center"><input id="exq" placeholder="種目名で検索" autocomplete="off"><button class="ghost" id="exclose" style="flex:none">閉じる</button></div>
+    <div style="display:flex;gap:8px;align-items:center"><input id="exq" placeholder="種目名・鍛えたい所（例：腹圧、お尻）" enterkeyhint="search" autocomplete="off"><button class="ghost" id="exclose" style="flex:none">閉じる</button></div>
     <div class="chips" id="exchips"></div>
   </div>
   <div id="exlist"></div>
@@ -1037,11 +1037,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.29.0';
+const BUILD='2.30.0';
 async function checkUpdate(pull){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(pull&&['mntx','txin'].some(x=>$(x)&&$(x).value.trim())){toast('新しい版があります。書きかけの文章を使い終わったら、もう一度引っ張ってください');return true}if(!pull&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]);return true}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.30.0','12/26',['種目の検索を強化（「腹圧」「お尻」「ダンベル 肩」など、鍛えたい所や器具の言葉でも探せます）']],
  ['2.29.0','12/26',['腹圧トレーニングを7種目追加（正しいやり方つき）','軽微な修正の実施']],
  ['2.28.0','12/26',['設定に「振動テスト」を追加']],
  ['2.27.0','12/25',['種目名を長押しすると、やり方の動く絵を吹き出しで見られるように','「記録する」などを押した時の振動を追加（設定でオフにできます）']],
@@ -1717,12 +1718,84 @@ $('lpbox').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.pre
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&lp)lpClose()});
 hpSet();
 function openPicker(){exPart=$('lpart').value||'';$('exq').value='';drawPicker();$('exsheet').classList.remove('hide');setTimeout(()=>{$('exlist').scrollTop=0},0)}
+// ---------- 種目検索：名前のほか、鍛えたい所・目的・器具の言葉でも探せる ----------
+const qn=t=>String(t||'').normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)).replace(/[・ー\-＝_/()（）「」『』!！?？。]/g,'');
+// l=見出し w=言葉（=付きは、その言葉だけを書いた時）p=部位 m=「効く所」の言葉 i=種目 v=細かさ（細かい方を優先）
+const QC=[
+ {l:'腹圧・体幹',v:2,w:'腹圧 =ふくあつ 体幹 コア インナーマッスル 腹横筋 ブレーシング',i:'dro brc dbg hlt bdg hol bhd pl spl plf ar'},
+ {l:'胸',p:'胸',m:/^胸/,w:'胸 =むね 大胸筋 胸板 チェスト バスト'},
+ {l:'胸の上側',v:2,m:/胸の上側/,w:'胸の上 胸上 大胸筋上 上部胸 鎖骨'},
+ {l:'胸の下側',v:2,m:/胸の下側/,i:'cco',w:'胸の下 胸下 大胸筋下 下部胸'},
+ {l:'胸の内側',v:2,m:/胸の内側/,i:'dfl pec cco cfl',w:'胸の内 胸の真ん中 大胸筋内 胸の谷間'},
+ {l:'背中',p:'背中',m:/^(背中|腰|真ん中|厚み)/,w:'背中 =せなか =背 背筋'},
+ {l:'背中の横（広背筋）',v:2,m:/背中の横|背中全体/,w:'広背筋 背中の横 背中の広 逆三角 ラット'},
+ {l:'背中の真ん中・厚み',v:2,m:/背中の真ん中|厚み|^真ん中|背中全体|肩甲骨/,w:'背中の真ん中 背中の厚 厚み 菱形筋 肩甲骨'},
+ {l:'腰・背すじ',v:2,m:/^腰|^背中$|背中全体/,w:'腰 =こし 脊柱起立筋 起立筋 背すじ 背筋下'},
+ {l:'首から肩（僧帽筋）',v:2,m:/首から肩/,w:'僧帽筋 首 =くび'},
+ {l:'肩',p:'肩',m:/肩の[前横後]|^肩$/,w:'肩 =かた 三角筋 メロン肩 ショルダー'},
+ {l:'肩の前',v:2,m:/肩の前/,w:'肩の前 三角筋前 肩前'},
+ {l:'肩の横',v:2,m:/肩の横/,w:'肩の横 三角筋中 三角筋の横 肩幅 メロン肩 肩横'},
+ {l:'肩の後ろ',v:2,m:/肩の後ろ/,w:'肩の後 三角筋後 リアデルト 肩の裏'},
+ {l:'腕',p:'腕',m:/力こぶ|二の腕|前腕/,w:'腕 =うで 太い腕 アーム'},
+ {l:'力こぶ（二頭筋）',v:2,m:/力こぶ/,w:'力こぶ 二頭 上腕二頭筋 腕の前'},
+ {l:'二の腕の裏（三頭筋）',v:2,m:/二の腕の裏/,w:'二の腕 にのうで 三頭 腕の裏 振袖 ふりそで'},
+ {l:'前腕・握力',v:2,m:/前腕/,i:'dl hdl shr',w:'前腕 握力'},
+ {l:'脚',p:'脚',m:/^(もも|脚|お尻|内もも|ふくらはぎ)/,w:'脚 足 =あし 下半身 太もも ふともも レッグ'},
+ {l:'もも前（四頭筋）',v:2,m:/^もも$|ももの前/,w:'もも前 ももの前 前もも 四頭 大腿四頭筋'},
+ {l:'もも裏（ハムストリング）',v:2,m:/もも裏/,w:'もも裏 ももの裏 裏もも 太ももの裏 ハムスト =ハム'},
+ {l:'内もも',v:2,m:/内もも/,w:'内もも 内転筋 ももの内 太ももの内 内股'},
+ {l:'お尻',v:2,m:/お尻/,w:'お尻 おしり =しり 尻 臀 ヒップ 大殿筋 桃尻'},
+ {l:'お尻の外側',v:3,m:/お尻の外側/,w:'お尻の外 お尻の横 中臀筋 中殿筋'},
+ {l:'ふくらはぎ',v:2,m:/ふくらはぎ/,w:'ふくらはぎ カーフ ヒラメ筋 腓腹筋'},
+ {l:'お腹',p:'腹',m:/お腹|わき腹/,w:'腹 =はら おなか 腹筋 腹直筋 シックスパック'},
+ {l:'お腹の上側',v:2,m:/お腹の上側/,w:'腹の上 上腹 腹筋上 腹筋の上 腹直筋上'},
+ {l:'お腹の下側',v:2,m:/お腹の下側/,w:'腹の下 下腹 したばら 腹筋下 腹筋の下 腹直筋下 ぽっこり'},
+ {l:'わき腹・くびれ',v:2,m:/わき腹/,w:'わき腹 わきばら 脇腹 腹斜筋 くびれ ウエスト ひねり'},
+ {l:'有酸素・脂肪燃焼',v:1,p:'有酸素',w:'有酸素 カーディオ 心肺 スタミナ 持久力 脂肪燃焼 脂肪 ダイエット 痩せ やせ 減量'},
+ {l:'全身',v:1,i:'dl sq rw ct hdl ohp c_mxy8qbutum85j',w:'全身'}];
+const QG=[ // 器具・やり方（鍛えたい所と組み合わせて絞り込む）
+ {l:'ダンベル',w:'ダンベル',f:(e,T)=>/ダンベル|2個合計/.test(T)||e.id==='rr'||e.id==='cr'},
+ {l:'スミスマシン',w:'スミスマシン スミス',f:(e,T)=>/スミス|レールに沿って|レールのバー/.test(T)||'smb ssq ivr'.split(' ').includes(e.id)},
+ {l:'バーベル',w:'バーベル',f:(e,T)=>!/スミス/.test(T)&&(/バーベル/.test(T)||'bp ibp ohp c_mxy8qbutum85j sq dl hdl rdl bor shr ur bc pc frp sc lte cgb ht'.split(' ').includes(e.id))},
+ {l:'ケーブル',w:'ケーブル 滑車 ロープ',f:(e,T)=>/ケーブル|滑車/.test(T)},
+ {l:'マシン',w:'マシン 機械',f:(e,T)=>e.type==='w'&&!/スミス/.test(T)&&(/マシン/.test(e.name)||!!mgOf(e.id).m)},
+ {l:'器具なし',w:'器具なし 自宅 家で =家 道具なし',f:e=>'pu bwsq lun crn ll rt pl spl dro brc dbg hlt bdg hol bhd'.split(' ').includes(e.id)},
+ {l:'自重',w:'自重',f:e=>e.type==='b'||e.type==='t'},
+ {l:'初心者向け',w:'初心者 初級 簡単 かんたん はじめて 初めて',f:(e,T)=>/初級/.test(e.name)||!!mgOf(e.id).m||'pu bwsq crn pl bdg dbg tm bk'.split(' ').includes(e.id)}];
+const QA={chin:'チンニング プルアップ',pu:'プッシュアップ 腕立て',lpd:'ラットプル',sr:'ラテラルレイズ',crn:'シットアップ 上体起こし',sc:'スカルクラッシャー',tm:'ウォーキング 歩く',tmr:'ランニング 走る ジョギング',bk:'自転車 エアロバイク',ct:'エリプティカル',cr:'つま先立ち',brc:'ふくあつ',rt:'ツイスト',bex:'背筋'};
+const QW=[...QC,...QG];for(const c of QW){c.x=[];c.k=[];for(const w of c.w.split(' '))(w[0]==='='?c.x:c.k).push(qn(w.replace(/^=/,'')))}
+const QS=['ヲ','ノ','ニ','ガ','ト','ヤ','デ','ハ','モ','鍛エタイ','キタエタイ','鍛エル','鍛エ','強クシタイ','引キ締メタイ','引キ締メ','大キクシタイ','太クシタイ','付ケタイ','ツケタイ','効ク','キク','シタイ','ヤリタイ','筋トレ','トレニング','トレ','エクササイズ','運動','種目','部分','周リ','マワリ','側','筋肉','筋','部','用','系','向ケ','オ'];
+// 結果：{named:名前が合う種目, rel:関連する種目, label:見出し}
+function exSearch(raw){
+  const toks=raw.normalize('NFKC').split(/[\s、,，・]+/).map(qn).filter(Boolean),q=toks.join('');if(!q)return null;
+  const all=allEx(),X=window.HOWTO?HOWTO.X:{},named=all.filter(e=>{const n=qn(e.name.replace(/[(（][左右]腕[)）]/,'')),al=(QA[e.id]||'').split(' ').map(qn);return toks.every(t=>n.includes(t)||al.some(a=>a.startsWith(t)))});
+  const hit=c=>c.x.some(w=>toks.includes(w))||c.k.some(w=>toks.some(t=>t.includes(w)));
+  let cs=[];for(const t of toks){const h=QC.filter(c=>c.x.includes(t)||c.k.some(w=>t.includes(w))),mx=Math.max(0,...h.map(c=>c.v||0));cs.push(...h.filter(c=>(c.v||0)===mx))}cs=[...new Set(cs)];
+  const gs=QG.filter(hit);
+  // 名前の一部にたまたま部位の言葉が入っているだけなら、関連は出さない（例：腕立て伏せ、バーベルカール）
+  let rest=q;for(const w of [...cs,...gs].flatMap(c=>[...c.x,...c.k]).sort((a,b)=>b.length-a.length))rest=rest.split(w).join('');for(const w of QS)rest=rest.split(w).join('');
+  if((!cs.length&&!gs.length)||(rest&&named.length))return{named,rel:[],label:''};
+  const sc=e=>{const x=X[e.id],T=e.name+(x?x.j+x.s.join(''):'');if(!gs.every(g=>g.f(e,T)))return 0;if(!cs.length)return 1;
+    let b=0;for(const c of cs){const ids=c.i?c.i.split(' '):[],i=ids.indexOf(e.id),ms=x?x.m.split('・'):[],k=c.m?ms.findIndex(m=>c.m.test(m)):-1;
+      b=Math.max(b,k>=0?20-k*4+(c.v>1&&ms.length===1?1:0)+(c.p===e.part?6:0):0,i>=0?(c.m?9:20)-i*.01:0,c.p&&c.p===e.part?12:0)}return b};
+  const rel=all.map(e=>[sc(e),e]).filter(a=>a[0]>0).sort((a,b)=>b[0]-a[0]).map(a=>a[1]);
+  if(cs.length&&/^[ァ-ヶ]+$/.test(raw.normalize('NFKC').replace(/[・ー\s]/g,'')))return{named,rel:rel.filter(e=>!named.includes(e)),label:[...cs,...gs].map(c=>c.l).join('・')}; // カタカナの言葉は、名前が合う種目を先に
+  return{named:named.filter(e=>!rel.includes(e)),rel,label:[...cs.map(c=>c.l),...gs.map(g=>g.l)].join('・')};
+}
 function drawPicker(){
+  if(!window.HOWTO&&!howP)loadHow().then(()=>{if(!$('exsheet').classList.contains('hide'))drawPicker()}).catch(()=>{});
   const chips=[['','すべて'],['★','お気に入り'],...PARTS.map(p=>[p,p])];
   $('exchips').innerHTML=chips.map(([v,l])=>`<button data-p="${esc(v)}" class="${v===exPart?'on':''}">${esc(l)}</button>`).join('');
-  const q=$('exq').value.trim().normalize('NFKC').toLowerCase(),cur=$('lex').value,list=allEx().filter(e=>!q||e.name.normalize('NFKC').toLowerCase().includes(q));
-  const row=e=>`<div class="exr${e.id===cur?' sel':''}" data-id="${esc(e.id)}">${exIcon(e)}<span class="nm">${esc(e.name)}${window.HOWTO&&HOWTO.X[e.id]?`<small>${esc(HOWTO.X[e.id].j)}</small>`:''}<small>${esc(e.part)}・係数${e.coef}</small></span><button class="star${S.fav.includes(e.id)?' on':''}" data-fav="${esc(e.id)}" aria-label="お気に入り">${S.fav.includes(e.id)?'★':'☆'}</button></div>`;
+  const q=$('exq').value.trim(),cur=$('lex').value,list=allEx(),R0=q?exSearch(q):null;
+  const row=e=>`<div class="exr${e.id===cur?' sel':''}" data-id="${esc(e.id)}">${exIcon(e)}<span class="nm">${esc(e.name)}${window.HOWTO&&HOWTO.X[e.id]?`<small>${esc(HOWTO.X[e.id].j)}</small>`:''}<small>${R0&&window.HOWTO&&HOWTO.X[e.id]?`効く所：${esc(HOWTO.X[e.id].m)}／`:''}${esc(e.part)}・係数${e.coef}</small></span><button class="star${S.fav.includes(e.id)?' on':''}" data-fav="${esc(e.id)}" aria-label="お気に入り">${S.fav.includes(e.id)?'★':'☆'}</button></div>`;
   let h='';
+  if(R0){ // 検索中：部位の絞り込みで0件になる時は、絞り込みを外して出す
+    const inP=e=>!exPart||(exPart==='★'?S.fav.includes(e.id):e.part===exPart);if(/痛/.test(q))R0.rel=[];let a=R0.named.filter(inP),b=R0.rel.filter(inP);
+    if(!a.length&&!b.length&&(R0.named.length||R0.rel.length)){a=R0.named;b=R0.rel;h+=`<p class="muted" style="margin:12px 0 0;font-size:13px">「${esc(exPart==='★'?'お気に入り':exPart)}」の中にはないので、全部の種目から出しています</p>`}
+    if(/痛/.test(q))h+='<p style="margin:12px 0 0;font-size:13px">痛みがある所を鍛える種目は、検索では出していません。続く時は、医師に相談してください。痛い所を避けたメニューは、「今日のメニュー」のAIに相談できます。</p>';
+    if(a.length)h+=`<h3>名前が合う種目（${a.length}）</h3>`+a.map(row).join('');
+    if(b.length)h+=`<h3>${esc(R0.label)}の種目（${b.length}）</h3>`+b.map(row).join('');
+    $('exlist').innerHTML=h||'<p class="muted" style="margin-top:16px">見つかりませんでした。「腹圧」「胸の上」「二の腕」「お尻」「ダンベル 肩」のように、鍛えたい所や器具でも探せます。</p>';return}
   const favs=list.filter(e=>S.fav.includes(e.id)&&(!exPart||exPart==='★'||e.part===exPart));
   if(favs.length)h+=`<h3>★ お気に入り</h3>`+favs.map(row).join('');
   if(exPart==='★'){if(!favs.length)h='<p class="muted" style="margin-top:16px">☆をタップするとお気に入りに入ります。</p>'}
@@ -1732,7 +1805,7 @@ function drawPicker(){
 function pickEx(id){const ex=exById(id);if(!ex)return;$('lpart').value='';fillEx();$('lex').value=id;onEx();$('exsheet').classList.add('hide')}
 $('lexbtn').addEventListener('click',openPicker);
 $('exclose').addEventListener('click',()=>$('exsheet').classList.add('hide'));
-$('exq').addEventListener('input',drawPicker);
+$('exq').addEventListener('input',()=>{drawPicker();$('exlist').scrollTop=0});
 $('exchips').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;exPart=b.dataset.p;drawPicker()});
 $('exlist').addEventListener('click',e=>{
   const f=e.target.closest('[data-fav]');
