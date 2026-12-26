@@ -1150,11 +1150,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.bon=Array.isArray(S.bon)?S.bon:[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.40.0';
+const BUILD='2.40.1';
 async function checkUpdate(pull){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(pull&&['mntx','txin'].some(x=>$(x)&&$(x).value.trim())){toast('新しい版があります。書きかけの文章を使い終わったら、もう一度引っ張ってください');return true}if(!pull&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]);return true}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.40.1','12/27',['軽微な修正の実施']],
  ['2.40.0','12/26',['戦闘力が下がったときに、理由と止め方の説明が出るように','チュートリアルと使い方にも、戦闘力が下がる仕組みの説明を追加','残業・夜勤の日は、おばけの日数に数えないように','プレート計算を、スクワットやデッドリフト、スミスマシンなど重りを付ける種目すべてに追加','軽微な修正の実施']],
  ['2.39.0','12/26',['AIのメニューは、こなした種目が一覧から消えるように','AIのメニューを全部こなすとボーナス100pt。達成のトロフィーも追加']],
  ['2.38.0','12/26',['食事に、プロテインの計算と記録を追加']],
@@ -2982,7 +2983,8 @@ function renderWd(){
   const td=today(),w0=wdOf(td);
   $('wdays').innerHTML=`<label><input type="checkbox" data-wd="${td}" data-k="ot"${w0.ot?' checked':''}>今日は残業</label><label><input type="checkbox" data-wd="${td}" data-k="ns"${w0.ns?' checked':''}>今日は夜勤</label>`;
   const w=wdOf(td),msg=[];if(w.ot)msg.push(`残業日：今日のポイント+${Math.round(R('otB')*100)}%・休んでも戦闘力は減りません`);if(w.ns)msg.push(`夜勤日：今日のポイント+${Math.round(R('nsB')*100)}%`);
-  $('wdnote').textContent=msg.join('　')||`残業した日は休んでも戦闘力が減らず、ジムに来たら+${Math.round(R('otB')*100)}%。夜勤の日は+${Math.round(R('nsB')*100)}%。どちらもおばけの日数には数えません。`;
+  $('wdnote').textContent=msg.join('　');
+  if(!msg.length)$('wdnote').innerHTML=`<ul style="display:inline-block;text-align:left;margin:0;padding-left:1.2em;line-height:1.7">${['残業した日は休んでも戦闘力減衰無し','残業した日はチェックだけは忘れずに入れてください',`残業日にジムに来たら+${Math.round(R('otB')*100)}%、夜勤の日は+${Math.round(R('nsB')*100)}%<br>のボーナスポイントが付与`,'残業日だった場合、サボりおばけ出現日数には数えません'].map(t=>`<li>${t}</li>`).join('')}</ul>`;
 }
 $('wdays').addEventListener('change',e=>{const b=e.target.closest('[data-wd]');if(!b)return;const d=b.dataset.wd,k=b.dataset.k;
   const w=Object.assign({},wdOf(d));if(w[k])delete w[k];else w[k]=1;if(Object.keys(w).length)S.wd[d]=w;else delete S.wd[d];
