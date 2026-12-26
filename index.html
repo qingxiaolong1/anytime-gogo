@@ -1115,11 +1115,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.37.0';
+const BUILD='2.37.1';
 async function checkUpdate(pull){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(pull&&['mntx','txin'].some(x=>$(x)&&$(x).value.trim())){toast('新しい版があります。書きかけの文章を使い終わったら、もう一度引っ張ってください');return true}if(!pull&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]);return true}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.37.1','12/26',['軽微な修正の実施']],
  ['2.37.0','12/26',['新しく使う人と新しいグループを、管理者の承認制に','Googleドライブへの手動バックアップを追加']],
  ['2.36.1','12/26',['軽微な修正の実施']],
  ['2.36.0','12/26',['体重タブに、低体重・肥満の目安を追加']],
@@ -1296,7 +1297,7 @@ $('acout').addEventListener('click',async()=>{
 // config/admin.gate＝{on:1,u:{承認した人},g:{承認したグループの合言葉のSHA-256}}。申請は apply/{自分のID}（本人と管理者だけが読める）。サーバーの権限ルールでも同じ判定をする
 let cfgSeen=false,gateOff=true,apDoc=null,apUn=null,apFor='',gtEdit=false;
 const hasData=()=>!!(S.logs.length||S.checkins.length);
-async function gHash(g){const h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(g)));return btoa(String.fromCharCode(...h))}
+async function gHash(g){const h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(g)));return btoa(String.fromCharCode(...h)).replace(/\+/g,'-').replace(/\//g,'_')} // サーバーの権限ルールの toBase64() と同じ書き方（-と_）
 const gateOn=()=>!!(acfg.gate&&acfg.gate.on===1);
 const uidOk=()=>!gateOn()||!!((acfg.gate.u||{})[uid]);
 const grpOk=async g=>!g||!gateOn()||!!((acfg.gate.g||{})[await gHash(g)]);
