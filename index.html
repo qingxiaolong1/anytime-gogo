@@ -262,6 +262,12 @@ header span{font-size:13px;color:var(--sub)}
 .hof{display:flex;flex-wrap:wrap;gap:10px}
 .hof div{display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:700;color:var(--sub);min-width:62px}
 .rkcup{display:inline-flex;vertical-align:middle;margin-left:4px}
+/* BMIの目盛りと、低体重・肥満の説明 */
+.bmr{position:relative;display:flex;height:10px;border-radius:5px;margin:16px 0 0}.bmr i{display:block}.bmr i:first-child{border-radius:5px 0 0 5px}.bmr i:nth-child(4){border-radius:0 5px 5px 0}.bmr u{position:absolute;top:-4px;width:6px;height:18px;margin-left:-3px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px var(--soft)}
+.bme{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;text-align:center}.bme>div{border:1px solid var(--line);border-radius:10px;padding:6px 4px;background:var(--bg)}.bme>.on{border:2px solid currentColor;padding:5px 3px}.bme span{display:block;font-size:12px;font-weight:700}.bme b{display:block;font-size:17px}.bme small{color:var(--sub);font-size:11px}
+.bw{display:flex;gap:9px;align-items:center;border:2px solid #dc2626;border-radius:12px;padding:6px 10px;margin-top:12px;background:color-mix(in srgb,#dc2626 7%,var(--bg))}.bw.thin{border-color:#3b76d6;background:color-mix(in srgb,#3b76d6 7%,var(--bg))}
+.bw .kt{width:28px}.bw p{margin:0;font-size:14px;line-height:1.55;font-weight:600}.bw b{color:#dc2626}.bw.thin b{color:#3b76d6}
+html[data-theme=dark] :is(.bw b,.bc,.bme span){filter:brightness(1.5)}@media(prefers-color-scheme:dark){html[data-theme=auto] :is(.bw b,.bc,.bme span){filter:brightness(1.5)}}
 /* ボタン：横いっぱいに広げず、文字に合わせた幅で中央に置く */
 main button[style*="width:100%"]:not(.exbtn),#ci{display:flex;width:fit-content!important;min-width:200px;max-width:100%;min-height:44px!important;margin:16px auto 6px!important;padding:0 28px;border-radius:22px;font-size:15px}
 #ci{min-width:220px;min-height:50px!important;margin-top:4px!important;border-radius:25px;font-size:17px}
@@ -1080,11 +1086,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.35.3';
+const BUILD='2.36.0';
 async function checkUpdate(pull){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(pull&&['mntx','txin'].some(x=>$(x)&&$(x).value.trim())){toast('新しい版があります。書きかけの文章を使い終わったら、もう一度引っ張ってください');return true}if(!pull&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]);return true}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.36.0','12/26',['体重タブに、低体重・肥満の目安を追加']],
  ['2.35.3','12/26',['軽微な修正の実施']],
  ['2.35.2','12/26',['軽微な修正の実施']],
  ['2.35.1','12/26',['軽微な修正の実施']],
@@ -2708,17 +2715,22 @@ $('lmode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(
 function setBw(d,v){S.bwlog=S.bwlog.filter(x=>x.d!==d);S.bwlog.push({d,kg:v});S.bwlog.sort((a,b)=>a.d<b.d?-1:1);
   const latest=S.bwlog[S.bwlog.length-1];if(latest)S.bw=latest.kg;try{$('sbw').value=S.bw}catch(e){}}
 // BMIと体重の目安（身長から）：理想＝BMI20、標準＝BMI22、アスリート＝BMI24
-const BMI_CAT=b=>b<18.5?['低体重','#1f5fbf']:b<25?['普通体重','#16a34a']:b<30?['肥満（1度）','#d97706']:b<35?['肥満（2度）','#dc2626']:['肥満（3度以上）','#b91c1c'];
+const BMI_CAT=b=>b<18.5?['低体重','#1f5fbf']:b<25?['普通体重','#16a34a']:b<30?['肥満（1度）','#d97706']:b<35?['肥満（2度）','#dc2626']:b<40?['肥満（3度）','#b91c1c']:['肥満（4度）','#991b1b'];
+// 低体重・肥満のひとこと（日本肥満学会の分類）。大人向けの基準なので18歳未満には出さない
+function bmiWarn(b){if(+S.age>0&&+S.age<18||(b>=18.5&&b<25))return'';const f=b>=25;
+  return `<div class="bw${f?'':' thin'}">${ktSVG('w')}<p><b>${f?'肥満':'低体重'}です。</b>${b>=35?'早急に受診と食生活の改善を。':f?'早急に食生活を改善しましょう。':'しっかり食べましょう。'}</p></div>`}
 function curBw(){const l=S.bwlog.slice().sort((a,b)=>a.d<b.d?-1:1).pop();return l?l.kg:S.bw}
 function renderBmi(){const h=(S.ht||170)/100,w=curBw(),b=w/(h*h),c=BMI_CAT(b),kg=x=>(Math.round(x*h*h*10)/10).toFixed(1);
   $('wbmi').innerHTML=`<div style="background:var(--soft);border-radius:12px;padding:12px">
-    <div style="display:flex;align-items:baseline;gap:10px"><span class="muted" style="font-size:13px">BMI</span><b style="font-size:30px">${b.toFixed(1)}</b><span style="font-weight:800;color:${c[1]}">${c[0]}</span><span class="muted" style="font-size:12px;margin-left:auto">身長${S.ht||170}cm・${w}kg</span></div>
+    <div style="display:flex;align-items:baseline;gap:10px"><span class="muted" style="font-size:13px">BMI</span><b style="font-size:30px">${b.toFixed(1)}</b><span class="bc" style="font-weight:800;color:${c[1]}">${c[0]}</span><span class="muted" style="font-size:12px;margin-left:auto">身長${S.ht||170}cm・${w}kg</span></div>
     <div class="grid3" style="margin-top:8px;text-align:center">
       <div><div class="muted" style="font-size:12px">理想体重</div><b style="font-size:20px">${kg(20)}</b><div class="muted" style="font-size:11px">BMI20</div></div>
       <div><div class="muted" style="font-size:12px">標準体重</div><b style="font-size:20px">${kg(22)}</b><div class="muted" style="font-size:11px">BMI22</div></div>
       <div><div class="muted" style="font-size:12px">アスリート体重</div><b style="font-size:20px">${kg(24)}</b><div class="muted" style="font-size:11px">BMI24</div></div></div>
-    <p class="muted" style="font-size:11px;margin:6px 0 0">標準＝いちばん病気になりにくいとされる体重／アスリート＝筋肉量が多い人の目安</p>
-    ${S.ht?'':'<p class="muted" style="font-size:12px;margin:6px 0 0">身長が未設定のため170cmで計算しています（設定のプロフィールで変更）</p>'}</div>`}
+    <div class="bmr"><i style="width:14%;background:#5b8def"></i><i style="width:26%;background:#22a559"></i><i style="width:20%;background:#f0a32e"></i><i style="width:40%;background:#dc3b3b"></i><u style="left:${Math.max(1,Math.min(99,(b-15)/25*100)).toFixed(1)}%"></u></div>
+    <div class="bme"><div class="${b<18.5?'on':''}"><span style="color:#1f5fbf">低体重</span><b>${kg(18.5)}kg未満</b><small>BMI18.5未満</small></div><div class="${b>=25?'on':''}"><span style="color:#dc2626">肥満</span><b>${kg(25)}kg以上</b><small>BMI25以上</small></div></div>
+    <p class="muted" style="font-size:11px;margin:6px 0 0">標準＝いちばん病気になりにくいとされる体重／アスリート＝筋肉量が多い人の目安。筋肉が多い人は、脂肪が少なくてもBMIが高く出ます</p>
+    ${S.ht?'':'<p class="muted" style="font-size:12px;margin:6px 0 0">身長が未設定のため170cmで計算しています（設定のプロフィールで変更）</p>'}</div>${S.ht?bmiWarn(b):''}`}
 // ダイエット：リバウンドしにくいペース＝1ヶ月で体重の4%まで（標準体重より下は目指さない）
 const DIET_RATE=.04;
 function dietPlan(){const d=S.diet;if(!d||!d.on)return null;const h=(S.ht||170)/100,std=Math.round(22*h*h*10)/10;
