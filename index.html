@@ -1105,7 +1105,7 @@ const EX=[
 ['c_mxzxkd97hw9cz','ケーブルサイドレイズ(左腕)','肩','w',2.2],['c_mxzxl1ros2y13','ケーブルサイドレイズ(右腕)','肩','w',2.2],
 ['ssp','スミスマシン・ショルダープレス','肩','w',1.0],['sup','スミスマシン・アップライトロウ','肩','w',1.2],['ur','アップライトロウ','肩','w',1.5],['fp','フェイスプル','肩','w',1.5],
 ['cfr','ケーブルフロントレイズ','肩','w',2.0],['crf','ケーブル・リアデルトフライ','肩','w',2.0],['cur','ケーブル・アップライトロウ','肩','w',1.5],
-['sq','スクワット','脚','w',0.9],['ssq','スミスマシン・スクワット','脚','w',0.85],['lp','レッグプレス','脚','w',0.45],
+['sq','スクワット','脚','w',0.9],['ssq','スミスマシン・スクワット','脚','w',0.85],['lp','レッグプレス','脚','w',0.45],['alp','アングルドレッグプレス（45度）','脚','w',0.4],
 ['bsq','ブルガリアンスクワット','脚','b',1.3,0.8],['lun','ランジ','脚','b',1.1,0.7],['hsq','ハックスクワット','脚','w',0.7],
 ['lex','レッグエクステンション','脚','w',1.0],['lc','レッグカール','脚','w',1.1],['rdl','ルーマニアンデッドリフト','脚','w',0.85],
 ['ht','ヒップスラスト','脚','w',0.6],['add','アダクション（内もも）','脚','w',0.8],['abd','アブダクション（お尻外側）','脚','w',0.8],
@@ -1127,7 +1127,10 @@ const EX=[
   ['dro','ドローイン（腹圧・初級）','腹','t',1.5],['brc','ブレーシング（腹圧呼吸）','腹','t',1.5],['dbg','デッドバグ（腹圧）','腹','b',0.4,0.3],['hlt','ヒールタップ（腹圧・初級）','腹','b',0.3,0.25],
   ['bdg','バードドッグ（腹圧）','腹','b',0.3,0.25],['hol','ホローホールド（腹圧）','腹','t',5],['bhd','ベアホールド（腹圧）','腹','t',5],
 ['tm','トレッドミル（ウォーキング）','有酸素','c',3.5],['tmr','トレッドミル（ランニング）','有酸素','c',6],['bk','エアロバイク','有酸素','c',4.5],
-['ct','クロストレーナー','有酸素','c',5],['rw','ローイングマシン','有酸素','c',6],['stc','ステアクライマー','有酸素','c',6]
+['ct','クロストレーナー','有酸素','c',5],['rw','ローイングマシン','有酸素','c',6],['stc','ステアクライマー','有酸素','c',6],['amt','AMT（アダプティブモーショントレーナー）','有酸素','c',5.5],['rbk','リカンベントバイク（背もたれ付き）','有酸素','c',4],
+['btr','バトルロープ','有酸素','t',5],
+['gob','ゴブレットスクワット','脚','w',1.3],['kbs','ケトルベルスイング','脚','w',1.0],['lmp','ランドマインプレス（片手）','肩','w',1.5],['trr','サスペンションロウ（TRX）','背中','b',0.5,0.6],
+['dsu','デクラインシットアップ（腹筋台）','腹','b',0.5,0.4],['bbc','バランスボールクランチ','腹','b',0.4,0.3]
 ];
 const PARTS=['胸','背中','肩','脚','腕','腹','有酸素'];
 const KEY='anytimeGOGO_v1';
@@ -1166,11 +1169,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.bon=Array.isArray(S.bon)?S.bon:[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.40.2';
+const BUILD='2.41.0';
 async function checkUpdate(pull){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(pull&&['mntx','txin'].some(x=>$(x)&&$(x).value.trim())){toast('新しい版があります。書きかけの文章を使い終わったら、もう一度引っ張ってください');return true}if(!pull&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]);return true}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.41.0','12/27',['「今日のメニュー」に「エニタイム豊川末広通店モード」を追加（豊川末広通店にチェックイン中だけ選べます）','種目を10個追加（アングルドレッグプレス、バトルロープ、ケトルベルスイングなど。正しいやり方つき）','軽微な修正の実施']],
  ['2.40.2','12/27',['軽微な修正の実施']],
  ['2.40.1','12/27',['軽微な修正の実施']],
  ['2.40.0','12/26',['戦闘力が下がったときに、理由と止め方の説明が出るように','チュートリアルと使い方にも、戦闘力が下がる仕組みの説明を追加','残業・夜勤の日は、おばけの日数に数えないように','プレート計算を、スクワットやデッドリフト、スミスマシンなど重りを付ける種目すべてに追加','軽微な修正の実施']],
@@ -1813,7 +1817,7 @@ const IC={
  stairs:'<path d="M4 27h6v-5h6v-5h6v-5h6v-5"/>',
  figure:'<circle cx="16" cy="7" r="2.5"/><path d="M16 9.5v9M10 13h12M16 18.5l-4 8.5M16 18.5l4 8.5"/>'
 };
-const EXI={dro:'abs',brc:'abs',dbg:'abs',hlt:'abs',bdg:'plank',hol:'abs',bhd:'plank',cfl:'cable',ccp:'cable',sap:'cable',ocr:'cable',cfr:'cable',crf:'cable',cur:'cable',cpt:'cable',cgk:'cable',cha:'cable',rhc:'cable',hcc:'cable',ckb:'cable',cwc:'cable',plf:'cable',sib:'bench',scg:'bench',sbo:'barbell',ssh:'barbell',srd:'barbell',sht:'barbell',sup:'barbell',ivr:'pullup',ssp:'ohp',slu:'squat',sbg:'squat',scr:'squat',lte:'bench',dle:'db',ohe:'db',tem:'machine',rpd:'cable',bdp:'dip',c_mxy8qbutum85j:'ohp',c_mxzxkd97hw9cz:'cable',c_mxzxl1ros2y13:'cable',c_mxzxhw1q8y7o4:'cable',bp:'bench',ibp:'bench',smb:'bench',cgb:'bench',dbp:'db',idp:'db',dfl:'db',odr:'db',dsp:'db',sr:'db',fr:'db',rr:'db',dc:'db',hc:'db',kb:'db',
+const EXI={alp:'machine',amt:'run',rbk:'bike',btr:'cable',gob:'squat',kbs:'db',lmp:'barbell',trr:'pullup',dsu:'abs',bbc:'abs',dro:'abs',brc:'abs',dbg:'abs',hlt:'abs',bdg:'plank',hol:'abs',bhd:'plank',cfl:'cable',ccp:'cable',sap:'cable',ocr:'cable',cfr:'cable',crf:'cable',cur:'cable',cpt:'cable',cgk:'cable',cha:'cable',rhc:'cable',hcc:'cable',ckb:'cable',cwc:'cable',plf:'cable',sib:'bench',scg:'bench',sbo:'barbell',ssh:'barbell',srd:'barbell',sht:'barbell',sup:'barbell',ivr:'pullup',ssp:'ohp',slu:'squat',sbg:'squat',scr:'squat',lte:'bench',dle:'db',ohe:'db',tem:'machine',rpd:'cable',bdp:'dip',c_mxy8qbutum85j:'ohp',c_mxzxkd97hw9cz:'cable',c_mxzxl1ros2y13:'cable',c_mxzxhw1q8y7o4:'cable',bp:'bench',ibp:'bench',smb:'bench',cgb:'bench',dbp:'db',idp:'db',dfl:'db',odr:'db',dsp:'db',sr:'db',fr:'db',rr:'db',dc:'db',hc:'db',kb:'db',
  cpm:'machine',pec:'machine',lpd:'cable',sro:'cable',tbr:'barbell',msp:'machine',hsq:'machine',lp:'machine',lex:'machine',lc:'machine',add:'machine',abd:'machine',amc:'machine',rto:'machine',cr:'machine',
  cco:'cable',tpd:'cable',cc:'cable',fp:'cable',ccr:'cable',pul:'db',
  dl:'barbell',hdl:'barbell',rdl:'barbell',bor:'barbell',shr:'barbell',ur:'barbell',bc:'barbell',frp:'db',sc:'barbell',pc:'barbell',ht:'barbell',ohp:'ohp',
@@ -1952,7 +1956,7 @@ const QC=[
  {l:'お腹の下側',v:2,m:/お腹の下側/,w:'腹の下 下腹 したばら 腹筋下 腹筋の下 腹直筋下 ぽっこり'},
  {l:'わき腹・くびれ',v:2,m:/わき腹/,w:'わき腹 わきばら 脇腹 腹斜筋 くびれ ウエスト ひねり'},
  {l:'有酸素・脂肪燃焼',v:1,p:'有酸素',w:'有酸素 カーディオ 心肺 スタミナ 持久力 脂肪燃焼 脂肪 ダイエット 痩せ やせ 減量'},
- {l:'全身',v:1,i:'dl sq rw ct hdl ohp c_mxy8qbutum85j',w:'全身'}];
+ {l:'全身',v:1,i:'btr kbs dl sq rw ct amt hdl ohp c_mxy8qbutum85j',w:'全身'}];
 const QG=[ // 器具・やり方（鍛えたい所と組み合わせて絞り込む）
  {l:'ダンベル',w:'ダンベル',f:(e,T)=>/ダンベル|2個合計/.test(T)||e.id==='rr'||e.id==='cr'},
  {l:'スミスマシン',w:'スミスマシン スミス',f:(e,T)=>/スミス|レールに沿って|レールのバー/.test(T)||'smb ssq ivr'.split(' ').includes(e.id)},
@@ -1962,7 +1966,7 @@ const QG=[ // 器具・やり方（鍛えたい所と組み合わせて絞り込
  {l:'器具なし',w:'器具なし 自宅 家で =家 道具なし',f:e=>'pu bwsq lun crn ll rt pl spl dro brc dbg hlt bdg hol bhd'.split(' ').includes(e.id)},
  {l:'自重',w:'自重',f:e=>e.type==='b'||e.type==='t'},
  {l:'初心者向け',w:'初心者 初級 簡単 かんたん はじめて 初めて',f:(e,T)=>/初級/.test(e.name)||!!mgOf(e.id).m||'pu bwsq crn pl bdg dbg tm bk'.split(' ').includes(e.id)}];
-const QA={chin:'チンニング プルアップ',pu:'プッシュアップ 腕立て',lpd:'ラットプル',sr:'ラテラルレイズ',crn:'シットアップ 上体起こし',sc:'スカルクラッシャー',tm:'ウォーキング 歩く',tmr:'ランニング 走る ジョギング',bk:'自転車 エアロバイク',ct:'エリプティカル',cr:'つま先立ち',brc:'ふくあつ',rt:'ツイスト',bex:'背筋'};
+const QA={alp:'レッグプレス 45度',amt:'クロストレーナー',rbk:'自転車 エアロバイク',btr:'ロープ',gob:'ケトルベル スクワット',kbs:'ケトルベル',lmp:'ランドマイン',trr:'TRX サスペンション 斜め懸垂',dsu:'腹筋 上体起こし',bbc:'バランスボール 腹筋',chin:'チンニング プルアップ',pu:'プッシュアップ 腕立て',lpd:'ラットプル',sr:'ラテラルレイズ',crn:'シットアップ 上体起こし',sc:'スカルクラッシャー',tm:'ウォーキング 歩く',tmr:'ランニング 走る ジョギング',bk:'自転車 エアロバイク',ct:'エリプティカル',cr:'つま先立ち',brc:'ふくあつ',rt:'ツイスト',bex:'背筋'};
 const QW=[...QC,...QG];for(const c of QW){c.x=[];c.k=[];for(const w of c.w.split(' '))(w[0]==='='?c.x:c.k).push(qn(w.replace(/^=/,'')))}
 const QS=['ヲ','ノ','ニ','ガ','ト','ヤ','デ','ハ','モ','鍛エタイ','キタエタイ','鍛エル','鍛エ','強クシタイ','引キ締メタイ','引キ締メ','大キクシタイ','太クシタイ','付ケタイ','ツケタイ','効ク','キク','シタイ','ヤリタイ','筋トレ','トレニング','トレ','エクササイズ','運動','種目','部分','周リ','マワリ','側','筋肉','筋','部','用','系','向ケ','オ'];
 // 結果：{named:名前が合う種目, rel:関連する種目, label:見出し}
@@ -2501,12 +2505,13 @@ $('pmlog').addEventListener('click',async e=>{const d=e.target.closest('[data-pd
 // ---------- プレート計算機（バーベル種目：片側に付けるプレート） ----------
 const PLATES=[[25,'#d7263d',64],[20,'#1e5bd6',60],[15,'#e8b500',54],[10,'#1f9d55',48],[5,'#e9e9ee',38],[2.5,'#d7263d',30],[1.25,'#9a9aa3',24]];
 // 種目ごとの重りの付け方 b=バーベル e=EZバー・短いバー s=スミスマシン m=プレートを付けるマシン o=片方の端だけに付ける k=腰に下げる（重さを入れた時だけ出す）
-const PLK={};for(const [k,v] of Object.entries({b:'bp ibp cgb dl hdl rdl bor shr ohp c_mxy8qbutum85j ur sq ht bc',e:'pc frp sc lte',s:'smb sib scg sbo ssh ssp sup ssq slu sbg srd sht scr',m:'lp hsq',o:'tbr',k:'dip chin'}))for(const id of v.split(' '))PLK[id]=k;
-const PLB={b:[20,15,10,7],e:[20,15,10,8,7,5],s:[20,15,14,11,10,9,7,0],m:[60,57,55,53,50,45,40,30,20,10,0],o:[20,15,10,7,0]},PLD={b:20,e:10,s:10,m:0,o:0};
+const PLK={};for(const [k,v] of Object.entries({b:'bp ibp cgb dl hdl rdl bor shr ohp c_mxy8qbutum85j ur sq ht bc',e:'pc frp sc lte',s:'smb sib scg sbo ssh ssp sup ssq slu sbg srd sht scr',m:'alp hsq',o:'tbr',k:'dip chin'}))for(const id of v.split(' '))PLK[id]=k;
+const PLB={b:[20,15,10,7],e:[20,15,10,8,7,5],s:[20,16,15,14,11,10,9,7,0],m:[62,60,57,55,53,50,45,40,30,20,10,0],o:[20,15,10,7,0]},PLD={b:20,e:10,s:10,m:0,o:0};
 const PLN={s:'スミスマシンのバーは、機種によって9〜20kgほど違います。本体の表示に合わせてください。',m:'プレートを付けるタイプのマシン用です。0kgなら本体の重さは数えません。足して記録する人は、上で本体の重さを選んでください。',o:'プレートは片方の端にまとめて付けます。0kgならバーの重さは数えません。足して記録する人は、上で選んでください。'};
 const plKind=ex=>!ex?'':PLK[ex.id]||(ex.type==='w'&&!EXI[ex.id]&&/スミス/.test(ex.name)?'s':ex.type==='w'&&!EXI[ex.id]&&/バーベル|EZバー/.test(ex.name)?'b':'');
-const plBarKey=(k,ex)=>k==='m'?ex.id:k; // マシンは種目ごと、それ以外は同じ道具どうしで重さを覚える
-const plBar=(k,ex)=>k==='k'?0:k==='b'?(S.barKg||20):(S.barK||{})[plBarKey(k,ex)]??PLD[k];
+const plShop=()=>{const c=curShop();return Object.hasOwn(SHOPS,c)?c:''}; // スミスは店舗ごとにバーの重さが違うので、店舗ごとに覚える
+const plBarKey=(k,ex)=>k==='m'?ex.id:k==='s'&&plShop()==='豊川末広通店'?'s@豊川末広通店':k; // マシンは種目ごと、それ以外は同じ道具どうしで重さを覚える
+const plBar=(k,ex)=>k==='k'?0:k==='b'?(S.barKg||20):(S.barK||{})[plBarKey(k,ex)]??((SHOPS[plShop()]||{}).bar||{})[k]??PLD[k];
 function renderPlate(){
   const ex=exById($('lex').value),box=$('plate'),k=plKind(ex),w=parseFloat($('fw').value)||0;
   if(!k||k==='k'&&!(w>0)){box.classList.add('hide');return}
@@ -2514,7 +2519,7 @@ function renderPlate(){
   const bar=plBar(k,ex),one=k==='o'||k==='k',use=S.use25?PLATES:PLATES.slice(1),bn=k==='m'?'本体':'バー';
   let side=one?w-bar:(w-bar)/2,list=[];
   const head=`<div class="ph"><span>プレート計算（${k==='k'?'腰に下げる':k==='o'?'片端':'片側'}）</span><span>${k==='k'?'':`<select id="pbar" aria-label="${bn}の重さ">${[...new Set([...PLB[k],bar])].sort((a,b)=>b-a).map(v=>`<option value="${v}"${v===bar?' selected':''}>${bn}${v}kg</option>`).join('')}</select> `}<label style="display:inline-flex;align-items:center;gap:4px;margin:0;font-size:12px"><input type="checkbox" id="p25" style="width:16px;height:16px;min-height:0"${S.use25?' checked':''}>25kgあり</label></span></div>`;
-  const note=PLN[k]?`<div class="muted" style="font-size:12px;margin-top:4px">${PLN[k]}</div>`:'';
+  const nt=((SHOPS[plShop()]||{}).note||{})[k==='m'?ex.id:k]||PLN[k],note=nt?`<div class="muted" style="font-size:12px;margin-top:4px">${nt}</div>`:'';
   if(!(w>0)){box.innerHTML=head+`<div class="txt muted" style="font-weight:400;font-size:13px">重量を入れると、${one?'':'片側に'}付けるプレートが出ます</div>`+note;return}
   if(side<0){box.innerHTML=head+`<div class="txt">${bn}（${bar}kg）だけより軽い重量です</div>`+note;return}
   for(const [kg] of use){while(side>=kg-1e-9){list.push(kg);side-=kg}}
@@ -2871,7 +2876,7 @@ function renderPt(){
 function ptOpen(o){ptAdj=0;$('ptv').classList.toggle('hide',!o);$('fdv').classList.toggle('hide',o)}
 // 運動で消費した目安（METs × 体重 × 時間）
 function burnOf(d){let k=0;for(const l of S.logs.filter(x=>x.d===d)){const bw=S.bw;
-  if(l.type==='c'){const met=l.kmh?(l.ex==='tm'?Math.max(2.5,l.kmh*0.7):Math.max(6,l.kmh*1.0)):({bk:6,rw:7,stc:8,ct:5,tm:3.5,tmr:8}[l.ex]||6)*(l.lv||1.3)/1.3;k+=met*bw*(l.min||0)/60}
+  if(l.type==='c'){const met=l.kmh?(l.ex==='tm'?Math.max(2.5,l.kmh*0.7):Math.max(6,l.kmh*1.0)):({bk:6,rbk:5,amt:6,rw:7,stc:8,ct:5,tm:3.5,tmr:8}[l.ex]||6)*(l.lv||1.3)/1.3;k+=met*bw*(l.min||0)/60}
   else k+=5*bw*((l.s||1)*3)/60}
   return Math.round(k)}
 // 文章から料理を見つける：長い名前から順に一致させ、数量（2杯・大盛り・半分など）も読む
@@ -3048,7 +3053,7 @@ function renderBal(){
 }
 // ---------- 今日のメニュー（直近の記録から計算。乱数は使わない） ----------
 // 似た動きの種目は1つのグループにして、同じメニューに重ねて入れない。c=複数の関節を使う大きな種目、d=やったことがある人だけに出す種目
-const MG={dro:'brace d',brc:'brace d',dbg:'deadbug',hlt:'deadbug d',bdg:'birddog',hol:'plank d',bhd:'plank d',cfl:'fly d',ccp:'bench c d',sap:'pullo',ocr:'row c d',cfr:'front d',crf:'rear',cur:'up d',cpt:'hinge2 c d',cgk:'kickb d',cha:'abduct d',rhc:'bi d',hcc:'bi d',ckb:'tri d',cwc:'twist d',plf:'plank d',sib:'incl c',sbo:'row c d',ssh:'shrug d',ivr:'row c d',ssp:'press c',sup:'up d',slu:'lunge c d',sbg:'lunge c d',srd:'hinge2 c d',sht:'hip d',scr:'calf d',scg:'tri d',bp:'bench c',smb:'bench c',cpm:'bench c m',dbp:'bench c',pu:'bench c',dip:'dip c d',ibp:'incl c',idp:'incl c',dfl:'fly',pec:'fly m',cco:'fly',
+const MG={alp:'squat c m d',gob:'squat c d',kbs:'hinge2 c d',lmp:'press c d',trr:'row c d',dsu:'crunch d',bbc:'crunch d',btr:'rope d',amt:'cardio d',rbk:'cardio d',dro:'brace d',brc:'brace d',dbg:'deadbug',hlt:'deadbug d',bdg:'birddog',hol:'plank d',bhd:'plank d',cfl:'fly d',ccp:'bench c d',sap:'pullo',ocr:'row c d',cfr:'front d',crf:'rear',cur:'up d',cpt:'hinge2 c d',cgk:'kickb d',cha:'abduct d',rhc:'bi d',hcc:'bi d',ckb:'tri d',cwc:'twist d',plf:'plank d',sib:'incl c',sbo:'row c d',ssh:'shrug d',ivr:'row c d',ssp:'press c',sup:'up d',slu:'lunge c d',sbg:'lunge c d',srd:'hinge2 c d',sht:'hip d',scr:'calf d',scg:'tri d',bp:'bench c',smb:'bench c',cpm:'bench c m',dbp:'bench c',pu:'bench c',dip:'dip c d',ibp:'incl c',idp:'incl c',dfl:'fly',pec:'fly m',cco:'fly',
   lpd:'vert c m',chin:'vert c d',pul:'pullo d',bor:'row c',odr:'row c',sro:'row c m',tbr:'row c d',dl:'hinge c d',hdl:'hinge c d',rdl:'hinge2 c d',shr:'shrug',bex:'backex',
   ohp:'press c',c_mxy8qbutum85j:'press c d',dsp:'press c',msp:'press c m',sr:'side',fr:'front',rr:'rear',fp:'rear',ur:'up d',
   sq:'squat c',ssq:'squat c',lp:'squat c m',hsq:'squat c d',bwsq:'squat c',bsq:'lunge c d',lun:'lunge c',lex:'legext m',lc:'legcurl m',ht:'hip d',add:'adduct m',abd:'abduct m',cr:'calf',
@@ -3103,7 +3108,9 @@ const mnSec=(it,ex)=>{const rest=S.rest>0?S.rest:90,g=mgOf(ex.id);if(ex.type==='
 // 部位ごとの候補（本人がよくやる種目・お気に入りを優先、記録が少ない人はマシンを優先）
 // ---------- 店舗モード：その店舗に器具がある種目だけを出す ----------
 // 店舗ごとに「できる種目」を登録する。登録のない店舗では選べない（写真で器具を確認できた店舗から順に追加）。新しい種目を増やした時は、ここにも足す
-const SHOPS={'豊田猿投店':{n:'猿投店',ok:new Set('bp ibp dbp idp dfl cpm pec cco smb sib dip pu dl hdl lpd chin bor odr sro pul bex shr sbo ssh ivr ohp c_mxy8qbutum85j dsp msp sr fr rr c_mxzxkd97hw9cz c_mxzxl1ros2y13 ssp sup ur fp sq ssq lp bsq lun lex lc rdl ht add abd cr bwsq slu sbg srd sht scr bc dc hc pc cc tpd c_mxzxhw1q8y7o4 frp sc cgb scg kb lte dle ohe rpd bdp crn ll hlr ar ccr amc rto rt pl spl tm tmr bk ct cfl ccp sap ocr cfr crf cur cpt cgk cha rhc hcc ckb cwc plf dro brc dbg hlt bdg hol bhd'.split(' '))}};
+const SHOPS={'豊田猿投店':{n:'猿投店',ok:new Set('bp ibp dbp idp dfl cpm pec cco smb sib dip pu dl hdl lpd chin bor odr sro pul bex shr sbo ssh ivr ohp c_mxy8qbutum85j dsp msp sr fr rr c_mxzxkd97hw9cz c_mxzxl1ros2y13 ssp sup ur fp sq ssq lp bsq lun lex lc rdl ht add abd cr bwsq slu sbg srd sht scr bc dc hc pc cc tpd c_mxzxhw1q8y7o4 frp sc cgb scg kb lte dle ohe rpd bdp crn ll hlr ar ccr amc rto rt pl spl tm tmr bk ct cfl ccp sap ocr cfr crf cur cpt cgk cha rhc hcc ckb cwc plf dro brc dbg hlt bdg hol bhd'.split(' '))},
+  // 2026-12-27 写真24枚で確認。ないもの：ペックフライ・三頭筋マシン・ハックスクワット・プリーチャー台・ローイング・ステアクライマー
+  '豊川末広通店':{n:'豊川末広通店',ok:new Set(EX.map(e=>e[0]).filter(i=>!'pec tem hsq pc rw stc'.split(' ').includes(i))),own:new Set('alp gob kbs lmp trr dsu bbc btr amt rbk'.split(' ')),bar:{s:16},note:{s:'この店舗のスミスマシン（Precor）は、メーカーの資料でバー16kgです。',alp:'この店舗のアングルドレッグプレス（Precor）は、メーカーの資料で本体62kgです。本体も足して記録する人は、62kgを選んでください。'}}};
 // いまチェックインしている店舗：今日（日付をまたいで続けている時はその日）の一番新しいチェックイン。管理者が付与した記録は数えない
 function curShop(){const c=S.checkins.filter(c=>!c.adj&&c.d===tday()).sort((a,b)=>(+b.ts||0)-(+a.ts||0))[0];return c&&c.st||''}
 const mnShop=()=>{const s=curShop();return Object.hasOwn(SHOPS,s)&&S.stm===s?s:''};
@@ -3120,7 +3127,7 @@ const mnMiss=(text,st)=>{const m=st?mnNamed(text).filter(e=>!shopOK(st,e.id)).ma
 function mnCands(part,newbie,st){
   const from=addDays(today(),-60),cnt={};for(const l of S.logs)if(l.d>=from)(cnt[l.ex]=cnt[l.ex]||new Set()).add(l.d);
   const ever=new Set(S.logs.map(l=>l.ex));
-  return allEx().filter(e=>e.part===part&&shopOK(st,e.id)&&!/左腕|右腕/.test(e.name)&&(MG[e.id]||ever.has(e.id))&&!(mgOf(e.id).d&&!ever.has(e.id))).map((e,i)=>{const g=mgOf(e.id);
+  return allEx().filter(e=>e.part===part&&shopOK(st,e.id)&&!/左腕|右腕/.test(e.name)&&(MG[e.id]||ever.has(e.id))&&!(mgOf(e.id).d&&!ever.has(e.id)&&!(st&&SHOPS[st]&&SHOPS[st].own&&SHOPS[st].own.has(e.id)))).map((e,i)=>{const g=mgOf(e.id);
     return{ex:e,g:g.g||e.id,c:g.c,sc:Math.min(6,(cnt[e.id]?cnt[e.id].size:0)*2)+((S.fav||[]).includes(e.id)?3:0)+(ever.has(e.id)?2:0)+(newbie&&g.m?3:0)-(newbie&&!ever.has(e.id)&&mnFree(e)?2:0)-i*.01}}).sort((a,b)=>b.sc-a.sc);
 }
 function buildMenu(min,lite,avoid,text,st){
@@ -3180,7 +3187,7 @@ $('mnmin').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(
 $('mnch').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l)mnLite=!mnLite;else{const p=b.dataset.p;mnAvoid.has(p)?mnAvoid.delete(p):mnAvoid.add(p)}renderMenu()});
 // AIに組んでもらう：種目の組み合わせとセット数だけを相談する。重さと回数はアプリの計算のまま
 const mnTired=(info,p)=>info[p].ago!=null&&info[p].ago<=1;
-const mnPain=t=>/痛|しびれ|痺れ|ケガ|怪我|けが|違和感/.test(t||''),mnWaist=new Set(['dl','hdl','rdl','bor','tbr','sq','bsq','bex','shr','ohp','c_mxy8qbutum85j','rt','rto','ll','hlr','sbo','srd','sbg','cpt','cwc']); // 腰に負担がかかりやすい種目
+const mnPain=t=>/痛|しびれ|痺れ|ケガ|怪我|けが|違和感/.test(t||''),mnWaist=new Set(['dl','hdl','rdl','bor','tbr','sq','bsq','bex','shr','ohp','c_mxy8qbutum85j','rt','rto','ll','hlr','sbo','srd','sbg','cpt','cwc','kbs','gob','dsu','btr','lmp']); // 腰に負担がかかりやすい種目
 function mnAsk(min,lite,avoid,text,me,st){
   const {info}=balInfo(),newbie=new Set(S.logs.map(l=>l.d)).size<10,ok=BPARTS.filter(p=>!avoid.has(p)),fresh=ok.filter(p=>!mnTired(info,p)),ps=text||!fresh.length?ok:fresh,cand=[],ago=d=>Math.round((pd(today())-pd(d))/864e5);
   const wst=mnPain(text)&&/腰|ヘルニア/.test(text),put=(ex,p)=>{if(cand.some(c=>c.id===ex.id)||(wst&&mnWaist.has(ex.id)))return;const it=mnPlan(ex,lite),h=mnHist(ex.id)[0];
@@ -3188,6 +3195,7 @@ function mnAsk(min,lite,avoid,text,me,st){
   // 文章に種目名が出てきたら、その種目を必ず候補に入れる
   for(const e of mnNamed(text))if(ps.includes(e.part)&&shopOK(st,e.id))put(e,e.part);
   for(const p of ps)for(const c of mnCands(p,newbie,st).slice(0,8))put(c.ex,p);
+  if(st&&SHOPS[st].own)for(const p of ps)for(const c of mnCands(p,newbie,st))if(SHOPS[st].own.has(c.ex.id))put(c.ex,p); // その店舗ならではの器具は必ず候補に入れる
   const q={min,lite:lite?1:0,parts:ps.map(p=>({p,ago:info[p].ago,share:Math.round(info[p].share*100)/100})),cand:cand.slice(0,60)};
   if(text)q.text=text;
   if(me){const from=addDays(today(),-28),L=S.logs.filter(l=>l.d>=from).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,80);
