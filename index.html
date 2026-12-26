@@ -268,6 +268,10 @@ header span{font-size:13px;color:var(--sub)}
 .bw{display:flex;gap:9px;align-items:center;border:2px solid #dc2626;border-radius:12px;padding:6px 10px;margin-top:12px;background:color-mix(in srgb,#dc2626 7%,var(--bg))}.bw.thin{border-color:#3b76d6;background:color-mix(in srgb,#3b76d6 7%,var(--bg))}
 .bw .kt{width:28px}.bw p{margin:0;font-size:14px;line-height:1.55;font-weight:600}.bw b{color:#dc2626}.bw.thin b{color:#3b76d6}
 html[data-theme=dark] :is(.bw b,.bc,.bme span){filter:brightness(1.5)}@media(prefers-color-scheme:dark){html[data-theme=auto] :is(.bw b,.bc,.bme span){filter:brightness(1.5)}}
+/* 承認されるまで出す画面 */
+#gate{position:fixed;inset:0;z-index:17;background:var(--bg);overflow:auto;padding:calc(28px + env(safe-area-inset-top)) 0 calc(32px + env(safe-area-inset-bottom))}#gate .wrap{max-width:420px;text-align:center}#gate :is(label,input,details){text-align:left}
+#gtk .kt{width:84px}#gth{font-size:22px;margin:10px 0 6px}#gtm{margin:0 0 12px;line-height:1.7;text-wrap:balance}#gate :is(#gts,#gti){display:flex;min-width:230px;min-height:50px;margin:18px auto 0;border-radius:25px}#gtl{margin-top:26px;border-top:1px solid var(--line);padding-top:14px}#gta{margin-top:20px;font-size:13px;color:var(--sub)}
+body.gated :is(main,#nav,#tut,#gfx,body>header){display:none!important}body.gated #toast{bottom:32px}
 /* ボタン：横いっぱいに広げず、文字に合わせた幅で中央に置く */
 main button[style*="width:100%"]:not(.exbtn),#ci{display:flex;width:fit-content!important;min-width:230px;max-width:100%;min-height:50px!important;margin:16px auto 6px!important;padding:0 30px;border-radius:25px;font-size:16px}
 #ci{min-width:250px;min-height:56px!important;margin-top:4px!important;border-radius:28px;font-size:18px}
@@ -781,7 +785,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
   </div>
   <div class="card">
     <h2>グループ合言葉（ランキング同期）</h2>
-    <div id="sgsum" class="hide"><p style="margin:0 0 10px;font-size:14px">設定中の合言葉：<b id="sgs" style="font-size:17px;overflow-wrap:anywhere"></b></p><button class="ghost" id="sgedit" style="width:100%">設定を解除・修正する</button></div>
+    <div id="sgsum" class="hide"><p style="margin:0 0 10px;font-size:14px">設定中の合言葉：<b id="sgs" style="font-size:17px;overflow-wrap:anywhere"></b></p><p id="sgpd" class="hide" style="margin:0 0 10px;font-size:14px;color:#d97706;font-weight:600"></p><button class="ghost" id="sgedit" style="width:100%">設定を解除・修正する</button></div>
     <div id="sgbox">
     <p class="muted" style="margin:0">同僚と同じ合言葉を入れると、ランキングが自動で同期されます。LINEグループで合言葉を共有してください。</p>
     <label for="sg">合言葉</label><input id="sg" maxlength="30" placeholder="例：hayashi-hozen" autocapitalize="off" autocomplete="off">
@@ -818,6 +822,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <h2>バックアップ</h2>
     <p class="muted" style="margin:0 0 8px">データはこのスマホのブラウザに自動保存されます。機種変更やブラウザのデータ削除に備えて、ときどきバックアップしてください。</p>
     <div class="row"><button class="ghost" id="bkcopy">コピー</button><button class="ghost" id="bkdl">ファイル保存</button></div>
+    <button id="bkgd" style="width:100%">Googleドライブに今すぐ保存</button><p class="muted" id="bkgm" role="status" style="margin:4px 0 0;font-size:12px;text-align:center"></p>
     <p class="muted" style="margin:10px 0 0;font-size:12px">操作するたびに、Googleドライブにも時刻つきで自動保存しています。データを前の状態に戻したいときは、管理者に連絡してください（復元は管理者メニューから行います）。</p>
   </div>
   <div class="card">
@@ -867,6 +872,22 @@ label.hpt{opacity:1;background:transparent;-webkit-tap-highlight-color:transpare
 #admlist .ar button{min-height:34px;font-size:13px;padding:0 10px}
 #dlg .card{max-width:360px;width:100%;background:var(--bg);border-radius:12px;padding:20px;border:0}
 </style>
+<div id="gate" class="hide" role="dialog" aria-label="利用の申請"><div class="wrap">
+  <div id="gtk"></div>
+  <h2 id="gth">利用の申請</h2>
+  <p id="gtm"></p>
+  <div id="gtf">
+    <label for="gtn">ニックネーム</label><input id="gtn" maxlength="12" autocomplete="off">
+    <label for="gtg">グループ合言葉</label><input id="gtg" maxlength="30" autocomplete="off" autocapitalize="off">
+    <p class="muted" style="margin:6px 0 0;font-size:12px">一緒に使う仲間と同じ言葉を入れてください。新しい合言葉は、新しいグループとして申請されます。</p>
+    <button id="gts">申請する</button>
+  </div>
+  <button id="gte" class="linkbtn hide">申請の内容を直す</button>
+  <details id="gtl"><summary>アカウントを持っている人はログイン</summary>
+    <label for="gtu">ログイン名</label><input id="gtu" autocomplete="username" autocapitalize="off"><label for="gtp">パスワード</label><input type="password" id="gtp" autocomplete="current-password">
+    <button id="gti" class="ghost">ログイン</button></details>
+  <button class="linkbtn" id="gta">管理者メニュー</button>
+</div></div>
 <nav id="nav">
   <button data-v="home" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.2 12 3l9 8.2V21a1 1 0 0 1-1 1h-5.5v-6.5h-5V22H4a1 1 0 0 1-1-1z"/></svg>ホーム</button>
   <button data-v="log"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="9" width="3" height="6" rx="1"/><rect x="4.5" y="6" width="4" height="12" rx="1.2"/><rect x="8.5" y="10.8" width="7" height="2.4" rx=".6"/><rect x="15.5" y="6" width="4" height="12" rx="1.2"/><rect x="20" y="9" width="3" height="6" rx="1"/></svg>記録</button>
@@ -906,7 +927,10 @@ label.hpt{opacity:1;background:transparent;-webkit-tap-highlight-color:transpare
       <div class="row"><button class="ghost" id="admreload">再読み込み</button><button class="ghost" id="admout">ログアウト</button></div>
       <div class="seg" id="admtab" style="margin-top:12px"><button data-t="u" class="on" style="flex:1">ユーザー</button><button data-t="q" style="flex:1" id="admqt">申請</button><button data-t="r" style="flex:1">ポイント</button><button data-t="s" style="flex:1">試算</button><button data-t="b" style="flex:1">復元</button></div>
       <div id="admQ" class="hide" style="margin-top:12px">
-        <h2>承認待ち</h2><ul class="logs" id="admqw"></ul>
+        <h2>利用・グループの承認</h2>
+        <label class="ck" style="font-size:14px"><input type="checkbox" id="admgon">新しい人とグループは、承認するまで使えないようにする</label>
+        <ul class="logs" id="admap"></ul>
+        <h2 style="margin-top:18px">種目・店舗などの申請</h2><ul class="logs" id="admqw"></ul>
         <h2 style="margin-top:18px">追加済みの種目</h2><ul class="logs" id="admqx"></ul>
         <h2 style="margin-top:18px">位置を直した店舗</h2><ul class="logs" id="admqs"></ul>
       </div>
@@ -952,7 +976,8 @@ label.hpt{opacity:1;background:transparent;-webkit-tap-highlight-color:transpare
       </div>
       <div id="admU">
       <p class="muted" id="admsum" style="margin:10px 0 0"></p>
-      <div class="row" style="margin-top:8px"><button class="ghost" id="admcsv">アカウント一覧をCSVで保存</button><button class="ghost" id="admjson">全データをJSONで保存</button></div>
+      <div style="background:var(--soft);border-radius:12px;padding:12px;margin-top:10px"><b>全員のデータをバックアップ</b><p class="muted" style="margin:2px 0 0;font-size:12px">全員の記録・設定・アプリ本体を、Googleドライブの AnytimeGO_FullBackup に保存します（毎朝6時にも自動で保存しています）。</p><button id="admbk" style="display:flex;margin:12px auto 0;min-width:230px;border-radius:25px;min-height:50px">Googleドライブに保存</button><p class="muted" id="admbkm" role="status" style="margin:8px 0 0;font-size:12px;white-space:pre-line"></p></div>
+      <div class="row" style="margin-top:12px"><button class="ghost" id="admcsv">アカウント一覧をCSVで保存</button><button class="ghost" id="admjson">全データをJSONで保存</button></div>
       <ul class="logs" id="admlist"></ul>
       <h2 style="margin-top:18px">除外中のユーザー</h2>
       <p class="muted" style="margin:0">削除したユーザーはここに入り、そのスマホから再送信されてもランキングに出ません。</p>
@@ -1090,11 +1115,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.36.1';
+const BUILD='2.37.0';
 async function checkUpdate(pull){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(pull&&['mntx','txin'].some(x=>$(x)&&$(x).value.trim())){toast('新しい版があります。書きかけの文章を使い終わったら、もう一度引っ張ってください');return true}if(!pull&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]);return true}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.37.0','12/26',['新しく使う人と新しいグループを、管理者の承認制に','Googleドライブへの手動バックアップを追加']],
  ['2.36.1','12/26',['軽微な修正の実施']],
  ['2.36.0','12/26',['体重タブに、低体重・肥満の目安を追加']],
  ['2.35.3','12/26',['軽微な修正の実施']],
@@ -1164,7 +1190,7 @@ let gt=null,gDirty=false,gTok='';
 async function gToken(force){try{const u=authUser();if(u){gTok=await u.getIdToken(!!force)}}catch(e){}return gTok}
 const gBody=()=>JSON.stringify({k:GK,id:S.id,tk:gTok,s:JSON.stringify(S)});
 const gHas=()=>S&&S.id&&(S.name||S.logs.length||S.checkins.length);
-async function driveSave(){gDirty=false;if(!gHas())return;await gToken();if(!gTok){gDirty=true;return}
+async function driveSave(){gDirty=false;if(!gHas()||gated())return;await gToken();if(!gTok){gDirty=true;return}
   return fetch(GAS,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:gBody(),keepalive:true}).then(()=>{S._gsave=Date.now()}).catch(()=>{gDirty=true})}
 function driveSoon(){gDirty=true;clearTimeout(gt);gt=setTimeout(driveSave,2500)}
 setTimeout(()=>{try{dailyLocal();driveSave()}catch(e){}},5000);
@@ -1189,7 +1215,7 @@ async function acEmail(n){const t=String(n).normalize('NFKC').trim().toLowerCase
 // サーバーのバックアップ：全員（未登録も）最新の状態＋1日1回のスナップショット（直近3日分）
 let bkDay={};
 function backupCloud(){
-  if(!fs||!uid)return Promise.resolve();
+  if(!fs||!uid||gated())return Promise.resolve();
   if(!S.name&&!S.logs.length&&!S.checkins.length)return Promise.resolve();
   const js=JSON.stringify(S),td=today(),data={s:js,t:Date.now(),n:S.name||'',g:normG(S.group)||'',reg:isReg()};
   if(!bkDay[uid]||bkDay[uid]!==td){
@@ -1252,12 +1278,12 @@ $('aclogin').addEventListener('click',async()=>{
     if(old&&old.isAnonymous&&g){try{await fs.collection('groups').doc(g).collection('players').doc(old.uid).delete()}catch(e){}}
     let nu;
     try{nu=(await au.signInWithEmailAndPassword(email,v.pw)).user}catch(e){push();throw e}
-    uid=nu.uid;
+    uid=nu.uid;apDoc=null;
     const d=await fs.collection('users').doc(uid).get();
     if(d.exists&&d.data().s){S=Object.assign(def(),JSON.parse(d.data().s));S.pv=Object.assign({chart:true,time:true,detail:true},S.pv)}
     S.login=v.n;$('acpw').value='';
     try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
-    render();renderAcct();listen();push();toast('ログインしました');
+    gateEval();render();renderAcct();listen();push();toast('ログインしました');
   }catch(e){toast(acErr(e))}
 });
 $('acout').addEventListener('click',async()=>{
@@ -1266,7 +1292,45 @@ $('acout').addEventListener('click',async()=>{
   try{localStorage.removeItem(KEY)}catch(e){}
   location.reload();
 });
+// ---------- 利用の承認 ----------
+// config/admin.gate＝{on:1,u:{承認した人},g:{承認したグループの合言葉のSHA-256}}。申請は apply/{自分のID}（本人と管理者だけが読める）。サーバーの権限ルールでも同じ判定をする
+let cfgSeen=false,gateOff=true,apDoc=null,apUn=null,apFor='',gtEdit=false;
+const hasData=()=>!!(S.logs.length||S.checkins.length);
+async function gHash(g){const h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(g)));return btoa(String.fromCharCode(...h))}
+const gateOn=()=>!!(acfg.gate&&acfg.gate.on===1);
+const uidOk=()=>!gateOn()||!!((acfg.gate.u||{})[uid]);
+const grpOk=async g=>!g||!gateOn()||!!((acfg.gate.g||{})[await gHash(g)]);
+const gated=()=>document.body.classList.contains('gated');
+function gateEval(){
+  // 確認できるまでは、使ったことのある人は止めず、まっさらな端末だけ止めておく
+  const ok=cfgSeen&&uid?uidOk():S.gok||hasData()||!!S.name;
+  if(cfgSeen&&uid&&ok&&S.gok!==uid){S.gok=uid;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+  const was=gated();document.body.classList.toggle('gated',!ok);$('gate').classList.toggle('hide',ok);
+  if(!ok&&cfgSeen&&uid&&fs&&apFor!==uid){apFor=uid;if(apUn)apUn();apUn=fs.collection('apply').doc(uid).onSnapshot(d=>{apDoc=d.exists?d.data():null;gateDraw()},e=>console.warn('apply',e))}
+  if(!ok)gateDraw();
+  else if(was){listen();push();backupCloud();render();if(cfgSeen&&apDoc&&apDoc.st){toast('承認されました。ようこそ！');apDoc=null}if(!S.tut&&!hasData())tutOpen()}
+  if(ok&&S.gpend)gPendTry();
+}
+function gateDraw(){
+  const st=apDoc&&apDoc.k==='u'?apDoc.st:'',wait=st==='wait'&&!gtEdit,ng=st==='ng'&&!gtEdit;
+  $('gtk').innerHTML=ktSVG(wait?'n':ng?'c':'h');$('gth').textContent=wait?'承認待ちです':ng?'承認されませんでした':'利用の申請';
+  $('gtm').textContent=!(cfgSeen&&uid)?(cloudErr?'サーバーに接続できません。電波の良い所で開き直してください。':'確認しています…'):wait?`「${apDoc.n}」さん（合言葉：${apDoc.g}）で申請しました。管理者が承認すると、自動で開きます。`:ng?'管理者に確認してから、もう一度申請してください。':'このアプリは、管理者が承認した人だけが使えます。'+(hasData()?'今までの記録は、この端末に残っています。':'');
+  $('gtf').classList.toggle('hide',wait||!(cfgSeen&&uid));$('gte').classList.toggle('hide',!wait);
+  if(document.activeElement!==$('gtn')&&!$('gtn').value)$('gtn').value=S.name||(apDoc&&apDoc.n)||'';if(document.activeElement!==$('gtg')&&!$('gtg').value)$('gtg').value=S.group||(apDoc&&apDoc.g)||'';
+}
+$('gts').addEventListener('click',async()=>{const n=$('gtn').value.trim().slice(0,12),g=normG($('gtg').value).slice(0,30);if(!n||!g){toast('ニックネームと合言葉を入れてください');return}
+  try{await fs.collection('apply').doc(uid).set({k:'u',n,g,st:'wait',ts:Date.now()});S.name=n;S.group=g;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}apDoc={k:'u',n,g,st:'wait'};gtEdit=false;gateDraw();toast('申請しました')}catch(e){toast('申請できませんでした：'+(e.code||e.message))}});
+$('gte').addEventListener('click',()=>{gtEdit=true;gateDraw()});
+$('gti').addEventListener('click',()=>{$('acn').value=$('gtu').value;$('acpw').value=$('gtp').value;$('aclogin').click()});
+$('gta').addEventListener('click',()=>$('admopen').click());
+// 承認済みの人が、まだない合言葉に変えようとした時：申請して、承認されるまでは今のグループのまま
+async function gAsk(v){try{await fs.collection('apply').doc(uid).set({k:'g',n:S.name||'名無し',g:v,st:'wait',ts:Date.now()});S.gpend=v;sgOpen=false;save();renderSet();toast('新しいグループを申請しました。承認されると自動で切り替わります')}catch(e){toast('申請できませんでした：'+(e.code||e.message))}}
+let gpBusy=false;
+async function gPendTry(){if(gpBusy||!S.gpend||!fs||!cfgSeen)return;gpBusy=true;try{const v=S.gpend,old=S.group;S.group=v;const k=gid();S.group=old;
+  if(await grpOk(k)){S.gpend='';await setGroup(v);fs.collection('apply').doc(uid).delete().catch(()=>{});return}
+  const d=await fs.collection('apply').doc(uid).get();if(d.exists&&d.data().st==='ng'){S.gpend='';save();renderSet();toast(`グループ「${v}」は承認されませんでした`);fs.collection('apply').doc(uid).delete().catch(()=>{})}}catch(e){console.warn(e)}finally{gpBusy=false}}
 function push(manual){
+  if(gated())return Promise.resolve();
   const g=gid();
   if(!fs||!uid){if(manual)toast('サーバーに接続できていません');return Promise.resolve()}
   if(!g){if(manual)toast('設定で合言葉を入れてください');return Promise.resolve()}
@@ -1280,7 +1344,7 @@ function push(manual){
 function listen(){
   if(unsub){unsub();unsub=null}
   cloud={};const g=gid();
-  if(!fs||!uid){renderRank();return}
+  if(!fs||!uid||gated()){renderRank();return}
   if(!g){setSync('同期：設定で「グループ合言葉」を入れると自動同期されます');renderRank();return}
   setSync('同期：接続中…');
   unsub=fs.collection('groups').doc(g).collection('players').onSnapshot(gotPl=qs=>{
@@ -1326,12 +1390,12 @@ function cloudInit(){
     const au=firebase.auth();
     let u=au.currentUser||await new Promise(r=>{const t=setTimeout(()=>r(null),6000);const un=au.onAuthStateChanged(x=>{clearTimeout(t);un();r(x)})});
     if(!u)u=(await au.signInAnonymously()).user;
-    uid=u.uid;cloudErr='';renderAcct();au.onAuthStateChanged(()=>renderAcct());
-    if(!cfgOn){cfgOn=true;fs.collection('config').doc('admin').onSnapshot(d=>{acfg=Object.assign({blocked:[],names:{},resets:{}},d.exists?d.data():{});if(JSON.stringify(acfg.chal||null)!==JSON.stringify(S.chal||null)){S.chal=acfg.chal||null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}renderHome()}
+    uid=u.uid;cloudErr='';renderAcct();gateEval();admWatch();au.onAuthStateChanged(()=>renderAcct());
+    if(!cfgOn){cfgOn=true;fs.collection('config').doc('admin').onSnapshot(d=>{acfg=Object.assign({blocked:[],names:{},resets:{}},d.exists?d.data():{});cfgSeen=true;try{gateEval()}catch(e){console.warn(e)}if(JSON.stringify(acfg.chal||null)!==JSON.stringify(S.chal||null)){S.chal=acfg.chal||null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}renderHome()}
   if(JSON.stringify(acfg.rules||null)!==JSON.stringify(S.rules||null)){S.rules=acfg.rules||null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}if(acfg.resets&&shouldWipe(+acfg.resets[uid]||0)){wipeSelf();return}try{applyGrant()}catch(e){console.warn(e)}if(JSON.stringify(acfg.unlock||{})!==JSON.stringify(S.unlockCache||{})||JSON.stringify(acfg.free||{})!==JSON.stringify(S.freeCache||{})){S.unlockCache=acfg.unlock||{};S.freeCache=acfg.free||{};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}try{applyCfgReq()}catch(e){console.warn(e)}listen()},()=>{cfgOn=false})}
     listen();push();
     return true;
-  })().catch(e=>{cloudP=null;cloudErr=e.code||e.message;setSync('同期エラー：'+cloudErr);throw e});
+  })().catch(e=>{cloudP=null;cloudErr=e.code||e.message;gateEval();setSync('同期エラー：'+cloudErr);throw e});
   return cloudP;
 }
 // ---------- 種目 ----------
@@ -2224,7 +2288,7 @@ let pfOpen=false,sgOpen=false;
 function foldSet(){
   const a=!!S.name&&!pfOpen,b=!!S.group&&!sgOpen;
   $('pfsum').classList.toggle('hide',!a);$('pfbox').classList.toggle('hide',a);$('pfcancel').classList.toggle('hide',!S.name);$('pfs').textContent=`${S.name}・${S.bw}kg・${S.ht||170}cm`;
-  $('sgsum').classList.toggle('hide',!b);$('sgbox').classList.toggle('hide',b);$('sgopt').classList.toggle('hide',!S.group);$('sgs').textContent=S.group||'';
+  $('sgsum').classList.toggle('hide',!b);$('sgbox').classList.toggle('hide',b);$('sgopt').classList.toggle('hide',!S.group);$('sgs').textContent=S.group||'';$('sgpd').classList.toggle('hide',!S.gpend);$('sgpd').textContent=S.gpend?`「${S.gpend}」は承認待ちです。承認されると切り替わります。`:'';
 }
 function renderSet(){
   hpSet();gmSet();foldSet();
@@ -2270,7 +2334,7 @@ $('tutn').addEventListener('click',()=>{if(tutI<TUT.length-1){tutI++;tutDraw()}e
 $('tutb').addEventListener('click',()=>{if(tutI){tutI--;tutDraw()}else tutClose()});
 $('tutagain').addEventListener('click',tutOpen);
 // 初めて使う人（記録もチェックインもまだない人）には自動で表示
-setTimeout(()=>{loadStores().then(()=>{checkTrophies();if(!$('prof').classList.contains('hide'))renderProf()}).catch(()=>{});if(!S.tut&&!S.logs.length&&!S.checkins.length)tutOpen();else if(!S.tut){S.tut=1;save()}},400);
+setTimeout(()=>{loadStores().then(()=>{checkTrophies();if(!$('prof').classList.contains('hide'))renderProf()}).catch(()=>{});if(gated()){}else if(!S.tut&&!S.logs.length&&!S.checkins.length)tutOpen();else if(!S.tut){S.tut=1;save()}},400);
 
 // ---------- 体重グラフ ----------
 function bwSvg(src){
@@ -3149,7 +3213,7 @@ $('spsave').addEventListener('click',()=>{S.name=$('sn').value.trim().slice(0,16
 $('pfedit').addEventListener('click',()=>{pfOpen=true;renderSet()});$('pfcancel').addEventListener('click',()=>{pfOpen=false;renderSet()});
 // 合言葉を変える・解除する時は、前のグループのランキングから自分の行を消す（自分の記録は消えない。同じ合言葉を入れ直せば元に戻る）
 async function setGroup(v){
-  const old=gid(),nv=normG(v).slice(0,30);S.group=nv;sgOpen=false;save();
+  const old=gid(),nv=normG(v).slice(0,30),o0=S.group;S.group=nv;if(nv&&gid()!==old&&fs&&uid&&!await grpOk(gid())){S.group=o0;return gAsk(nv)}S.gpend='';sgOpen=false;save();
   if(old&&old!==gid()&&fs&&uid)try{await fs.collection('groups').doc(old).collection('players').doc(uid).delete()}catch(e){console.warn(e)}
   listen();push();render();toast(nv?'合言葉を保存しました。ランキングが同期されます':'合言葉を解除しました')}
 $('sgsave').addEventListener('click',()=>{const v=normG($('sg').value);if(!v){toast('合言葉を入れてください');return}setGroup(v)});
@@ -3164,6 +3228,8 @@ $('stsave').addEventListener('click',async()=>{
   save();render();toast('保存しました');
 });
 const backup=()=>JSON.stringify(S);
+$('bkgd').addEventListener('click',async()=>{const b=$('bkgd'),m=$('bkgm');if(!gHas()){toast('保存する記録がまだありません');return}b.disabled=true;m.textContent='保存しています…';
+  try{await gToken();const j=await gasCall({tk:gTok,s:JSON.stringify(S)});if(!j.ok)throw new Error(j.err||'error');gDirty=false;m.textContent=`保存しました（${hm(Date.now())}）`}catch(e){m.textContent='保存できませんでした。電波の良い所でもう一度押してください（'+(e.message||e)+'）'}finally{b.disabled=false}});
 $('bkcopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(backup());toast('バックアップをコピーしました。メモ等に保存してください')}catch(e){$('bki').value=backup();$('bki').select();toast('欄の文字を手動でコピーしてください')}});
 $('bkdl').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.download=`anytime-gogo-backup-${today()}.json`;document.body.appendChild(a);a.click();a.remove()});
 $('bkf').addEventListener('change',async e=>{const f=e.target.files[0];if(f)$('bki').value=await f.text()});
@@ -3354,7 +3420,30 @@ try{new ResizeObserver(()=>{if(!$('home').classList.contains('hide'))renderHome(
 const ADMIN_EMAIL='admin@anytime-go.app';
 let aApp=null,aDb=null,aRows=[];
 function admInit(){if(!window.firebase){toast('サーバーに接続できません');return false}if(!aApp){aApp=firebase.apps.find(a=>a.name==='admin')||firebase.initializeApp(CFG,'admin');aDb=aApp.firestore()}return true}
-function admShow(logged){$('admlogin').classList.toggle('hide',logged);$('admpanel').classList.toggle('hide',!logged);if(logged)admLoad()}
+function admShow(logged){$('admlogin').classList.toggle('hide',logged);$('admpanel').classList.toggle('hide',!logged);if(logged){if(!S.adm){S.adm=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}admWatch();admLoad()}}
+// 管理者としてログインしたままの端末では、承認待ちの人数を設定タブに出す
+let apWUn=null,apRows=[];
+function apWait(L){const n=L.length,nb=$('nav').querySelector('[data-v=set]');let b=nb.querySelector('.bdg');if(n){if(!b){b=document.createElement('span');b.className='bdg';nb.append(b)}b.textContent=n;b.setAttribute('aria-label',`承認待ち${n}件`)}else if(b)b.remove();$('admopen').textContent=n?`管理者メニュー（承認待ち${n}件）`:'管理者メニュー'}
+function admWatch(){if(!S.adm||apWUn||!window.firebase||!admInit())return;const go=u=>{if(!u||u.email!==ADMIN_EMAIL||apWUn)return;apWUn=aDb.collection('apply').onSnapshot(q=>{const L=[];q.forEach(d=>{const x=d.data()||{};if(x.st==='wait')L.push({id:d.id,x})});apWait(L);if(!$('adm').classList.contains('hide')&&!$('admpanel').classList.contains('hide'))admCfg().then(admApply).catch(()=>{})},e=>{apWUn=null;console.warn('apply',e)})};aApp.auth().onAuthStateChanged(go)}
+async function admApply(cfg){
+  const gt=cfg.gate||{},box=$('admap');$('admgon').checked=gt.on===1;let q;
+  try{q=await aDb.collection('apply').get()}catch(e){box.innerHTML=`<li class="muted">読み込めませんでした：${esc(e.code||e.message)}</li>`;return}
+  apRows=[];q.forEach(d=>{const x=d.data()||{};if(x.st==='wait')apRows.push({id:d.id,k:x.k==='g'?'g':'u',n:String(x.n||'名無し').slice(0,16),g:normG(x.g).slice(0,30),ts:+x.ts||0})});apRows.sort((a,b)=>a.ts-b.ts);
+  for(const a of apRows){a.h=await gHash('g-'+a.g.replace(/[\/.]/g,'_'));a.nw=!(gt.g||{})[a.h]}
+  box.innerHTML=apRows.map((a,i)=>{const t=new Date(a.ts);return `<li style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><b>${a.k==='g'?'グループの追加':'利用の申請'}：${esc(a.n)}</b><span class="muted" style="flex:none">${t.getMonth()+1}/${t.getDate()} ${hm(a.ts)}</span></div><p style="margin:4px 0 0;font-size:14px">合言葉：${esc(a.g||'なし')}　${a.nw?'<b style="color:#d97706">新しいグループ</b>':'<span class="muted">承認済みのグループ</span>'}</p><div class="row" style="margin-top:10px"><button class="ghost" data-ap="ng" data-i="${i}">却下</button><button data-ap="ok" data-i="${i}">承認する</button></div></li>`}).join('')||'<li class="muted">承認待ちはありません</li>';
+  admQn();
+}
+const admQn=()=>{const n=qRows.length+apRows.length;$('admqt').textContent=n?`申請(${n})`:'申請'};
+$('admap').addEventListener('click',async e=>{const b=e.target.closest('[data-ap]');if(!b)return;const a=apRows[+b.dataset.i],ok=b.dataset.ap==='ok';if(!a)return;
+  if(!await ask(ok?`「${a.n}」さんを承認しますか？${a.nw?`\n新しいグループ「${a.g}」も使えるようになります。`:''}`:`「${a.n}」さんの申請を却下しますか？`,ok?'承認する':'却下する'))return;
+  try{if(ok)await cfgRef().set({gate:{u:{[a.id]:Date.now()},g:{[a.h]:1}}},{merge:true});await aDb.collection('apply').doc(a.id).set({st:ok?'ok':'ng'},{merge:true});toast(ok?'承認しました':'却下しました')}catch(err){toast('失敗しました：'+(err.code||err.message))}
+  admLoad()});
+$('admgon').addEventListener('change',async e=>{const on=e.target.checked;if(!on&&!await ask('承認なしで、誰でも使えるようにしますか？','承認をなくす')){e.target.checked=true;return}
+  try{await cfgRef().set({gate:{on:on?1:0}},{merge:true});toast(on?'承認制にしました':'承認なしにしました')}catch(err){e.target.checked=!on;toast('保存できませんでした：'+(err.code||err.message))}});
+async function gasCall(o){const r=await fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({k:GK,id:S.id},o))});return r.json()}
+$('admbk').addEventListener('click',async()=>{const b=$('admbk'),m=$('admbkm');b.disabled=true;m.textContent='保存しています…（30秒ほどかかります）';
+  try{const j=await gasCall({a:'backup',tk:await admTok()});if(!j.ok)throw new Error(j.err==='busy'?'ほかの保存が動いています。少し待ってください':j.err==='admin'||j.err==='login'?'管理者としてログインし直してください':j.err||'保存できませんでした');m.textContent=`保存しました：${j.name}\n${j.log.join('\n')}`;toast('バックアップを保存しました')}
+  catch(e){m.textContent='保存できませんでした：'+e.message}finally{b.disabled=false}});
 $('admopen').addEventListener('click',()=>{if(!admInit())return;$('adm').classList.remove('hide');admShow(!!(aApp.auth().currentUser&&aApp.auth().currentUser.email===ADMIN_EMAIL))});
 $('admclose').addEventListener('click',()=>{$('adm').classList.add('hide');$('admpw').value=''});
 async function admLogin(create){
@@ -3376,7 +3465,7 @@ async function admLogin(create){
 $('admgo').addEventListener('click',()=>admLogin(false));
 $('admpw').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();admLogin(false)}});
 $('admnew').addEventListener('click',()=>admLogin(true));
-$('admout').addEventListener('click',async()=>{await aApp.auth().signOut();admShow(false)});
+$('admout').addEventListener('click',async()=>{S.adm=0;save();if(apWUn){apWUn();apWUn=null;apWait([])}await aApp.auth().signOut();admShow(false)});
 $('admreload').addEventListener('click',admLoad);
 const cfgRef=()=>aDb.collection('config').doc('admin');
 async function admCfg(){const d=await cfgRef().get();return Object.assign({blocked:[],names:{}},d.exists?d.data():{})}
@@ -3427,7 +3516,7 @@ async function admLoad(){
       <label class="ck" style="margin-top:6px;font-size:14px"><input type="checkbox" data-free="${i}"${(cfg.free||{})[r.id]?' checked':''}>位置情報の判定なしで記録・修正を許可</label>
       <div class="ar"><button class="ghost" data-a="ren" data-i="${i}">表示名を変更</button><button class="ghost" data-a="adj" data-i="${i}">ポイント調整</button><button class="ghost" data-a="unl" data-i="${i}">${(cfg.unlock||{})[r.id]>Date.now()?'制限の解除を取り消す':'記録の制限を24時間解除'}</button><button class="ghost" data-a="wipe" data-i="${i}">削除（再登録OK）</button><button class="ghost" data-a="del" data-i="${i}" style="color:#d33">削除して除外</button></div></li>`}).join('')||'<li class="muted">データはありません</li>';
     $('admblocked').innerHTML=cfg.blocked.length?cfg.blocked.map(u=>`<li style="display:flex;justify-content:space-between;align-items:center"><span>ID ${esc(u.slice(0,10))}…</span><button class="ghost" data-a="unb" data-u="${esc(u)}" style="min-height:34px;font-size:13px">除外を解除</button></li>`).join(''):'<li class="muted">なし</li>';
-    admReq(cfg);
+    admReq(cfg);admApply(cfg);
   }catch(e){$('admsum').textContent='読み込めませんでした：'+(e.code||e.message)}
 }
 // ---------- 管理者：申請の承認 ----------
@@ -3437,7 +3526,7 @@ function admReq(cfg){
   const seen=new Set(),rs=cfg.rqs||{};qRows=[];
   for(const r of aRows)for(const q of (Array.isArray(r.x.rq)?r.x.rq:[])){if(!q||!q.id||!/^[a-z0-9]+$/i.test(q.id)||rs[q.id]||(q.eid&&inEX(q.eid))||seen.has(q.id)||cfg.blocked.includes(r.id))continue;seen.add(q.id);qRows.push({q,who:cfg.names[r.id]||r.x.n||'名無し'})}
   qRows.sort((a,b)=>(+a.q.ts||0)-(+b.q.ts||0));
-  $('admqt').textContent=qRows.length?`申請(${qRows.length})`:'申請';
+  admQn();
   $('admqw').innerHTML=qRows.map(({q,who},i)=>{const t=new Date(+q.ts||0);let b='';
     if(q.k==='ex')b=`<label>種目名</label><input data-qn value="${esc(q.n)}" maxlength="30"><div class="row"><div><label>部位</label><select data-qp>${PARTS.map(p=>`<option${p===q.p?' selected':''}>${p}</option>`).join('')}</select></div><div><label>係数</label><input data-qc type="number" step="0.05" min="0.05" max="10" inputmode="decimal" value="${+q.c||1}"></div></div><p class="muted" style="margin:4px 0 0;font-size:12px">記録方法：${TYL[q.ty]||'重量×回数'}${q.c?`・本人が付けていた係数 ${+q.c}`:''}${allEx().some(e=>nz(e.name)===nz(q.n||''))?'・<b style="color:#d33">同じ名前の種目があります</b>':''}<br>AIも1日3回確認して自動で追加します。急ぐ時はここで承認できます。</p>`;
     else if(q.k==='st')b=`<p style="margin:6px 0 0;font-size:14px">登録位置から<b${+q.d>300?' style="color:#d33"':''}>約${fmt(+q.d||0)}m</b>・GPSの誤差 約${+q.ac||0}m　<a href="https://www.google.com/maps?q=${+q.lat},${+q.lng}" target="_blank" rel="noopener">申請された場所を地図で見る</a></p>`;
@@ -3478,9 +3567,9 @@ $('adm').addEventListener('click',async e=>{
   const a=b.dataset.a,r=aRows[+b.dataset.i];
   try{
     if(a==='del'){
-      if(!await ask(`「${r.x.n||'名無し'}」（合言葉：${r.g}）をランキングから削除し、今後も表示されないよう除外します。よろしいですか？`))return;
+      if(!await ask(`「${r.x.n||'名無し'}」（合言葉：${r.g}）をランキングから削除して除外します。本人は、もう一度承認されるまでアプリを使えなくなります。よろしいですか？`))return;
       await r.ref.delete();
-      await cfgRef().set({blocked:firebase.firestore.FieldValue.arrayUnion(r.id)},{merge:true});
+      await cfgRef().set({blocked:firebase.firestore.FieldValue.arrayUnion(r.id),gate:{u:{[r.id]:firebase.firestore.FieldValue.delete()}}},{merge:true});
       toast('削除しました');
     }else if(a==='unl'){
       const cfg=await admCfg(),on=(cfg.unlock||{})[r.id]>Date.now();
@@ -3791,7 +3880,8 @@ async function pullRefresh(){
 })();
 function render(){ensureReq();renderHome();try{ktHome()}catch(e){console.warn(e)}renderLog();renderRank();renderSet();renderAcct();if(!$('prof').classList.contains('hide'))renderProf()}
 fillEx();render();cloudInit().catch(()=>{});
-if(!S.name)setTimeout(()=>toast('まずは設定でニックネームと店舗を登録しよう'),600);
+gateEval();
+if(!S.name&&!gated())setTimeout(()=>toast('まずは設定でニックネームと店舗を登録しよう'),600);
 }
 </script>
 </body>
