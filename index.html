@@ -272,6 +272,9 @@ html[data-theme=dark] :is(.bw b,.bc,.bme span){filter:brightness(1.5)}@media(pre
 #gate{position:fixed;inset:0;z-index:17;background:var(--bg);overflow:auto;padding:calc(28px + env(safe-area-inset-top)) 0 calc(32px + env(safe-area-inset-bottom))}#gate .wrap{max-width:420px;text-align:center}#gate :is(label,input,details){text-align:left}
 #gtk .kt{width:84px}#gth{font-size:22px;margin:10px 0 6px}#gtm{margin:0 0 12px;line-height:1.7;text-wrap:balance}#gate :is(#gts,#gti){display:flex;min-width:230px;min-height:50px;margin:18px auto 0;border-radius:25px}#gtl{margin-top:26px;border-top:1px solid var(--line);padding-top:14px}#gta{margin-top:20px;font-size:13px;color:var(--sub)}
 body.gated :is(main,#nav,#tut,#gfx,body>header){display:none!important}body.gated #toast{bottom:32px}
+/* AIメニューの進み具合 */
+.mnp{background:var(--tint);border-radius:12px;padding:10px 14px;margin:0 0 12px}.mnp>div:first-child{display:flex;justify-content:space-between;align-items:baseline}.mnp>div>span{color:var(--sub);font-size:13px;font-weight:600}.mnp .gb{height:8px;background:var(--track);border-radius:4px;overflow:hidden;margin:6px 0}.mnp .gb i{display:block;height:100%;background:var(--pri);border-radius:4px;transition:width .4s}.mnp p{margin:0;font-size:13px}
+.mnf{margin-top:12px}.mnf>summary{font-size:14px;font-weight:700;min-height:36px}
 /* プロテインの記録 */
 .ptb{border:2px solid var(--pri);border-radius:16px;padding:14px;background:var(--tint)}.ptb .h{display:flex;gap:12px;align-items:center}.ptb .h .kt{width:56px;display:block}.ptb .n{font-weight:700;line-height:1.35}.ptb .n b{font-size:40px;letter-spacing:-1px;color:var(--pri);font-variant-numeric:tabular-nums}
 .ptb .q{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px}.ptb .q button{width:48px;height:48px;min-height:48px;padding:0;border-radius:50%;font-size:24px;line-height:1;flex:none}.ptb .q b{min-width:4.6em;text-align:center;font-size:20px}
@@ -750,6 +753,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
       <li>秒数系（プランク等）：秒 × セット × 係数 ÷ 10</li>
       <li>有酸素：分 × 係数 × 強度（1.0／1.3／1.6）</li>
       <li>その日にGPSチェックインしていれば100%、していなければ50%で加算</li>
+      <li>AIメニューの達成ボーナス：AIが考えたメニューを全部こなすと100pt（1日1回）</li>
       <li>チェックインボーナス：100pt ＋ 連続日数×10pt（最大＋90）、7日連続ごとに＋300pt</li>
       <li>サボり減衰：チェックインも記録もない日が2日続くと、2日目から1日ごとに戦闘力が2%下がる（チャートは陰線）</li>
       <li>係数は、軽い重量しか扱えない種目（サイドレイズ等）ほど高く、高重量を扱いやすい種目（レッグプレス等）ほど低く設定しています</li></ul></details>
@@ -1138,13 +1142,14 @@ if(!S.since){const ds=[...S.checkins.map(c=>c.d),...S.logs.map(l=>l.d)].filter(B
 S.pv=Object.assign({chart:true,time:true,detail:true},S.pv);
 const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'').trim();
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
-S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
+S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.bon=Array.isArray(S.bon)?S.bon:[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.38.0';
+const BUILD='2.39.0';
 async function checkUpdate(pull){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(pull&&['mntx','txin'].some(x=>$(x)&&$(x).value.trim())){toast('新しい版があります。書きかけの文章を使い終わったら、もう一度引っ張ってください');return true}if(!pull&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]);return true}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.39.0','12/26',['AIのメニューは、こなした種目が一覧から消えるように','AIのメニューを全部こなすとボーナス100pt。達成のトロフィーも追加']],
  ['2.38.0','12/26',['食事に、プロテインの計算と記録を追加']],
  ['2.37.1','12/26',['軽微な修正の実施']],
  ['2.37.0','12/26',['新しく使う人と新しいグループを、管理者の承認制に','Googleドライブへの手動バックアップを追加']],
@@ -1460,6 +1465,7 @@ const logPts=l=>Math.round(l.raw*(ciDays().has(l.d)?1:R('off')));
 function sumFrom(from){
   let p=0;for(const c of S.checkins)if(!from||c.d>=from)p+=c.pts;
   for(const l of S.logs)if(!from||l.d>=from)p+=logPts(l);
+  for(const b of S.bon)if(!from||b.d>=from)p+=b.pts;
   return p;
 }
 // 残業日・夜勤日はその日のポイントにボーナス（残業日はサボり減衰もなし）
@@ -1468,7 +1474,7 @@ const dayMul=d=>{const w=wdOf(d);return 1+(w.ot?R('otB'):0)+(w.ns?R('nsB'):0)};
 // 画面に出すポイント（残業・夜勤ボーナス込み）。あとからチェックを付け外ししても、その日の記録すべてに反映される
 const logShow=l=>Math.round(l.raw*(ciDays().has(l.d)?1:R('off'))*dayMul(l.d));
 const logsShow=ls=>{const m={};for(const l of ls)m[l.d]=(m[l.d]||0)+logPts(l);return Object.keys(m).reduce((a,d)=>a+Math.round(m[d]*dayMul(d)),0)};
-const dayPts=d=>Math.round((S.checkins.filter(c=>c.d===d).reduce((a,c)=>a+c.pts,0)+S.logs.filter(l=>l.d===d).reduce((a,l)=>a+logPts(l),0))*dayMul(d));
+const dayPts=d=>Math.round((S.checkins.filter(c=>c.d===d).reduce((a,c)=>a+c.pts,0)+S.logs.filter(l=>l.d===d).reduce((a,l)=>a+logPts(l),0))*dayMul(d))+S.bon.reduce((a,b)=>a+(b.d===d?b.pts:0),0);
 function streak(){
   const set=ciDays(),d=new Date();
   if(!set.has(ymd(d)))d.setDate(d.getDate()-1);
@@ -1482,6 +1488,7 @@ function series(){
   for(const c of S.checkins)dp[c.d]=(dp[c.d]||0)+c.pts;
   for(const l of S.logs)dp[l.d]=(dp[l.d]||0)+Math.round(l.raw*(ci.has(l.d)?1:R('off')));
   for(const k in dp)dp[k]=Math.round(dp[k]*dayMul(k));
+  for(const b of S.bon)dp[b.d]=(dp[b.d]||0)+b.pts; // AIメニュー達成などの定額ボーナス（残業・夜勤の倍率はかけない）
   const ds=Object.keys(dp).sort();if(!ds.length)return[];
   const out=[],end=today(),d=pd(ds[0]);let c=0,idle=0;
   while(ymd(d)<=end){
@@ -1579,6 +1586,7 @@ function actDay(d,pv,sts){
   if(c&&pv.time){a.ct=hm(c.ts);const st=sts.filter(x=>x.d===d&&x.out);if(st.length){a.co=hm(st[st.length-1].out);a.sm=st.reduce((n,x)=>n+x.min,0)}}
   if(pv.detail)a.ex=ls.map(l=>({n:l.name,x:desc(l)+(l.h&&l.h.length?'（修正あり）':'')}));
   const adj=S.checkins.filter(x=>x.d===d&&x.note);if(adj.length){a.ex=(a.ex||[]).concat(adj.map(x=>({n:x.note,x:`${x.pts>=0?'+':''}${x.pts}pt`})))}
+  {const bn=S.bon.filter(x=>x.d===d);if(bn.length)a.ex=(a.ex||[]).concat(bn.map(x=>({n:'AIメニュー達成',x:`+${x.pts}pt`})))}
   return a;
 }
 // 公開用データ（マイページ）
@@ -2137,8 +2145,9 @@ async function addLog(){
       if(l.d!==rec.d||l.ex!==rec.ex||desc(l)!==desc(rec))l.h=(l.h||[]).concat({t:Date.now(),n:l.name,x:desc(l),p:l.raw}).slice(-10);
       Object.assign(l,rec)}const back=editFrom==='prof';save();endEdit();render();onEx();toast(`修正しました（+${fmt(raw*mul)}pt）${back?'。自己ベストも更新しました':''}`);return}
   const before=bestMap(S.logs.filter(l=>l.ex===ex.id));
-  const nl=Object.assign({id:rid(),ts:Date.now()},rec);S.logs.push(nl);
-  save();render();onEx();toast(`記録しました！ +${fmt(raw*mul)}pt`);
+  const nl=Object.assign({id:rid(),ts:Date.now()},rec);const mb=mnProg();S.logs.push(nl);
+  const bz=mnBonus(),ma=mnProg();save();render();onEx();toast(`記録しました！ +${fmt(raw*mul)}pt${mb&&ma&&ma.left<mb.left&&ma.left?`・メニュー残り${ma.left}種目`:''}`);
+  if(bz==='add')setTimeout(()=>toast(`AIメニュー全部達成！ ボーナス +${MNB}pt`),2800);
   const p=pbVal(nl),k=ex.id+(p.k==='w'?':w':''),pv=before[k];
   if(pv&&p.v>pv.v){showPR(ex.name,p.v,p.u,pv.v);if(S.pv.detail){addEv('pb',`${ex.name.replace(/（.*?）/g,'')} ${p.v}${p.u}`);save()}}
   if(ex.type!=='c')startRest(S.rest);
@@ -2499,6 +2508,7 @@ const TROPHY_ALL=[
  ['pb5','up','自己ベスト更新5回',()=>pbN(5),'5'],['pb20','up','自己ベスト更新20回',()=>pbN(20),'20'],['pb50','up','自己ベスト更新50回',()=>pbN(50),'50'],
  ['goal1','target','目標を達成',()=>S.goals.some(g=>g.done)],['goal5','target','目標を5つ達成',()=>S.goals.filter(g=>g.done).length>=5,'5'],
  ['bw30','book','体重を30日記録',()=>new Set(S.bwlog.map(x=>x.d)).size>=30,'30'],
+ ['mn1','target','AIメニューを全部達成',()=>S.bon.length>=1,'1'],['mn10','target','AIメニューを10回達成',()=>S.bon.length>=10,'10'],['mn30','target','AIメニューを30回達成',()=>S.bon.length>=30,'30'],['mn100','target','AIメニューを100回達成',()=>S.bon.length>=100,'100'],
  {c:'戦闘力・仲間'},
  ['p3k','crown','戦闘力3,000',()=>power(series())>=3000],['p10k','crown','戦闘力10,000',()=>power(series())>=10000],['p30k','crown','戦闘力30,000',()=>power(series())>=30000],['p50k','crown','戦闘力50,000',()=>power(series())>=50000],
  ['king','crown','月間シーズン1位',()=>{if(!cloudReady)return false;const k=seasonRank(prevM());return k.length>=2&&!!k[0].r.me}],
@@ -2507,7 +2517,7 @@ const TROPHY_ALL=[
 const TROPHY=TROPHY_ALL.filter(Array.isArray);
 const bestOf0=k=>S.logs.reduce((m,l)=>Math.max(m,+l[k]||0),0);
 // 記録を直して条件を満たさなくなったら外すもの（体重で変わる「体重の○倍」は外さない）
-const TRREC=/^(bp\d+|sq\d+|dl\d+|b3_\d+|ohp\d+|lpd\d+|lp\d+|bc40|dbp60|ht100|chin\d+|chinw20|dip\d+|pu\d+|pl\d+|hlr10|core30|cd\d+|log\d+|vd\d+|vt\d+|ex\d+)$/;
+const TRREC=/^(mn\d+|bp\d+|sq\d+|dl\d+|b3_\d+|ohp\d+|lpd\d+|lp\d+|bc40|dbp60|ht100|chin\d+|chinw20|dip\d+|pu\d+|pl\d+|hlr10|core30|cd\d+|log\d+|vd\d+|vt\d+|ex\d+)$/;
 const TRI={
  door:'<path d="M6 21V4h9l3 2v15M6 21h14M13 12h.01"/><path d="M15 4v17"/>',
  pin:'<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
@@ -2654,7 +2664,7 @@ $('chDel').addEventListener('click',async()=>{if(!await ask('チャレンジを�
 // ---------- タイムライン ----------
 let rview='r';
 $('rview').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;rview=b.dataset.v;for(const x of $('rview').children)x.classList.toggle('on',x===b);$('rkbox').classList.toggle('hide',rview!=='r');$('tlist').classList.toggle('hide',rview!=='t');renderTL()});
-const EVT={ci:(x)=>`${x}にチェックイン`,pb:(x)=>`自己ベスト更新！ ${x}`,tr:(x)=>`トロフィー獲得 ${x}`,trn:(x)=>`トロフィーを${x}件獲得しました`,ti:(x)=>`称号「${x}」を獲得しました`,goal:(x)=>`目標達成！ ${x}`};
+const EVT={mn:(x)=>`AIのメニューを全部こなしました（+${x}pt）`,ci:(x)=>`${x}にチェックイン`,pb:(x)=>`自己ベスト更新！ ${x}`,tr:(x)=>`トロフィー獲得 ${x}`,trn:(x)=>`トロフィーを${x}件獲得しました`,ti:(x)=>`称号「${x}」を獲得しました`,goal:(x)=>`目標達成！ ${x}`};
 // まとめて獲得した時の内訳。2.32.0で流れたものは名前を持たないので、獲得した時刻が同じものから出す
 function trnList(p,e){if(e.k!=='trn')return[];if(Array.isArray(e.l))return e.l.slice(0,60).map(x=>String(x).slice(0,40));
   const tt=(p.me?S.trt:p.tt)||{},nm=id=>{const t=TROPHY.find(t=>t[0]===id);if(t)return t[2];const h=HIDDEN.find(h=>h[0]===id);if(h)return'隠しトロフィー「'+h[1]+'」';if(id==='ghost10')return'サボり王';if(id.startsWith('pf_'))return id.slice(3)+'に初来店';return id.startsWith('rg_')?(REGIONS.find(r=>'rg_'+r[0]===id)||[])[1]:''};
@@ -3064,6 +3074,17 @@ function buildMenu(min,lite,avoid,text,st){
   return{d:today(),st:st||'',wst:wst?1:0,m:min,lt:lite?1:0,av:[...avoid],parts:ps,items,note:note.join('・')+(fresh.length?'':'。どの部位も休めていないので、軽めがおすすめです')+mnMiss(text,st)+(pain?'。痛みやしびれが続く時は、運動を休んで医療機関に相談してください':'')+(newbie?'。記録がたまるほど、重さが正確になります':'')};
 }
 const mnTxt=(it,ex)=>ex.type==='w'?`${it.w}kg × ${it.r}回 × ${it.s}セット`:ex.type==='b'?`${it.w>0?`自重+${it.w}kg`:'自重'} × ${it.r}回 × ${it.s}セット`:ex.type==='t'?`${it.sec}秒 × ${it.s}セット`:`${it.min}分`;
+// AIメニューの進み具合。必要なセット数を記録した種目は「こなした」とする
+const MNB=100,mnDone=(d,e)=>S.logs.filter(l=>l.d===d&&l.ex===e).reduce((a,l)=>a+(+l.s||1),0);
+const mnNeed=(it,ex)=>ex.type==='c'?1:Math.max(1,+it.s||1);
+function mnProg(){const M=S.menu;if(!M||!M.ai||M.d!==today()||!Array.isArray(M.items))return null;
+  const L=M.items.map(it=>({it,ex:exById(it.e)})).filter(x=>x.ex).map(x=>({e:x.ex.id,n:mnNeed(x.it,x.ex)}));return{L,left:L.filter(x=>mnDone(M.d,x.e)<x.n).length}}
+// 全部こなしたら1日1回だけ+100pt。あとで記録を消して足りなくなったら、ボーナスも取り消す
+function mnBonus(){
+  const from=addDays(today(),-40),keep=S.bon.filter(b=>b.d<from||!Array.isArray(b.i)||b.i.every(x=>mnDone(b.d,x.e)>=x.n));let r='';
+  if(keep.length!==S.bon.length){const ng=new Set(S.bon.filter(b=>!keep.includes(b)).map(b=>b.ev));S.bon=keep;S.ev=S.ev.filter(e=>!ng.has(e.id));r='del'}
+  const p=mnProg();if(p&&p.L.length&&!p.left&&!S.bon.some(b=>b.d===today())){addEv('mn',MNB);S.bon.push({id:rid(),d:today(),pts:MNB,k:'mn',ts:Date.now(),i:p.L,ev:S.ev[S.ev.length-1].id});r='add'}
+  if(r){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}return r}
 function renderMenu(){
   renderShop();
   for(const b of $('mnmin').children)b.classList.toggle('on',+b.dataset.m===mnMin);
@@ -3071,13 +3092,17 @@ function renderMenu(){
   const M=S.menu&&S.menu.ai&&S.menu.d===today()&&Array.isArray(S.menu.items)?S.menu:null;
   if(!M){$('mnout').innerHTML='';ktHi();return}
   const its=M.items.map((it,i)=>({it,i,ex:exById(it.e)})).filter(x=>x.ex),tot=its.reduce((a,x)=>a+mnSec(x.it,x.ex),300);
-  $('mnout').innerHTML=`<div style="margin-top:14px">${ktBox(M.md||'n',esc(M.adv||'今日のメニューです。')+(M.pain?'<br>痛みやしびれが続く時は、運動を休んで医療機関に相談してください。':''))}</div><div style="margin:16px 0 8px"><b style="font-size:18px">${esc((M.parts||[]).join('・'))}</b>　<span class="muted">約${Math.round(tot/60)}分（準備運動5分を含む）${M.lt?'・軽め':''}${M.st&&SHOPS[M.st]?`・${SHOPS[M.st].n}モード`:''}</span><p class="muted" style="margin:4px 0 0;font-size:13px">${esc(M.note||'')}</p></div>`+
-    its.map(({it,i,ex})=>{const dn=S.logs.filter(l=>l.d===M.d&&l.ex===ex.id).reduce((a,l)=>a+(+l.s||1),0),need=ex.type==='c'?1:it.s,ok=dn>=need,f=S.feel&&S.feel[ex.id],fv=f&&f.d===M.d?f.v:'';
+  const card=({it,i,ex})=>{const dn=mnDone(M.d,ex.id),need=mnNeed(it,ex),ok=dn>=need,f=S.feel&&S.feel[ex.id],fv=f&&f.d===M.d?f.v:'';
       return `<div class="mni${ok?' done':''}"><div class="top">${exIcon(ex)}<div><b>${esc(ex.name)}</b><div class="t2">${ok?'✓ ':''}${mnTxt(it,ex)}</div></div>${dn&&!ok?`<span class="muted" style="white-space:nowrap">${dn}/${need}</span>`:''}${howHas(ex.id)?`<button class="howb" data-how="${esc(ex.id)}" aria-label="${esc(ex.name)}の正しいやり方">${HOWI}<span>正しい<br>やり方</span></button>`:''}</div><p class="why">${esc(it.why||'')}</p>${it.tip?`<p class="why">ケトル：${esc(it.tip)}</p>`:''}`+
         (dn?`<div class="act2">${[['easy','楽だった'],['ok','ちょうどいい'],['hard','きつい']].map(([k,t])=>`<button class="${fv===k?'':'ghost'}" data-fe="${k}" data-i="${i}">${t}</button>`).join('')}</div>`:'')+
-        (ok?'':`<div class="act2"><button data-go="${i}">記録する</button><button class="ghost" data-sw="${i}">別の種目に</button></div>`)+`</div>`}).join('')+
+        (ok?'':`<div class="act2"><button data-go="${i}">記録する</button><button class="ghost" data-sw="${i}">別の種目に</button></div>`)+`</div>`};
+  const isOk=x=>mnDone(M.d,x.ex.id)>=mnNeed(x.it,x.ex),fin=its.filter(isOk),left=its.filter(x=>!isOk(x)),got=S.bon.some(b=>b.d===M.d);
+  $('mnout').innerHTML=`<div style="margin-top:14px">${ktBox(left.length?M.md||'n':'k',esc(left.length?M.adv||'今日のメニューです。':'メニューを全部やりきりましたね！すごいです！')+(M.pain?'<br>痛みやしびれが続く時は、運動を休んで医療機関に相談してください。':''))}</div><div style="margin:16px 0 8px"><b style="font-size:18px">${esc((M.parts||[]).join('・'))}</b>　<span class="muted">約${Math.round(tot/60)}分（準備運動5分を含む）${M.lt?'・軽め':''}${M.st&&SHOPS[M.st]?`・${SHOPS[M.st].n}モード`:''}</span><p class="muted" style="margin:4px 0 0;font-size:13px">${esc(M.note||'')}</p></div>`+
+    `<div class="mnp"><div><b>${left.length?`残り ${left.length}種目`:'全部こなしました！'}</b><span>${fin.length} / ${its.length}</span></div><div class="gb"><i style="width:${its.length?fin.length/its.length*100:0}%"></i></div><p>${left.length?`こなした種目は、一覧から消えていきます。${got?'今日のボーナスは受け取り済みです。':`全部こなすと<b>ボーナス +${MNB}pt</b>！`}`:`ボーナス +${MNB}pt を受け取りました。おつかれさまでした！`}</p></div>`+
+    left.map(card).join('')+(fin.length?`<details class="mnf"${mnfOpen?' open':''}><summary>こなした種目（${fin.length}）</summary>${fin.map(card).join('')}</details>`:'')+
     `<p class="muted" style="margin:10px 0 0;font-size:12px">重さは直近の記録から計算した目安です。体調に合わせて下げてください。痛みがある時はやめてください。</p>`;
 }
+let mnfOpen=false;$('mnout').addEventListener('click',e=>{const m=e.target.closest('.mnf>summary');if(m)mnfOpen=!m.parentNode.open}); // 描き直されても開いたままにする
 $('mnmin').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){mnMin=+b.dataset.m;renderMenu()}});
 $('mnch').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l)mnLite=!mnLite;else{const p=b.dataset.p;mnAvoid.has(p)?mnAvoid.delete(p):mnAvoid.add(p)}renderMenu()});
 // AIに組んでもらう：種目の組み合わせとセット数だけを相談する。重さと回数はアプリの計算のまま
@@ -3942,7 +3967,7 @@ async function pullRefresh(){
     for(const e of [D.o,D.n])if(e)e.style.transition=`transform ${ms}ms cubic-bezier(.22,.8,.3,1)`;void D.o.offsetWidth;dx=to;draw();D.tm=setTimeout(()=>{done();if(st===3)st=0},ms+20)}
   document.addEventListener('touchend',e=>fin(false,e.timeStamp));document.addEventListener('touchcancel',()=>fin(true));
 })();
-function render(){ensureReq();renderHome();try{ktHome()}catch(e){console.warn(e)}renderLog();renderRank();renderSet();renderAcct();if(!$('prof').classList.contains('hide'))renderProf()}
+function render(){ensureReq();try{if(mnBonus())setTimeout(save,0)}catch(e){console.warn(e)}renderHome();try{ktHome()}catch(e){console.warn(e)}renderLog();renderRank();renderSet();renderAcct();if(!$('prof').classList.contains('hide'))renderProf()}
 fillEx();render();cloudInit().catch(()=>{});
 gateEval();
 if(!S.name&&!gated())setTimeout(()=>toast('まずは設定でニックネームと店舗を登録しよう'),600);
