@@ -269,11 +269,15 @@ header span{font-size:13px;color:var(--sub)}
 .bw .kt{width:28px}.bw p{margin:0;font-size:14px;line-height:1.55;font-weight:600}.bw b{color:#dc2626}.bw.thin b{color:#3b76d6}
 html[data-theme=dark] :is(.bw b,.bc,.bme span){filter:brightness(1.5)}@media(prefers-color-scheme:dark){html[data-theme=auto] :is(.bw b,.bc,.bme span){filter:brightness(1.5)}}
 /* ボタン：横いっぱいに広げず、文字に合わせた幅で中央に置く */
-main button[style*="width:100%"]:not(.exbtn),#ci{display:flex;width:fit-content!important;min-width:200px;max-width:100%;min-height:44px!important;margin:16px auto 6px!important;padding:0 28px;border-radius:22px;font-size:15px}
-#ci{min-width:220px;min-height:50px!important;margin-top:4px!important;border-radius:25px;font-size:17px}
+main button[style*="width:100%"]:not(.exbtn),#ci{display:flex;width:fit-content!important;min-width:230px;max-width:100%;min-height:50px!important;margin:16px auto 6px!important;padding:0 30px;border-radius:25px;font-size:16px}
+#ci{min-width:250px;min-height:56px!important;margin-top:4px!important;border-radius:28px;font-size:18px}
 #laddw{width:fit-content;max-width:100%;margin:16px auto 6px!important}#laddw>button{margin:0!important}
-main .row:not(:has(input,select,textarea)):has(>button,>.btn){max-width:304px;margin-left:auto;margin-right:auto;gap:12px}main .row:not(:has(input,select,textarea))>:is(button,.btn){min-height:44px;border-radius:22px;font-size:15px}
+main .row:not(:has(input,select,textarea)):has(>button,>.btn){max-width:320px;margin-left:auto;margin-right:auto;gap:12px}main .row:not(:has(input,select,textarea))>:is(button,.btn){min-height:50px;border-radius:25px;font-size:16px}
 #wbsave{margin-bottom:10px!important}
+/* 押した瞬間に少し沈む */
+button:not(#kth),.btn{transition:transform .28s cubic-bezier(.3,1.9,.5,1),filter .2s}
+:is(button,.btn).dn{transform:scale(.93);filter:brightness(.82);transition-duration:.06s}:is(.exbtn,.linkbtn).dn{transform:scale(.98)}html[data-theme=dark] .ghost.dn{filter:brightness(1.6)}
+@media(prefers-reduced-motion:reduce){:is(button,.btn).dn{transform:none!important}}
 /* 横にはみ出した分で画面全体が縮まないよう、この枠で切る */
 #log,#rank{margin:0 -16px;padding:0 16px;overflow-x:clip;touch-action:pan-y pinch-zoom}
 #lgT,#lgW,#lgF,#rkbox,#tlist{display:flow-root}
@@ -1086,11 +1090,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.36.0';
+const BUILD='2.36.1';
 async function checkUpdate(pull){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(pull&&['mntx','txin'].some(x=>$(x)&&$(x).value.trim())){toast('新しい版があります。書きかけの文章を使い終わったら、もう一度引っ張ってください');return true}if(!pull&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]);return true}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.36.1','12/26',['軽微な修正の実施']],
  ['2.36.0','12/26',['体重タブに、低体重・肥満の目安を追加']],
  ['2.35.3','12/26',['軽微な修正の実施']],
  ['2.35.2','12/26',['軽微な修正の実施']],
@@ -3748,6 +3753,10 @@ async function pullRefresh(){
     try{await pullRefresh()}finally{ptrBusy=false;ar.style.transform='';end()}};
   document.addEventListener('touchend',()=>fin(false));document.addEventListener('touchcancel',()=>fin(true));
 })();
+// ボタンに触れた瞬間に沈ませる。軽いタップでも0.12秒は押された形を見せる
+{let b=null,at=0;const up=()=>{const x=b;if(!x)return;b=null;setTimeout(()=>x.classList.remove('dn'),Math.max(0,120-(performance.now()-at)))};
+  document.addEventListener('pointerdown',e=>{up();const t=e.target;if(!t.closest||e.button)return;let x=t.closest('button,.btn');if(!x&&t.closest('.hpw'))x=t.closest('.hpw').querySelector('button');if(!x||x.disabled||x.id==='kth'||x.closest('#gm'))return;b=x;at=performance.now();x.classList.add('dn')},{passive:true});
+  for(const k of['pointerup','pointercancel'])document.addEventListener(k,up)}
 // 左右スワイプ：記録（トレーニング・体重・食事）とランキング（ランキング・タイムライン）の項目を移動する
 // 横に動かし始めた時に隣の項目を実際に開いて横へ並べ、2枚を指と一緒に動かす。戻した時は元の項目を開き直す
 (()=>{
