@@ -234,8 +234,8 @@ header span{font-size:13px;color:var(--sub)}
 <!-- ===== ホーム ===== -->
 <style>
 .power{position:relative}
-.pwbar{display:flex;gap:10px;align-items:center;margin:12px 0 10px}.pwbar .seg{flex:none}.pwbar .seg button{min-height:38px}
-#mypage{flex:1;min-width:0;min-height:44px;padding:0 10px;background:var(--tint);color:var(--pri);border:2px solid var(--pri);font-size:16px;white-space:nowrap}
+.pwbar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:12px 0 10px}.pwbar .seg{flex:none}.pwbar .seg button{min-height:38px}
+#mypage{flex:0 1 auto;min-width:0;min-height:44px;padding:0 22px;border-radius:22px;background:var(--tint);color:var(--pri);border:2px solid var(--pri);font-size:16px;white-space:nowrap}
 .cinfo .l2{display:flex;flex-wrap:wrap;gap:0 10px;font-size:12px;color:var(--sub);min-height:18px}.cinfo i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}
 .mabar{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin-top:2px;font-size:13px}.mabar label{display:inline-flex;align-items:center;gap:5px;min-height:34px;margin:0;font-size:13px;font-weight:700}.mabar input{width:18px;height:18px;margin:0;flex:none}.mabar .linkbtn{margin-left:auto;font-size:13px;min-height:34px;padding:0 4px}.mabar .maw{flex-basis:100%;font-size:12px}.mabar .maw:empty{display:none}
 /* マイページの演出：連続来店ランク（シルバー/ゴールド/プラチナ/ブラックゴールド部員）とサボり（幽霊・モノクロ） */
@@ -262,6 +262,12 @@ header span{font-size:13px;color:var(--sub)}
 .hof{display:flex;flex-wrap:wrap;gap:10px}
 .hof div{display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:700;color:var(--sub);min-width:62px}
 .rkcup{display:inline-flex;vertical-align:middle;margin-left:4px}
+/* ボタン：横いっぱいに広げず、文字に合わせた幅で中央に置く */
+main button[style*="width:100%"]:not(.exbtn),#ci{display:flex;width:fit-content!important;min-width:200px;max-width:100%;min-height:44px!important;margin:16px auto 6px!important;padding:0 28px;border-radius:22px;font-size:15px}
+#ci{min-width:220px;min-height:50px!important;margin-top:4px!important;border-radius:25px;font-size:17px}
+#laddw{width:fit-content;max-width:100%;margin:16px auto 6px!important}#laddw>button{margin:0!important}
+main .row:not(:has(input,select,textarea)):has(>button,>.btn){max-width:304px;margin-left:auto;margin-right:auto;gap:12px}main .row:not(:has(input,select,textarea))>:is(button,.btn){min-height:44px;border-radius:22px;font-size:15px}
+#wbsave{margin-bottom:10px!important}
 /* 横にはみ出した分で画面全体が縮まないよう、この枠で切る */
 #log,#rank{margin:0 -16px;padding:0 16px;overflow-x:clip;touch-action:pan-y pinch-zoom}
 #lgT,#lgW,#lgF,#rkbox,#tlist{display:flow-root}
@@ -699,6 +705,15 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
       <li>2日以上チェックインも記録もないと、2日目から1日ごとに戦闘力が2%ずつ下がります。</li>
       <li>ホームの「残業した」を押した日は、休んでも戦闘力が下がりません。その日にジムに行けばポイント+10%です。「夜勤だった」日は+5%です。</li>
       <li>種目ごとの係数と計算方法は、記録タブの一番下「ポイントの計算方法と係数一覧」で見られます。</li></ul></details>
+    <details><summary>戦闘力の計算方法</summary><ul>
+      <li>ウエイト：重量 × 回数 × セット × 種目係数 ÷ 10</li>
+      <li>自重：(体重 × 種目ごとの体重割合 ＋ 追加重量) × 回数 × セット × 係数 ÷ 10</li>
+      <li>秒数系（プランク等）：秒 × セット × 係数 ÷ 10</li>
+      <li>有酸素：分 × 係数 × 強度（1.0／1.3／1.6）</li>
+      <li>その日にGPSチェックインしていれば100%、していなければ50%で加算</li>
+      <li>チェックインボーナス：100pt ＋ 連続日数×10pt（最大＋90）、7日連続ごとに＋300pt</li>
+      <li>サボり減衰：チェックインも記録もない日が2日続くと、2日目から1日ごとに戦闘力が2%下がる（チャートは陰線）</li>
+      <li>係数は、軽い重量しか扱えない種目（サイドレイズ等）ほど高く、高重量を扱いやすい種目（レッグプレス等）ほど低く設定しています</li></ul></details>
     <details><summary>目標・自己ベスト・おすすめ部位</summary><ul>
       <li>ホームの「目標」で、目標体重・種目の目標重量・自由な目標を立てられます。マイページではひとこと目標も書けます。</li>
       <li>最高記録を更新すると「新高値更新！」が出て、マイページの自己ベストに載ります。</li>
@@ -718,7 +733,9 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
   </div>
   <div class="card">
     <div class="chd"><h2>休憩タイマー</h2><div class="seg" id="rseg"><button data-s="0">なし</button><button data-s="60">60秒</button><button data-s="90">90秒</button><button data-s="120">2分</button><button data-s="180">3分</button></div></div>
-    <p class="muted" style="margin:0">筋トレを記録すると自動でカウントダウンが始まり、終わると音と振動で知らせます。</p>
+    <p class="muted" style="margin:0">筋トレを記録すると自動でカウントダウンが始まり、終わると画面の点滅と音で知らせます。</p>
+    <div class="chd" style="margin:16px 0 8px"><h2>音</h2><div class="seg" id="sdseg"><button data-g="1">鳴らす</button><button data-g="0">鳴らさない</button></div></div>
+    <p class="muted" style="margin:0">休憩タイマーの終了音と、おまけの音をまとめて切り替えます。</p>
   </div>
   <div class="card">
     <h2>プロフィール</h2>
@@ -788,21 +805,6 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
     <ul class="logs" id="rqlist" style="margin-top:8px"></ul>
   </div>
   <div class="card">
-    <details>
-      <summary>戦闘力の計算方法</summary>
-      <ul class="muted" style="padding-left:18px">
-        <li>ウエイト：重量 × 回数 × セット × 種目係数 ÷ 10</li>
-        <li>自重：(体重 × 種目ごとの体重割合 ＋ 追加重量) × 回数 × セット × 係数 ÷ 10</li>
-        <li>秒数系（プランク等）：秒 × セット × 係数 ÷ 10</li>
-        <li>有酸素：分 × 係数 × 強度（1.0／1.3／1.6）</li>
-        <li>その日にGPSチェックインしていれば100%、していなければ50%で加算</li>
-        <li>チェックインボーナス：100pt ＋ 連続日数×10pt（最大＋90）、7日連続ごとに＋300pt</li>
-        <li>サボり減衰：チェックインも記録もない日が2日続くと、2日目から1日ごとに戦闘力が2%下がる（チャートは陰線）</li>
-        <li>係数は、軽い重量しか扱えない種目（サイドレイズ等）ほど高く、高重量を扱いやすい種目（レッグプレス等）ほど低く設定しています</li>
-      </ul>
-    </details>
-  </div>
-  <div class="card">
     <h2>バックアップ</h2>
     <p class="muted" style="margin:0 0 8px">データはこのスマホのブラウザに自動保存されます。機種変更やブラウザのデータ削除に備えて、ときどきバックアップしてください。</p>
     <div class="row"><button class="ghost" id="bkcopy">コピー</button><button class="ghost" id="bkdl">ファイル保存</button></div>
@@ -814,7 +816,6 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
   <div class="card">
     <h2>おまけ</h2>
     <button class="ghost" id="gmgo" style="width:100%">暇つぶし</button>
-    <div class="chd" style="margin:14px 0 0"><span style="font-size:14px">音</span><div class="seg" id="gmseg"><button data-g="1">鳴らす</button><button data-g="0">鳴らさない</button></div></div>
   </div>
 </section>
 </main>
@@ -1079,11 +1080,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.35.2';
+const BUILD='2.35.3';
 async function checkUpdate(pull){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(pull&&['mntx','txin'].some(x=>$(x)&&$(x).value.trim())){toast('新しい版があります。書きかけの文章を使い終わったら、もう一度引っ張ってください');return true}if(!pull&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]);return true}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.35.3','12/26',['軽微な修正の実施']],
  ['2.35.2','12/26',['軽微な修正の実施']],
  ['2.35.1','12/26',['軽微な修正の実施']],
  ['2.35.0','12/26',['記録とランキングの項目を、左右のスワイプで移動できるように']],
@@ -1755,12 +1757,13 @@ $('lpbox').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.pre
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&lp)lpClose()});
 hpSet();
 // ---------- おまけ（暇つぶし）。記録は S.gm：d=最高距離 p=最高点 n=回数 z=図鑑 snd=音。戦闘力には関係しない ----------
-const gmApi={get:()=>S.gm||{},set:g=>{S.gm=g;save();gmSet()},closed:()=>gmSet(),
+const gmApi={get:()=>S.snd===0?{...(S.gm||{}),snd:0}:S.gm||{},set:g=>{if(S.snd===0){if(g.snd)toast('設定の「音」が「鳴らさない」になっています');g={...g,snd:(S.gm||{}).snd===0?0:1}}S.gm=g;save();gmSet()},closed:()=>gmSet(),
   rows:()=>[{me:1,n:S.name||'自分',d:+(S.gm||{}).d||0,p:+(S.gm||{}).p||0},...Object.values(cloud).map(c=>({n:c.n,d:c.gm?c.gm.d:0,p:c.gm?c.gm.p:0}))]};
-function gmSet(){for(const b of $('gmseg').children)b.classList.toggle('on',(b.dataset.g==='1')===((S.gm||{}).snd!==0))}
+// 音の設定（S.snd）は全体用。おまけだけ止めたい時は、ゲーム中の一時停止から切れる（S.gm.snd）
+function gmSet(){for(const b of $('sdseg').children)b.classList.toggle('on',(b.dataset.g==='1')===(S.snd!==0))}
 let gmP=null;
 $('gmgo').addEventListener('click',async()=>{try{await(gmP||(gmP=loadJs('game.js?v='+BUILD).catch(e=>{gmP=null;throw e})));GAME.open(gmApi)}catch(e){console.warn(e);toast('読み込めませんでした。電波の良い所でもう一度押してください')}});
-$('gmseg').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)gmApi.set({...gmApi.get(),snd:+b.dataset.g})});
+$('sdseg').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;S.snd=+b.dataset.g;if(S.snd&&S.gm)S.gm.snd=1;save();gmSet()});
 function openPicker(){exPart=$('lpart').value||'';$('exq').value='';drawPicker();$('exsheet').classList.remove('hide');setTimeout(()=>{$('exlist').scrollTop=0},0)}
 // ---------- 種目検索：名前のほか、鍛えたい所・目的・器具の言葉でも探せる ----------
 const qn=t=>String(t||'').normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)).replace(/[・ー\-＝_/()（）「」『』!！?？。]/g,'');
@@ -1932,11 +1935,10 @@ function showPR(name,v,u,prev){
 }
 // ---------- 休憩タイマー ----------
 let restEnd=0,restIv=null,actx=null;
-function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime;for(const [i,f] of [[0,880],[.25,880],[.5,1320]]){const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.25,t+i);g.gain.exponentialRampToValueAtTime(.001,t+i+.2);o.start(t+i);o.stop(t+i+.22)}}catch(e){}}
 // 「ぶー・ぶー・ぶー」：低めのブザー音を3回×2。iPhoneはバイブをWebから鳴らせないため、音と画面の点滅＋iOS18の触覚フィードバックで代わりに知らせる
 function buzz(){
   // 「ガラガラ」風：木琴のような6音（レ・ラ・ファ#・ラ・ド・レ）を0.125秒間隔で、間をあけて2回
-  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume();const t0=actx.currentTime+.05,N=[296,441,371,441,522,586].map(f=>f*2);
+  if(S.snd!==0)try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume();const t0=actx.currentTime+.05,N=[296,441,371,441,522,586].map(f=>f*2);
     for(let r=0;r<2;r++)N.forEach((f,k)=>{const st=t0+r*1.1+k*.125;
       for(const [mul,amp,dec] of [[1,.7,.25],[2,.22,.12],[3.9,.12,.05]]){const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f*mul;o.connect(g);g.connect(actx.destination);
         g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(amp,st+.004);g.gain.exponentialRampToValueAtTime(.0001,st+dec*1.6);o.start(st);o.stop(st+dec*1.6+.02)}})}catch(e){}
@@ -1951,8 +1953,8 @@ function restTick(){
 function startRest(sec){
   if(!(sec>0))return;
   // 記録ボタンを押した瞬間（＝音を出す許可がある時）に、マナーモードでも鳴る設定と音の準備をしておく
-  try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
-  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume();const b=actx.createBuffer(1,1,22050),src=actx.createBufferSource();src.buffer=b;src.connect(actx.destination);src.start(0)}catch(e){}
+  if(S.snd!==0)try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
+  if(S.snd!==0)try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume();const b=actx.createBuffer(1,1,22050),src=actx.createBufferSource();src.buffer=b;src.connect(actx.destination);src.start(0)}catch(e){}
   restEnd=Date.now()+sec*1000;$('rest').classList.remove('hide','over');$('rl').textContent='休憩中';
   clearInterval(restIv);restIv=setInterval(restTick,250);restTick();
 }
