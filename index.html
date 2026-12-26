@@ -477,7 +477,7 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
       <div data-t="c" id="flvw"><label for="flv">強度</label><select id="flv"><option value="1">ゆっくり</option><option value="1.3" selected>ふつう</option><option value="1.6">きつい</option></select></div>
     </div>
     <div id="plate" class="plate hide"></div>
-    <div class="pv"><div><div class="muted">この記録の戦闘力</div><div class="muted" id="pvn"></div></div><b id="pvv">0</b></div>
+    <div class="pv"><div><div class="muted">この記録の戦闘力</div><div class="muted" id="pvn"></div><div id="pvk" style="font-size:13px;font-weight:700;margin-top:2px"></div></div><b id="pvv">0</b></div>
     <p class="muted" id="locknote" style="margin:10px 0 0;font-size:12px"></p>
     <div class="hpw" id="laddw" style="margin-top:8px"><button id="ladd" style="width:100%">記録する</button></div>
     <button class="ghost hide" id="lcancel" style="width:100%;margin-top:8px">修正をやめる</button>
@@ -540,6 +540,10 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
   <div class="card">
     <div class="chd"><h2 id="fdh">今日の食事</h2><input type="date" id="fdd" style="width:auto;min-height:36px;padding:4px 8px"></div>
     <div id="fsum"></div>
+    <details id="kcbox" style="margin:12px 0"><summary>種目ごとの消費カロリーを見る</summary>
+      <p class="muted" id="kcn" style="margin:8px 0;font-size:13px"></p><select id="kcp" aria-label="部位"></select>
+      <ul class="logs" id="kclist" style="margin:8px 0 0"></ul>
+      <p class="muted" style="margin:8px 0 0;font-size:12px">「身体活動のメッツ表 2024年版」の値から計算した目安です。安静にしていても使う分（基礎代謝）は引いてあります。筋トレはセット間の休憩も時間に入れています。実際の消費は、重さや休憩の長さで変わります。</p></details>
     <button class="ghost" id="ptop" style="width:100%">プロテインを飲んだ記録はこちら</button>
   </div>
   <div class="card">
@@ -742,6 +746,8 @@ details summary{cursor:pointer;font-weight:700;font-size:15px}
       <li>見つからなかった料理は、カロリーを自分で入れれば記録できます。料理名での検索もできます。</li>
       <li>「プロテインを飲んだ記録はこちら」を開くと、その日の種目の記録と身長・体重から、スプーン何杯飲むかが出ます。運動がない日は、1日の不足分から計算します。「プロテインを飲む」を押すと、その日の食事に入ります。使っている商品の成分は、同じ画面で変えられます。</li>
       <li>設定のプロフィールで性別・年齢・普段の運動量を入れると、1日の目安カロリーとたんぱく質の目標が出ます。目標体重を立てていると、減量は−500kcal、増量は＋300kcalで計算します。</li>
+      <li>「種目ごとの消費カロリーを見る」で、全種目の消費カロリーを比べられます。記録した種目にも、消費カロリーの目安が出ます。</li>
+      <li>「座り仕事が中心」などを選ぶと、基礎代謝・生活・運動を足したその日の消費と、食べた量の差が出ます。食事の目安も、運動した分だけ増えます。</li>
       <li>食事の記録は同僚には公開されません。</li></ul></details>
     <details><summary>戦闘力とチャート</summary><ul>
       <li>チェックインと記録のポイントの合計が「戦闘力」です。株価のようなチャートで、上がった日は赤、下がった日は青で表示されます。</li>
@@ -1169,11 +1175,12 @@ const shortSt=n=>String(n||'').replace(/^エニタイムフィットネス\s*/,'
 for(const c of S.checkins)if(!c.st&&S.store)c.st=shortSt(S.store.name);
 S.rest=S.rest==null?90:S.rest;S.wd=S.wd||{};S.food=S.food||[];S.ev=S.ev||[];S.bon=Array.isArray(S.bon)?S.bon:[];S.tr=S.tr||{};S.likes=S.likes||[];S.goals=S.goals||[];S.fav=S.fav||[];S.bwlog=S.bwlog||[];S.theme=S.theme||'auto';S.ht=S.ht||170;
 // ---------- 新しい版があれば自動で切り替える ----------
-const BUILD='2.41.0';
+const BUILD='2.42.0';
 async function checkUpdate(pull){try{const t=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD){const k='agogo_upd_'+m[1];if(pull&&['mntx','txin'].some(x=>$(x)&&$(x).value.trim())){toast('新しい版があります。書きかけの文章を使い終わったら、もう一度引っ張ってください');return true}if(!pull&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+m[1]);return true}}catch(e){}}
 // 更新履歴（新しい順）
 const CHANGELOG=[
+ ['2.42.0','12/27',['種目ごとの消費カロリーを表示（記録・やり方・一覧）','食事に、その日の消費（基礎代謝＋生活＋運動）と食べた量の差を追加']],
  ['2.41.0','12/27',['「今日のメニュー」に「エニタイム豊川末広通店モード」を追加（豊川末広通店にチェックイン中だけ選べます）','種目を10個追加（アングルドレッグプレス、バトルロープ、ケトルベルスイングなど。正しいやり方つき）','軽微な修正の実施']],
  ['2.40.2','12/27',['軽微な修正の実施']],
  ['2.40.1','12/27',['軽微な修正の実施']],
@@ -1846,7 +1853,7 @@ async function openHow(id){
   const x=HOWTO.X[id];if(!x){toast('この種目の説明はまだありません');return}
   cancelAnimationFrame(howR);hw={id,t:0,st:-2,play:!matchMedia('(prefers-reduced-motion: reduce)').matches,slow:false,last:0};
   $('howttl').textContent=ex.name;$('howj').textContent=x.j;$('howv').textContent=(x.v?x.v+'。':'')+'オレンジ＝おもに効く所'+(x.cyc?'':'　薄い影＝動きの始めと終わり');
-  $('howm').innerHTML='<b>効く所</b>　'+esc(x.m);$('hows').innerHTML=x.s.map(t=>`<li>${esc(t)}</li>`).join('');$('howc').innerHTML='<b>注意</b>　'+esc(x.c);
+  {const q=kcSample(ex);$('howm').innerHTML='<b>効く所</b>　'+esc(x.m)+`<br><b>消費カロリー</b>　${q.type==='c'?'10分':q.type==='t'?'30秒×3セット':'10回×3セット'}で約${kcalD(kcalOf(q))}kcal`}$('hows').innerHTML=x.s.map(t=>`<li>${esc(t)}</li>`).join('');$('howc').innerHTML='<b>注意</b>　'+esc(x.c);
   $('howsvg').setAttribute('viewBox',HOWTO.vb(id));$('howsvg').setAttribute('aria-label',ex.name+'の動き。'+x.j);
   howLab();howDraw();$('howdlg').classList.remove('hide');document.querySelector('.hwbody').scrollTop=0;howR=requestAnimationFrame(howStep);
 }
@@ -2052,6 +2059,7 @@ function desc(l){
 function calcPv(){
   const ex=exById($('lex').value);if(!ex)return;
   const raw=rawScore(ex,form()),ci=ciDays().has($('ld').value||tday());
+  {const f=form(),k=kcalOf({ex:ex.id,type:ex.type,...f});$('pvk').textContent=raw>0&&k>0?`消費カロリー 約${kcalD(k)}kcal`:''}
   const cmv=chalMul($('ld').value||tday(),ex);$('pvv').textContent='+'+fmt(raw*(ci?1:R('off'))*cmv*dayMul($('ld').value||tday()));
   $('pvn').textContent=(ci?'チェックイン済み：100%加算':`未チェックインの日：${Math.round(R('off')*100)}%加算`)+(ex.type!=='c'?`・体格係数×${myK().toFixed(2)}`:'')+(cmv!==1?`・チャレンジ×${cmv}`:'')+(dayMul($('ld').value||tday())>1?`・${wdOf($('ld').value||tday()).ot?'残業':''}${wdOf($('ld').value||tday()).ot&&wdOf($('ld').value||tday()).ns?'・':''}${wdOf($('ld').value||tday()).ns?'夜勤':''}ボーナス×${dayMul($('ld').value||tday()).toFixed(2)}`:'');
 }
@@ -2204,8 +2212,8 @@ function renderLog(){
   renderFood();
   $('locknote').textContent=lockOn()?`新しい記録は、チェックインした日にジムの中でだけ付けられます。修正・削除は${R('editDays')}日以内の記録だけで、ポイントが増える修正はジムの中でだけできます。`:(unlocked()?'管理者の許可により、位置情報の判定なしで記録・修正できます':'');
   const d=$('ld').value||tday(),ls=S.logs.filter(l=>l.d===d).sort((a,b)=>a.ts-b.ts);
-  $('lh').textContent=`${d===tday()?'今日':d.slice(5).replace('-','/')}の記録（${fmt(logsShow(ls))}pt）`;
-  $('llist').innerHTML=ls.length?ls.map(l=>`<li data-ed="${l.id}" style="cursor:pointer${l.id===editId?';background:var(--tint)':''}"><div><b>${esc(l.name)}</b><div class="muted">${esc(desc(l))}</div>${edMark(l)}</div><span class="pt">+${fmt(logShow(l))}</span><button class="x" data-del="${l.id}" aria-label="削除">×</button></li>`).join(''):'<li class="muted">まだ記録がありません</li>';
+  $('lh').textContent=`${d===tday()?'今日':d.slice(5).replace('-','/')}の記録（${fmt(logsShow(ls))}pt${ls.length?`・約${fmt(ls.reduce((a,l)=>a+kcalOf(l),0))}kcal`:''}）`;
+  $('llist').innerHTML=ls.length?ls.map(l=>`<li data-ed="${l.id}" style="cursor:pointer${l.id===editId?';background:var(--tint)':''}"><div><b>${esc(l.name)}</b><div class="muted">${esc(desc(l))}・約${kcalD(kcalOf(l))}kcal</div>${edMark(l)}</div><span class="pt">+${fmt(logShow(l))}</span><button class="x" data-del="${l.id}" aria-label="削除">×</button></li>`).join(''):'<li class="muted">まだ記録がありません</li>';
   // 前回のメニュー（選択中の日以外の直近5日）
   const days=[...new Set(S.logs.filter(l=>l.d!==d).map(l=>l.d))].sort().reverse().slice(0,5);
   $('rplist').innerHTML=days.length?days.map(x=>{const xs=S.logs.filter(l=>l.d===x),parts=[...new Set(xs.map(l=>(exById(l.ex)||{}).part).filter(Boolean))];
@@ -2484,7 +2492,7 @@ let mlM=null,mlD=null;const WDJ='日月火水木金土';
 function mlRender(){const nav=$('mlnav'),lg=$('pmlog');
   if(mlD){$('mlttl').textContent=`${+mlD.slice(5,7)}月${+mlD.slice(8)}日（${WDJ[pd(mlD).getDay()]}）`;nav.innerHTML='';$('mlhint').classList.remove('hide');
     const ls=S.logs.filter(l=>l.d===mlD).sort((a,b)=>a.ts-b.ts);
-    lg.innerHTML=ls.length?ls.map(l=>`<li data-ped="${l.id}" style="cursor:pointer"><div><b>${esc(l.name)}</b><div class="muted">${esc(desc(l))}</div>${edMark(l)}</div><span class="pt">+${fmt(logShow(l))}</span><button class="x" data-pdel="${l.id}" aria-label="削除">×</button></li>`).join(''):'<li class="muted">この日の記録はなくなりました</li>';
+    lg.innerHTML=ls.length?ls.map(l=>`<li data-ped="${l.id}" style="cursor:pointer"><div><b>${esc(l.name)}</b><div class="muted">${esc(desc(l))}・約${kcalD(kcalOf(l))}kcal</div>${edMark(l)}</div><span class="pt">+${fmt(logShow(l))}</span><button class="x" data-pdel="${l.id}" aria-label="削除">×</button></li>`).join(''):'<li class="muted">この日の記録はなくなりました</li>';
     $('mlback').classList.remove('hide');return}
   lg.innerHTML='';$('mlhint').classList.add('hide');
   if(mlM){$('mlttl').textContent=`${mlM.slice(0,4)}年${+mlM.slice(5)}月`;$('mlback').classList.remove('hide');
@@ -2836,12 +2844,12 @@ function loadFoods(){if(FOODS)return Promise.resolve(FOODS);if(!foodsP)foodsP=fe
   FOODS=a.map(x=>{const base=x[0].replace(/（.*?）/g,'').trim();const keys=[...new Set([base,...String(x[4]||'').split(/\s+/)].filter(Boolean).map(k=>k.normalize('NFKC').toLowerCase()))];return{n:x[0],k:x[1],p:x[2],c:x[3],keys}});return FOODS}).catch(e=>{foodsP=null;throw e});return foodsP}
 const nk=t=>String(t).normalize('NFKC').toLowerCase();
 // 1日の目安（基礎代謝：Mifflin-St Jeor式 × 運動量、目標体重に合わせて増減）
-function kcalTarget(){
+function kcalTarget(d){
   if(!S.sex||!S.age)return null;
-  const bmr=10*S.bw+6.25*(S.ht||170)-5*S.age+(S.sex==='m'?5:-161),tdee=bmr*(S.act||1.55);
+  const bmr=10*S.bw+6.25*(S.ht||170)-5*S.age+(S.sex==='m'?5:-161),job=JOBS.some(x=>x[0]===S.job)?S.job:0,ex=job?burnOf(d||today()):0,tdee=job?bmr*job+ex:bmr*(S.act||1.55);
   const wg=S.goals.find(g=>(g.t==='wdown'||g.t==='wup')&&!g.done);
   const t=wg?(wg.t==='wdown'?Math.max(bmr*1.1,tdee-500):tdee+300):tdee;
-  return{bmr:Math.round(bmr),tdee:Math.round(tdee),t:Math.round(t/10)*10,why:wg?(wg.t==='wdown'?'減量中なので−500kcal':'増量中なので＋300kcal'):'体重維持',pro:proGoal()};
+  return{job,ex,life:Math.round(bmr*job-bmr),bmr:Math.round(bmr),tdee:Math.round(tdee),t:Math.round(t/10)*10,why:wg?(wg.t==='wdown'?'減量中なので−500kcal':'増量中なので＋300kcal'):'体重維持',pro:proGoal()};
 }
 // ---------- プロテインの記録 ----------
 // 計算に使う体重＝今の体重。BMI25を超える人は、身長から見たBMI25の体重を上限にする
@@ -2874,11 +2882,41 @@ function renderPt(){
   $('ptdh').textContent=`${dd}飲んだプロテイン`;$('ptd').innerHTML=S.food.filter(f=>f.d===d&&isPt(f)).map(f=>`<li><div><b>${esc(f.n)}</b><div class="muted">たんぱく質${fmt(+f.p||0)}g</div></div><span class="muted">${fmt(f.k)}kcal</span><button class="x" data-fdel="${esc(f.id)}" aria-label="削除">×</button></li>`).join('')||'<li class="muted">まだ記録がありません</li>';
 }
 function ptOpen(o){ptAdj=0;$('ptv').classList.toggle('hide',!o);$('fdv').classList.toggle('hide',o)}
-// 運動で消費した目安（METs × 体重 × 時間）
-function burnOf(d){let k=0;for(const l of S.logs.filter(x=>x.d===d)){const bw=S.bw;
-  if(l.type==='c'){const met=l.kmh?(l.ex==='tm'?Math.max(2.5,l.kmh*0.7):Math.max(6,l.kmh*1.0)):({bk:6,rbk:5,amt:6,rw:7,stc:8,ct:5,tm:3.5,tmr:8}[l.ex]||6)*(l.lv||1.3)/1.3;k+=met*bw*(l.min||0)/60}
-  else k+=5*bw*((l.s||1)*3)/60}
-  return Math.round(k)}
+// ---------- 種目ごとの消費カロリー ----------
+// METs は「身体活動のメッツ表 2024年版（2024 Adult Compendium of Physical Activities）」の値。表にない種目は近い動きの値を使う
+// 式：(METs − 1) × 体重 × 時間 × 1.05。安静時の分（1METs）は基礎代謝に入っているので引き、運動で増えた分だけを出す
+const MET_R={sq:5,ssq:5,hsq:5,gob:5,dl:5,hdl:5,rdl:5,srd:5,slu:5,sbg:5, // スクワット・デッドリフト 5.0。ほかの重量種目は 3.5
+  chin:3.8,dip:3.8,pu:3.8,ivr:3.8,trr:3.8,bdp:3.8,bsq:3.8,lun:3.8,hlr:3.8,ar:3.8,bwsq:3,bex:3.5, // 腕立て・懸垂・ランジ 3.8、自重スクワット 3.0。腹筋・プランクは 2.8
+  dro:1.8,brc:1.8},MET_W={kbs:9.8,btr:7.5}, // ケトルベルスイング・バトルロープ：動いている時間だけで計算
+  MET_C={bk:[4,6,8],rbk:[3.5,5,6.8],ct:[4,5,9],amt:[4,5,9],rw:[5,7.3,11],stc:[7,9.3,11]}, // ゆっくり・ふつう・きつい
+  MET_TM=[[1.6,2.3],[1.9,2.8],[3.2,3],[4,3.5],[4.8,3.8],[5.6,4.8],[6.4,5.8],[7.2,6.8],[8,8.3]],MET_TR=[[4.2,3.3],[6.4,6.5],[6.9,7.8],[8,8.5],[8.9,9],[9.7,9.3],[10.8,10.5],[11.3,11],[12.1,11.8],[12.9,12],[13.8,12.5],[14.5,13],[15,14.8],[17.7,16.8],[19.3,18.5]];
+const metRest=()=>Math.min(180,Math.max(60,S.rest>0?S.rest:90));
+// 1件の記録 → {m:METs, t:分}
+function metOf(l){
+  const id=l.ex,ty=l.type;
+  if(ty==='c'){const sp=(T,v)=>{let m=T[0][1];for(const x of T)if(v>=x[0]-.01)m=x[1];return m},v=+l.kmh||0,q=+l.lv<=1?0:+l.lv>=1.6?2:1;
+    return{m:id==='tm'?(v?(v>8.9?sp(MET_TR,v):sp(MET_TM,v)):3.8):id==='tmr'?(v?sp(MET_TR,v):8.5):(MET_C[id]||[4,6,8])[q],t:+l.min||0}}
+  const n=+l.s||1,w=ty==='t'?+l.sec||0:(+l.r||0)*4;
+  if(MET_W[id])return{m:MET_W[id],t:n*w/60};
+  return{m:MET_R[id]||(ty==='w'?3.5:2.8),t:w?n*(w+metRest())/60:0};
+}
+function kcalOf(l){const x=metOf(l);return Math.max(0,(x.m-1)*(S.bw||0)*x.t/60*1.05)}
+const kcalD=v=>v<10?Math.round(v*10)/10:Math.round(v);
+function burnOf(d){return Math.round(S.logs.filter(x=>x.d===d).reduce((a,l)=>a+kcalOf(l),0))}
+// 生活の動き：運動の分は別に足すので、食事摂取基準の身体活動レベル（1.50・1.75・2.00）より少し低くしている
+const JOBS=[[1.4,'座り仕事が中心'],[1.6,'立つ・歩くが多い'],[1.8,'力仕事が中心']];
+// 種目の一覧：10分続けた時と、よくある1回分
+function kcSample(e){const l=S.logs.filter(l=>l.ex===e.id).sort((a,b)=>b.ts-a.ts)[0];
+  if(e.type==='c')return{ex:e.id,type:'c',min:10,lv:1.3,kmh:e.id==='tm'?(l&&+l.kmh)||5:e.id==='tmr'?(l&&+l.kmh)||8:0};
+  return{ex:e.id,type:e.type,s:3,r:10,sec:30}}
+function renderKc(){
+  const box=$('kclist');if(!$('kcbox').open)return;const p=$('kcp').value;
+  const xs=allEx().filter(e=>!/右腕/.test(e.name)&&(!p||e.part===p)).map(e=>{const l=kcSample(e),m=metOf(l);return{e,l,k:kcalOf(l),h:Math.max(0,(m.m-1)*(S.bw||0)/6*1.05),m:m.m}}).sort((a,b)=>b.h-a.h||b.k-a.k);
+  $('kcn').textContent=`体重${S.bw}kgのあなたの場合です。右の数字は、10分続けて動いた時の消費で、多い順に並べています。`;
+  box.innerHTML=xs.map(x=>`<li><div><b>${esc(x.e.name.replace(/[（(][左右]腕[）)]/,''))}</b><div class="muted">${x.e.type==='c'?(x.l.kmh?`時速${x.l.kmh}km・10分`:'ふつうの強さ・10分'):x.e.type==='t'?'30秒×3セット':'10回×3セット'}で 約${kcalD(x.k)}kcal</div></div><span class="pt" style="font-size:16px;white-space:nowrap">${Math.round(x.h)}<span class="muted" style="font-size:11px;font-weight:400"> kcal/10分</span></span></li>`).join('');
+}
+$('kcbox').addEventListener('toggle',renderKc);$('kcp').innerHTML='<option value="">すべての部位</option>'+PARTS.map(p=>`<option>${p}</option>`).join('');$('kcp').addEventListener('change',renderKc);
+$('fsum').addEventListener('click',e=>{const b=e.target.closest('[data-job]');if(!b)return;S.job=+b.dataset.job;save();renderFood();toast('1日の目安を計算し直しました')});
 // 文章から料理を見つける：長い名前から順に一致させ、数量（2杯・大盛り・半分など）も読む
 function parseFood(text){
   const t=nk(text),used=new Array(t.length).fill(false),hits=[];
@@ -2900,21 +2938,29 @@ function fDate(){return $('fdd').value||today()}
 function defMeal(){const h=new Date().getHours();return h<10?'朝':h<15?'昼':h<17?'間食':'夕'}
 function renderFood(){
   if($('lgF').classList.contains('hide'))return;
-  const d=fDate(),fs=S.food.filter(f=>f.d===d),tot=fs.reduce((a,f)=>a+f.k,0),pro=fs.reduce((a,f)=>a+(f.p||0),0),tg=kcalTarget(),burn=burnOf(d);
+  const d=fDate(),fs=S.food.filter(f=>f.d===d),tot=fs.reduce((a,f)=>a+f.k,0),pro=fs.reduce((a,f)=>a+(f.p||0),0),tg=kcalTarget(d),burn=burnOf(d);
   $('fdh').textContent=(d===today()?'今日':d.slice(5).replace('-','/'))+'の食事';
   if(!fMeal)fMeal=defMeal();for(const b of $('fmeal').children)b.classList.toggle('on',b.dataset.m===fMeal);
   let h='';
   if(tg){const pct=Math.min(1.3,tot/tg.t),over=tot>tg.t;
     h+=`<div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:30px">${fmt(tot)}<span class="muted" style="font-size:15px;font-weight:600"> / ${fmt(tg.t)} kcal</span></b><span class="${over?'':'muted'}" style="${over?'color:#e5383b;font-weight:700':''}">${over?`${fmt(tot-tg.t)}kcalオーバー`:`あと${fmt(tg.t-tot)}kcal`}</span></div>
     <div class="gb" style="height:12px;background:var(--track);border-radius:6px;overflow:hidden;margin-top:6px"><i style="display:block;height:100%;width:${Math.min(100,pct*100)}%;background:${over?'#e5383b':'var(--pri)'}"></i></div>
-    <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:14px"><span>たんぱく質 <b>${fmt(pro)}</b> / ${tg.pro} g</span><span class="muted">運動で消費 約${fmt(burn)}kcal</span></div>
-    <p class="muted" style="margin:8px 0 0;font-size:12px">目安 ${fmt(tg.t)}kcal（基礎代謝 ${fmt(tg.bmr)}・活動込み ${fmt(tg.tdee)}・${tg.why}）</p>`}
+    <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:14px"><span>たんぱく質 <b>${fmt(pro)}</b> / ${tg.pro} g</span><span class="muted">運動で消費 約${fmt(burn)}kcal</span></div>`+(tg.job?'':`<p class="muted" style="margin:8px 0 0;font-size:12px">目安 ${fmt(tg.t)}kcal（基礎代謝 ${fmt(tg.bmr)}・活動込み ${fmt(tg.tdee)}・${tg.why}）</p>`)+kcBal(d,tg,tot,fs.length)}
   else h+=`<b style="font-size:30px">${fmt(tot)} kcal</b><p class="muted" style="margin:6px 0 0">設定のプロフィールで性別・年齢を入れると、1日の目安カロリーが出ます。</p><p style="margin:6px 0 0;font-size:14px">たんぱく質 <b>${fmt(pro)}</b> / ${proGoal()} g</p><button class="ghost" id="fgoset" style="width:100%;margin-top:8px">プロフィールを設定する</button>`;
   const by={};for(const f of fs)by[f.m]=(by[f.m]||0)+f.k;
   if(fs.length)h+=`<div class="tiles" style="margin-top:10px">${['朝','昼','夕','間食'].map(m=>`<div><b style="font-size:16px">${fmt(by[m]||0)}</b><span>${m}</span></div>`).join('')}</div>`;
   $('fsum').innerHTML=h;
   $('flist').innerHTML=fs.length?['朝','昼','夕','間食'].flatMap(m=>fs.filter(f=>f.m===m).map(f=>`<li><div><b>${esc(f.n)}${f.q&&f.q!==1?` ×${f.q}`:''}</b><div class="muted">${m}${f.p?`・たんぱく質${fmt(f.p)}g`:''}</div></div><input type="number" data-fk="${f.id}" value="${f.k}" style="width:84px;padding:8px;text-align:right" inputmode="numeric" aria-label="カロリー"><span class="muted" style="font-size:12px">kcal</span><button class="x" data-fdel="${f.id}" aria-label="削除">×</button></li>`)).join(''):'<li class="muted">まだ記録がありません</li>';
   drawPend();renderPt();
+}
+// その日の消費（基礎代謝＋生活＋運動）と、食べた量の差
+function kcBal(d,tg,tot,n){
+  const seg=`<div class="grid3" style="margin-top:8px;gap:6px">${JOBS.map(([v,t])=>`<button data-job="${v}" class="${tg.job===v?'':'ghost'}" style="font-size:13px;line-height:1.35;padding:6px 4px;min-height:48px">${t.replace(/(が)/,'$1<br>')}</button>`).join('')}</div>`;
+  if(!tg.job)return `<div class="pv" style="display:block;margin-top:12px"><b style="font-size:15px">運動の消費を、1日の目安に足す</b><p class="muted" style="margin:4px 0 0;font-size:13px">ふだんの仕事や生活に近いものを選ぶと、その日の運動で使った分だけ目安が増えます。</p>${seg}</div>`;
+  const df=tot-tg.tdee,row=(a,b,s)=>`<dt style="color:var(--sub)${s||''}">${a}</dt><dd style="margin:0;text-align:right;font-weight:700${s||''}">${b}</dd>`,now=d===today();
+  return `<div class="pv" style="display:block;margin-top:12px"><b style="font-size:15px">${now?'今日':d.slice(5).replace('-','/')}の消費</b><dl style="display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin:8px 0 0;font-size:14px">${row('基礎代謝',fmt(tg.bmr))+row('生活で動く分','+'+fmt(tg.life))+row('運動で使った分','+'+fmt(tg.ex))+row('消費の合計',fmt(tg.tdee)+' kcal',';border-top:1px solid var(--line);padding-top:4px')+(n?row('食べた量','−'+fmt(tot)):'')}</dl>`+
+    (n?`<p style="margin:8px 0 0;font-size:14px">${now?'今の時点で、':''}食べた量は消費より <b style="font-size:inherit">${fmt(Math.abs(df))}kcal ${df<=0?'少ない':'多い'}</b>${now?'':`（体脂肪に直すと 約${fmt(Math.abs(df)/7.2)}g分）`}です。</p>`:'<p class="muted" style="margin:8px 0 0;font-size:13px">食事を記録すると、消費との差が出ます。</p>')+
+    `<p class="muted" style="margin:6px 0 0;font-size:12px">食事の目安 ${fmt(tg.t)}kcal（${tg.why}）</p><details style="margin-top:6px"><summary style="font-size:13px">生活の動きを変える</summary>${seg}</details></div>`;
 }
 function drawPend(){
   $('fpend').innerHTML=fPend.map((x,i)=>x.miss?`<li><div><b>${esc(x.n)}</b><div class="muted">見つかりませんでした。カロリーを入れると記録できます</div></div><input type="number" data-pk="${i}" value="${x.k||''}" placeholder="kcal" style="width:84px;padding:8px" inputmode="numeric"><button class="x" data-prm="${i}" aria-label="外す">×</button></li>`
